@@ -10,7 +10,7 @@
   --ds-hero-gradient: linear-gradient(135deg, #9b00ff 0%, #e000ff 50%, #ff4af2 100%);
 }
 
-/* Expose tokens to Tailwind utilities (bg-primary, text-primary, font-heading…) */
+/* Expose brand tokens to Tailwind utilities (bg-primary, font-heading…) */
 @theme inline {
   --color-primary: var(--ds-primary);
   --color-secondary: var(--ds-secondary);
@@ -23,13 +23,84 @@
   --font-impact: var(--font-anton);
 }
 
+/* ── Design system: "editorial nightlife" ──────────────────────────────
+   Structure comes from hairlines and rhythm, never from glow. Magenta is
+   scarce — one filled action per screen, plus focus and hover rules.
+   These are org-agnostic; only the :root brand block above changes per org.
+   ──────────────────────────────────────────────────────────────────── */
+@theme {
+  /* Ink — one ramp, so contrast decisions stop being ad-hoc white/NN. */
+  --color-ink: #ffffff;
+  --color-ink-muted: rgba(255, 255, 255, 0.72); /* body copy — AA on #000 */
+  --color-ink-faint: rgba(255, 255, 255, 0.52); /* captions, meta */
+
+  /* Hairlines — the primary structural device. */
+  --color-line: rgba(255, 255, 255, 0.12);
+  --color-line-strong: rgba(255, 255, 255, 0.28);
+
+  /* Type scale. Anton = display only. Cinzel = eyebrows + titles.
+     Inter = everything else. Fluid so mobile-first needs no overrides. */
+  --text-eyebrow: 0.6875rem;
+  --text-eyebrow--line-height: 1.2;
+  --text-eyebrow--letter-spacing: 0.3em;
+
+  --text-display: clamp(2.5rem, 8vw, 5rem);
+  --text-display--line-height: 0.95;
+  --text-display--letter-spacing: 0.01em;
+
+  --text-display-sm: clamp(2rem, 6vw, 3.25rem);
+  --text-display-sm--line-height: 1;
+
+  --text-headline: clamp(1.5rem, 3.5vw, 2.25rem);
+  --text-headline--line-height: 1.15;
+
+  --text-title: 1.125rem;
+  --text-title--line-height: 1.3;
+
+  --text-body-lg: 1.0625rem;
+  --text-body-lg--line-height: 1.65;
+
+  --text-body: 0.9375rem;
+  --text-body--line-height: 1.7;
+
+  --text-caption: 0.8125rem;
+  --text-caption--line-height: 1.5;
+
+  /* Vertical rhythm — one knob for section spacing across the whole site. */
+  --spacing-section: 5rem;
+  --spacing-section-lg: 7.5rem;
+
+  --radius-card: 1rem;
+  --radius-pill: 999px;
+}
+
 body {
   background: var(--ds-bg);
-  color: #ffffff;
+  color: var(--color-ink);
   font-family: var(--font-inter), system-ui, -apple-system, sans-serif;
+  -webkit-font-smoothing: antialiased;
 }
 
 /* Hero brand gradient */
 .hero-gradient {
   background: var(--ds-hero-gradient);
+}
+
+/* Visible, branded focus ring everywhere (WCAG 2.1 AA 2.4.7). */
+:focus-visible {
+  outline: 2px solid var(--ds-primary);
+  outline-offset: 2px;
+  border-radius: 2px;
+}
+
+/* Honor the OS motion preference — the particle hero and all transitions. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }

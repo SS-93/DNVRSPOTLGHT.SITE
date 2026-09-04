@@ -16,6 +16,9 @@ export type FormType =
 export interface NavItem {
   label: string;
   href: string;
+  /** Second-level items. Rendered as a desktop dropdown and an expanded
+   *  group in the mobile drawer. A parent href is always itself a real page. */
+  children?: NavItem[];
 }
 
 export interface OrganizationConfig {
@@ -23,7 +26,12 @@ export interface OrganizationConfig {
   id: string;
   name: string;
   domain: string;
+  /** Sending identity for transactional email. MUST stay on a domain verified
+   *  with the email provider — this is the Resend `from`, not a display value. */
   contactEmail: string;
+  /** Address shown to the public on the Contact page. May differ from the
+   *  sending identity (e.g. an org's existing inbox). */
+  publicEmail: string;
   tagline: string;
   description: string;
 
@@ -40,7 +48,14 @@ export interface OrganizationConfig {
 
   fonts: { heading: string; ui: string; impact: string };
 
-  logos: { primary: string; secondary: string };
+  logos: {
+    primary: string;
+    secondary: string;
+    /** Dark-background variant sampled by the hero particle field. The GPU
+     *  shader reads RGB only, so a transparent/black-ink logo must be
+     *  pre-composited onto a dark background with light ink. */
+    particleSource: string;
+  };
 
   nav: NavItem[];
   socials: NavItem[];
@@ -66,6 +81,7 @@ export const org: OrganizationConfig = {
   name: "Denver Spotlight",
   domain: "denverspotlight.org",
   contactEmail: "info@denverspotlight.org",
+  publicEmail: "Dnvrspotlightllc@gmail.com",
   tagline: "The Creative Pulse",
   description:
     "Illuminating the artists, innovators, and cultural leaders of Denver's vibrant community — recognition, events, culture, connection.",
@@ -83,22 +99,39 @@ export const org: OrganizationConfig = {
 
   logos: {
     primary: "/LOGOS/denver-spotlight-logo.png",
-    secondary: "/LOGOS/spotlight-connects-logo.png",
+    secondary: "/LOGOS/spotlight-connects-logo-2.png",
+    particleSource: "/LOGOS/spotlight-connects-particle.png",
   },
 
+  // Mirrors the client's site brief IA: two nested sections, four top-level.
   nav: [
-    { label: "Events", href: "/events" },
-    { label: "Awards", href: "/events/awards" },
-    { label: "Get Involved", href: "/get-involved" },
-    { label: "Support", href: "/support" },
     { label: "About", href: "/about" },
+    {
+      label: "Events",
+      href: "/events",
+      children: [
+        { label: "Denver Spotlight Awards", href: "/events/awards" },
+        { label: "Spotlight Connects", href: "/events/spotlight-connects" },
+      ],
+    },
+    {
+      label: "Get Involved",
+      href: "/get-involved",
+      children: [
+        { label: "Sponsors", href: "/get-involved/sponsors" },
+        { label: "Vendors", href: "/get-involved/vendors" },
+        { label: "Volunteers", href: "/get-involved/volunteers" },
+        { label: "Paparazzi", href: "/get-involved/paparazzi" },
+        { label: "Performers", href: "/get-involved/performers" },
+        { label: "Artist Fund", href: "/artist-fund" },
+      ],
+    },
     { label: "Contact", href: "/contact" },
   ],
 
   socials: [
-    { label: "Instagram", href: "#" },
-    { label: "YouTube", href: "#" },
-    { label: "TikTok", href: "#" },
+    { label: "Instagram", href: "https://instagram.com/dnvrspotlight" },
+    { label: "Spotlight Connects", href: "https://instagram.com/spotlightconnects" },
   ],
 
   forms: ["sponsor", "vendor", "volunteer", "paparazzi", "performer", "contact", "artist-fund"],
