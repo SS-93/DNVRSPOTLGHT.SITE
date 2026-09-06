@@ -16,7 +16,7 @@ export default function Header() {
             priority
             className="h-9 w-auto object-contain"
           />
-          <span className="font-heading text-lg tracking-wide text-ink">{org.name}</span>
+          <span className="font-mono text-lg font-normal tracking-wide text-ink">{org.name}</span>
         </Link>
 
         <nav className="hidden items-center gap-6 md:flex">
@@ -36,7 +36,7 @@ function DesktopNavItem({ item }: { item: NavItem }) {
     return (
       <Link
         href={item.href}
-        className="text-xs uppercase tracking-wider text-ink-muted transition-colors hover:text-primary"
+        className="font-mono text-xs uppercase tracking-wider font-medium text-ink-muted transition-colors hover:text-primary"
       >
         {item.label}
       </Link>
@@ -47,7 +47,7 @@ function DesktopNavItem({ item }: { item: NavItem }) {
     <div className="group relative">
       <Link
         href={item.href}
-        className="text-xs uppercase tracking-wider text-ink-muted transition-colors hover:text-primary"
+        className="font-mono text-xs uppercase tracking-wider font-medium text-ink-muted transition-colors hover:text-primary"
       >
         {item.label}
       </Link>
@@ -57,7 +57,7 @@ function DesktopNavItem({ item }: { item: NavItem }) {
             <Link
               key={child.href}
               href={child.href}
-              className="block rounded-lg px-3 py-2 text-xs uppercase tracking-wider text-ink-muted transition-colors hover:bg-white/5 hover:text-primary"
+              className="block rounded-lg px-3 py-2 font-mono text-xs uppercase tracking-wider font-normal text-ink-muted transition-colors hover:bg-white/5 hover:text-primary"
             >
               {child.label}
             </Link>

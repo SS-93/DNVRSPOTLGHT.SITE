@@ -9,18 +9,58 @@
 import type { FormType } from "@/config/organization";
 
 export interface EventDate {
-  date: string; // "June 18"
+  date: string; // "Jun 18" — display form
   title: string;
   venue: string;
   time: string;
+  /** Machine-readable start/end, Denver time (MDT = UTC-6 for this season).
+   *  Drives which dates read as "played" vs. "next" on the season bill —
+   *  see lib/season.ts. Keep these in sync with the display strings above. */
+  startsAt: string;
+  endsAt: string;
+  /** Optional still for the next-show card. Omit and the card renders without
+   *  an image rather than reserving an empty slot. */
+  image?: string;
 }
 
 export const spotlightConnectsDates: EventDate[] = [
-  { date: "Jun 18", title: "Summer Kickoff", venue: "Club Vinyl Rooftop", time: "7:00 – 10:00 PM" },
-  { date: "Jul 16", title: "Spotlight Connects", venue: "Beacon", time: "7:00 – 10:00 PM" },
-  { date: "Aug 20", title: "Spotlight Connects", venue: "Improper City", time: "7:00 – 10:00 PM" },
-  { date: "Sep 17", title: "Spotlight Connects", venue: "Number 38", time: "7:00 – 10:00 PM" },
+  {
+    date: "Jun 18",
+    title: "Summer Kickoff",
+    venue: "Club Vinyl Rooftop",
+    time: "7:00 – 10:00 PM",
+    startsAt: "2026-06-18T19:00:00-06:00",
+    endsAt: "2026-06-18T22:00:00-06:00",
+  },
+  {
+    date: "Jul 16",
+    title: "Spotlight Connects",
+    venue: "Beacon",
+    time: "7:00 – 10:00 PM",
+    startsAt: "2026-07-16T19:00:00-06:00",
+    endsAt: "2026-07-16T22:00:00-06:00",
+  },
+  {
+    date: "Aug 20",
+    title: "Spotlight Connects",
+    venue: "Improper City",
+    time: "7:00 – 10:00 PM",
+    startsAt: "2026-08-20T19:00:00-06:00",
+    endsAt: "2026-08-20T22:00:00-06:00",
+  },
+  {
+    date: "Sep 17",
+    title: "Spotlight Connects",
+    venue: "Number 38",
+    time: "7:00 – 10:00 PM",
+    startsAt: "2026-09-17T19:00:00-06:00",
+    endsAt: "2026-09-17T22:00:00-06:00",
+    image: "/images/next-show.jpg",
+  },
 ];
+
+/** Label for the run of dates above — shown as the bill's heading. */
+export const seasonLabel = "The 2026 season";
 
 export interface Pillar {
   title: string;

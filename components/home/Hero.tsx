@@ -8,9 +8,11 @@ import Eyebrow from "@/components/ui/Eyebrow";
 import { useMediaQuery } from "@/lib/useMediaQuery";
 
 /**
- * Home hero. Centerpiece is the current activation's logo dissolved into a GPU
- * particle field (React Bits Pro · Particle Image), held in a fixed-aspect
- * panel so the shader's cover-crop stays predictable on every viewport.
+ * Home hero. Centerpiece is the current activation's wordmark dissolved into
+ * a GPU particle field (React Bits Pro · Particle Image), held in a fixed
+ * wide-strip panel (the source art is pre-cropped to just the SPOTLIGHT /
+ * CONNECTS lines, edge-to-edge — see spotlight-connects-particle-strip.png)
+ * so the shader's cover-crop stays predictable on every viewport.
  *
  * The particle simulation is skipped — falling back to the plain logo — when
  * the visitor prefers reduced motion or is on a small/likely-low-power
@@ -32,22 +34,22 @@ export default function Hero() {
         <Eyebrow className="mb-6">Community · Culture · Connection</Eyebrow>
 
         {skipParticles ? (
-          <div className="relative aspect-video w-full overflow-hidden rounded-card border border-line bg-[#050505]">
+          <div className="relative aspect-[2172/673] w-full overflow-hidden rounded-card">
             <Image
               src={org.logos.particleSource}
               alt={`${org.name} — Spotlight Connects, a summer series`}
               fill
               priority
-              className="object-contain p-10"
+              className="object-contain"
             />
           </div>
         ) : (
           <ParticleImage
-            className="w-full rounded-card border border-line"
+            className="w-full rounded-card"
             imageUrl={org.logos.particleSource}
             width="100%"
             height="auto"
-            backgroundColor="#050505"
+            backgroundColor="transparent"
             particleCount={250000}
             particleSize={2}
             particleOpacity={0.55}
@@ -63,8 +65,8 @@ export default function Hero() {
             cursorRadius={110}
             dpr={2}
           >
-            {/* Keeps the panel at the logo's 16:9 ratio without a fixed height. */}
-            <div className="aspect-video w-full" aria-hidden />
+            {/* Keeps the panel at the logo strip's ratio without a fixed height. */}
+            <div className="aspect-[2172/673] w-full" aria-hidden />
             <span className="sr-only">
               {org.name} — Spotlight Connects, a summer series
             </span>

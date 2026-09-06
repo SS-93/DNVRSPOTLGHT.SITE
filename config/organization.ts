@@ -57,6 +57,19 @@ export interface OrganizationConfig {
     particleSource: string;
   };
 
+  /** Non-logo media assets. All optional — a deployment with none of these
+   *  simply renders without the section that uses it. */
+  media: {
+    /** Muted/looping promo clip shown on the homepage. */
+    featuredVideo?: string;
+    /** Vertical (9:16) clip that fills the hero's right column. Omit and the
+     *  hero renders as type on black — the layout does not depend on it. */
+    heroVideo?: string;
+    /** First-frame still. Paints as the LCP element so the hero isn't blank
+     *  while the video loads, and stands in wholesale under reduced motion. */
+    heroPoster?: string;
+  };
+
   nav: NavItem[];
   socials: NavItem[];
 
@@ -95,12 +108,23 @@ export const org: OrganizationConfig = {
     heroGradient: "linear-gradient(135deg, #9B00FF 0%, #E000FF 50%, #FF4AF2 100%)",
   },
 
-  fonts: { heading: "Cinzel", ui: "Inter", impact: "Anton" },
+  fonts: { heading: "Baloo 2", ui: "Inter", impact: "Anton" },
 
   logos: {
     primary: "/LOGOS/denver-spotlight-logo.png",
     secondary: "/LOGOS/spotlight-connects-logo-2.png",
-    particleSource: "/LOGOS/spotlight-connects-particle.png",
+    particleSource: "/LOGOS/spotlight-connects-particle-strip.png",
+  },
+
+  media: {
+    featuredVideo: "/videos/spotlight-connects-headliners.mp4",
+    // 6.6s seamless loop cut from the undated live footage in the three
+    // headliner promos. The full promos can't be used here: their middle and
+    // end sections are flyer cards with "THURSDAY JUNE 18 · CLUB VINYL
+    // ROOFTOP · RSVP NOW" burned in, which is both past and contradicts the
+    // next-show card sitting beside it.
+    heroVideo: "/videos/hero-loop.mp4",
+    heroPoster: "/videos/hero-poster.jpg",
   },
 
   // Mirrors the client's site brief IA: two nested sections, four top-level.

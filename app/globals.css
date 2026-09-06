@@ -18,9 +18,11 @@
   --color-surface: var(--ds-surface);
   --color-card: var(--ds-card);
 
-  --font-heading: var(--font-cinzel);
+  --font-heading: var(--font-baloo);
   --font-ui: var(--font-inter);
   --font-impact: var(--font-anton);
+  --font-mono: 'Geist Mono Variable', monospace;
+  --font-nav: 'Geist Mono Variable', monospace;
 }
 
 /* ── Design system: "editorial nightlife" ──────────────────────────────
@@ -38,7 +40,7 @@
   --color-line: rgba(255, 255, 255, 0.12);
   --color-line-strong: rgba(255, 255, 255, 0.28);
 
-  /* Type scale. Anton = display only. Cinzel = eyebrows + titles.
+  /* Type scale. Anton = display only. Baloo 2 = eyebrows + titles.
      Inter = everything else. Fluid so mobile-first needs no overrides. */
   --text-eyebrow: 0.6875rem;
   --text-eyebrow--line-height: 1.2;

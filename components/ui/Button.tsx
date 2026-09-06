@@ -2,7 +2,7 @@ import Link from "next/link";
 import type { ComponentProps } from "react";
 import { cn } from "@/lib/utils";
 
-type Variant = "solid" | "ghost";
+type Variant = "solid" | "ghost" | "glass" | "glass-ghost";
 type Size = "md" | "sm";
 
 const base =
@@ -11,6 +11,11 @@ const base =
 const variants: Record<Variant, string> = {
   solid: "bg-primary text-ink hover:brightness-110",
   ghost: "border border-line-strong text-ink hover:border-ink hover:bg-white/5",
+  // Same glass family as the season card (border-white/15 + bg-white/8 +
+  // backdrop-blur-xl) — "glass" carries a primary tint for the urgent CTA,
+  // "glass-ghost" is the plain frosted version for the lower-urgency one.
+  glass: "border border-primary/40 bg-primary/20 text-ink backdrop-blur-xl hover:bg-primary/30",
+  "glass-ghost": "border border-white/15 bg-white/8 text-ink backdrop-blur-xl hover:bg-white/14",
 };
 
 const sizes: Record<Size, string> = {

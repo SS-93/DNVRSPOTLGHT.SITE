@@ -1,13 +1,17 @@
 import type { Metadata } from "next";
-import { Inter, Cinzel, Anton } from "next/font/google";
+import { Inter, Baloo_2, Anton } from "next/font/google";
+import "@fontsource-variable/geist-mono";
 import { org } from "@/config/organization";
+import SiteBackground from "@/components/site/SiteBackground";
 import "./globals.css";
 
 const inter = Inter({ subsets: ["latin"], variable: "--font-inter", display: "swap" });
-const cinzel = Cinzel({
+// Chunky/rounded, closer to the logos' sticker-badge type than the previous
+// classical serif (Cinzel) — see components/ui/Eyebrow.tsx and SESSION_NOTES.
+const baloo = Baloo_2({
   subsets: ["latin"],
-  variable: "--font-cinzel",
-  weight: ["400", "500", "600", "700", "800", "900"],
+  variable: "--font-baloo",
+  weight: ["500", "600", "700", "800"],
   display: "swap",
 });
 const anton = Anton({ subsets: ["latin"], variable: "--font-anton", weight: "400", display: "swap" });
@@ -34,9 +38,15 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={`${inter.variable} ${cinzel.variable} ${anton.variable} h-full antialiased`}
+      className={`${inter.variable} ${baloo.variable} ${anton.variable} h-full antialiased`}
     >
-      <body className="min-h-full flex flex-col bg-background text-white">{children}</body>
+      <body className="min-h-full flex flex-col bg-background text-white">
+        {/* Mounted once, fixed behind every page — see SiteBackground.tsx for
+            why it never needs remounting per-route and how it stays behind
+            every component's own opaque surface. */}
+        <SiteBackground />
+        {children}
+      </body>
     </html>
   );
 }
