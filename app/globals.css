@@ -162,3 +162,41 @@ body {
   color: transparent;
   animation: ds-sweep 2400ms cubic-bezier(0.65, 0, 0.35, 1) 700ms both;
 }
+
+/* ── Homepage arrival intro (components/home/ArrivalIntro.tsx) ───────────────
+   The rings rush past the camera (zoom-out) while the hero resolves out of a
+   blur (zoom-in). LEAVE_MS in ArrivalIntro must match ds-zoom-out. */
+@keyframes ds-zoom-out {
+  from { opacity: 1; transform: scale(1); filter: blur(0); }
+  to   { opacity: 0; transform: scale(3.2); filter: blur(18px); }
+}
+@keyframes ds-zoom-in {
+  from { opacity: 0; transform: scale(1.12); filter: blur(10px); }
+  to   { opacity: 1; transform: none; filter: none; }
+}
+/* Failsafe: if the client never takes over, the black layer gets out of the way. */
+@keyframes ds-intro-failsafe {
+  to { opacity: 0; visibility: hidden; pointer-events: none; }
+}
+#ds-intro {
+  animation: ds-intro-failsafe 400ms ease 15s forwards;
+}
+#ds-intro[data-live] {
+  animation: none;
+}
+#ds-intro.ds-zoom-out {
+  animation: ds-zoom-out 900ms cubic-bezier(0.7, 0, 0.84, 0) forwards;
+}
+.ds-zoom-in {
+  animation: ds-zoom-in 1100ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+@media (prefers-reduced-motion: reduce) {
+  #ds-intro { display: none !important; }
+}
+@keyframes ds-fade-in {
+  from { opacity: 0; transform: scale(0.94); }
+  to   { opacity: 1; transform: none; }
+}
+.ds-fade-in {
+  animation: ds-fade-in 900ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}

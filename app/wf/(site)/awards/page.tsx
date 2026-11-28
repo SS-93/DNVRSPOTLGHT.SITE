@@ -85,7 +85,7 @@ export default function W2AwardsHub() {
               </p>
             </WfSlot>
             <div className="mt-2 flex flex-wrap gap-3">
-              <WfButton href="/wf/awards/nominate">Nominate yourself</WfButton>
+              <WfButton href="/wf/awards/start">Take part</WfButton>
               <WfButton href="/wf/awards/categories" variant="secondary">Browse categories</WfButton>
             </div>
           </div>
@@ -198,7 +198,7 @@ export default function W2AwardsHub() {
           explore this year&rsquo;s categories.
         </p>
         <div className="mt-6 flex flex-wrap justify-center gap-3">
-          <WfButton href="/wf/awards/nominate">Submit a nomination</WfButton>
+          <WfButton href="/wf/awards/start">Choose your path</WfButton>
           <WfButton href="/wf/awards/categories" variant="secondary">Browse all categories</WfButton>
         </div>
       </WfSection>

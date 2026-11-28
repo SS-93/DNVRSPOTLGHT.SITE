@@ -18,7 +18,7 @@ const TRACKS = [
     action: "View Packages & Apply",
   },
   {
-    title: "Nominate Yourself / Band",
+    title: "Nominate (Yourself or Someone Else)",
     slug: "nominate",
     href: "/wf/awards/nominate",
     desc: `Free ${season.rules.selfNominationOnly ? "self-" : ""}nomination across ${categories.length} categories for artists, producers, venues, and cultural leaders.`,
@@ -27,9 +27,9 @@ const TRACKS = [
   {
     title: "Live Performers & Bands",
     slug: "performer",
-    href: "/wf/contact?track=performer",
-    desc: "Perform on Denver stages during monthly Spotlight Connects nights. Open to all genres and skill levels.",
-    action: "Inquire to Perform",
+    href: "/wf/get-involved/perform",
+    desc: `Apply to perform at the ${season.name} ceremony. Open to all genres: bands, DJs, dance, spoken word.`,
+    action: "Submit to Perform",
   },
   {
     title: "Paparazzi & Event Media",

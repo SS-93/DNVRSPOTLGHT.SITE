@@ -1,5 +1,5 @@
 import Link from "next/link";
-import Button from "@/components/ui/Button";
+import PathChooser from "@/components/awards/PathChooser";
 import SubscribeForm from "@/components/forms/SubscribeForm";
 import { awardsBody, awardsSeason } from "@/config/content";
 
@@ -68,9 +68,14 @@ export default function AwardsHero() {
           {awardsBody}
         </p>
 
+        <div className="ds-rise mt-10 w-full max-w-3xl" style={{ animationDelay: "950ms" }}>
+          <PathChooser />
+        </div>
+
         <div
-          className="ds-rise mt-10 w-full max-w-xl rounded-card border border-[#fb923c]/30 bg-black/60 p-5 text-left backdrop-blur sm:p-6"
-          style={{ animationDelay: "950ms" }}
+          id="notify"
+          className="ds-rise mt-6 w-full max-w-xl scroll-mt-24 rounded-card border border-[#fb923c]/30 bg-black/60 p-5 text-left backdrop-blur sm:p-6"
+          style={{ animationDelay: "1100ms" }}
         >
           <p className="flex items-center gap-2 font-mono text-eyebrow uppercase text-[#fb923c]">
             <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-[#fb923c]" />
@@ -83,16 +88,6 @@ export default function AwardsHero() {
           <SubscribeForm className="mt-4" />
         </div>
 
-        <div
-          className="ds-rise mt-8 flex flex-col gap-3 sm:flex-row"
-          style={{ animationDelay: "1100ms" }}
-        >
-          <Button href="/get-involved/sponsors">Sponsor the Awards</Button>
-          <Button href="/get-involved/performers" variant="ghost">
-            Perform at the Awards
-          </Button>
-        </div>
-
         <nav
           aria-label="More from Denver Spotlight"
           className="ds-rise mt-12 flex flex-wrap justify-center gap-x-6 gap-y-2 font-mono text-xs uppercase tracking-wider text-ink-faint"
@@ -100,6 +95,9 @@ export default function AwardsHero() {
         >
           <Link href="/events/awards" className="transition-colors hover:text-[#fb923c]">
             About the Awards →
+          </Link>
+          <Link href="/get-involved/sponsors" className="transition-colors hover:text-[#fb923c]">
+            Sponsor the Awards →
           </Link>
           <Link href="/connects" className="transition-colors hover:text-[#fb923c]">
             Spotlight Connects 2026 →

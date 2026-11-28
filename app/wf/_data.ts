@@ -48,8 +48,8 @@ export const season = {
     allowSelfVote: true,
     requireEmail: true,
     requireSms: true,
-    /** D3 default: self-nomination only. */
-    selfNominationOnly: true,
+    /** Founder 2026-11-28: no distinction between nominating yourself or someone else. */
+    selfNominationOnly: false,
     maxCategoriesPerNomination: 3,
     maxLinks: 3,
     maxImages: 3,

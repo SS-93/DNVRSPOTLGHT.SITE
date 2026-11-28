@@ -37,7 +37,7 @@ const HERO: Record<
         takes about five minutes.
       </>
     ),
-    cta: ["Nominate now", "/wf/awards/nominate"],
+    cta: ["Take part", "/wf/awards/start"],
     cta2: ["See the categories", "/wf/awards/categories"],
     countdown: (
       <>

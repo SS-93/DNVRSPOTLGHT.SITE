@@ -31,9 +31,11 @@ export const wfRoutes: WfRoute[] = [
 
   { id: "W1", name: "Awards Home", pattern: "/wf/home", href: "/wf/home", final: "/", purpose: "Phase-aware awards homepage: hero, how it works, categories, nominees, countdown, sponsors.", area: "public" },
   { id: "W2", name: "Awards Hub", pattern: "/wf/awards", href: "/wf/awards", final: "/awards", purpose: "Story, season timeline, rules summary and the committee.", area: "public" },
+  { id: "W2a", name: "Choose your path", pattern: "/wf/awards/start", href: "/wf/awards/start", final: "/ (hero chooser)", purpose: "Funnel fork: Submit a Category (left), Nominate (right), Submit to Perform (below).", area: "public" },
   { id: "W3", name: "Categories", pattern: "/wf/awards/categories", href: "/wf/awards/categories", final: "/awards/categories", purpose: "All award categories with eligibility blurbs.", area: "public" },
   { id: "W3", name: "Category detail", pattern: "/wf/awards/categories/[slug]", href: `/wf/awards/categories/${SAMPLE.category}`, final: "/awards/categories/[slug]", purpose: "One category: criteria, phase CTA, finalists when published.", area: "public" },
   { id: "W4", name: "Nominate", pattern: "/wf/awards/nominate", href: "/wf/awards/nominate", final: "/awards/nominate", purpose: "Verify → profile → categories → samples → review → submitted.", area: "public" },
+  { id: "W4c", name: "Submit a Category", pattern: "/wf/awards/suggest", href: "/wf/awards/suggest", final: "/awards/suggest", purpose: "Path A: verify email, propose a category, review, done.", area: "public" },
   { id: "W5", name: "Candidate status (Lobby)", pattern: "/wf/lobby/status/[token]", href: `/wf/lobby/status/${SAMPLE.token}`, final: "/lobby/status/[token]", purpose: "Private status link: timeline, team note, per-category status, edit while allowed.", area: "public" },
   { id: "W6", name: "Lobby · Recover my link", pattern: "/wf/lobby", href: "/wf/lobby", final: "/lobby", purpose: "Check my nomination: re-send the private status link by email.", area: "public" },
   { id: "W7", name: "Nominees directory", pattern: "/wf/awards/nominees", href: "/wf/awards/nominees", final: "/awards/nominees", purpose: "Browse approved finalists by category.", area: "public" },
@@ -50,6 +52,7 @@ export const wfRoutes: WfRoute[] = [
   { id: "W14", name: "Artist Fund", pattern: "/wf/artist-fund", href: "/wf/artist-fund", final: "/artist-fund", purpose: "Fund story, donate (soon), apply.", area: "public" },
   { id: "W14", name: "FAQ", pattern: "/wf/faq", href: "/wf/faq", final: "/faq", purpose: "Grouped FAQ: events, nominations, voting.", area: "public" },
   { id: "W14", name: "Press", pattern: "/wf/press", href: "/wf/press", final: "/press", purpose: "Press kit, logos, media contact.", area: "public" },
+  { id: "W16", name: "Submit to Perform", pattern: "/wf/get-involved/perform", href: "/wf/get-involved/perform", final: "/get-involved/perform", purpose: "Path C: act, media, availability, review, done.", area: "public" },
   { id: "W15", name: "Voting rules", pattern: "/wf/legal/voting-rules", href: "/wf/legal/voting-rules", final: "/legal/voting-rules", purpose: "Official rules rendered from season rules.", area: "public" },
   { id: "W15", name: "Privacy", pattern: "/wf/legal/privacy", href: "/wf/legal/privacy", final: "/legal/privacy", purpose: "What we collect (email, phone, IP hash) and why.", area: "public" },
 
@@ -92,6 +95,8 @@ const curated: NavItem[] = [
     href: "/wf/awards",
     children: [
       link("Awards Home (W1)", "/wf/home"),
+      link("Choose your path", "/wf/awards/start"),
+      link("Submit a Category", "/wf/awards/suggest"),
       link("Categories", "/wf/awards/categories"),
       link("Nominate", "/wf/awards/nominate"),
       link("Nominees", "/wf/awards/nominees"),
@@ -102,7 +107,7 @@ const curated: NavItem[] = [
   {
     label: "Get Involved",
     href: "/wf/get-involved",
-    children: [link("Sponsors", "/wf/get-involved/sponsors")],
+    children: [link("Sponsors", "/wf/get-involved/sponsors"), link("Submit to Perform", "/wf/get-involved/perform")],
   },
   link("About", "/wf/about"),
   link("Contact", "/wf/contact"),

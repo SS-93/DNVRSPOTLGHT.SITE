@@ -56,8 +56,14 @@ export default async function W4Nominate({ searchParams }: { searchParams: Searc
       </div>
 
       <WfSection narrow>
+        <Link
+          href="/wf/awards/start"
+          className="mb-6 inline-block font-mono text-[11px] uppercase tracking-wider text-zinc-400 hover:text-white"
+        >
+          &larr; Change path
+        </Link>
         <WfPageTitle
-          eyebrow={`${season.year} Season Submissions`}
+          eyebrow={`${season.year} Season Submissions · Path B`}
           title="Artist &amp; Creator Nomination"
           description={
             <>
@@ -79,7 +85,7 @@ export default async function W4Nominate({ searchParams }: { searchParams: Searc
           <div className="flex flex-col gap-6">
             <WfBox label={`Step 1 · Verify (${verifyChannels()})`}>
               <p className="text-body text-zinc-300">
-                To keep out bots and duplicate entries, every candidate verifies{" "}
+                To keep out bots and duplicate entries, everyone submitting verifies{" "}
                 <WfSetting k="rules.requireEmail/requireSms">{verifyChannels()}</WfSetting> before submitting. No
                 passwords.
               </p>
@@ -154,7 +160,7 @@ export default async function W4Nominate({ searchParams }: { searchParams: Searc
           <div className="flex flex-col gap-6">
             <WfBox label="Step 2 · Candidate Profile">
               <p className="text-body text-zinc-300">
-                This is how you&rsquo;ll appear in the directory and on ballots if you&rsquo;re selected as a finalist.
+                This is how the nominee appears in the directory and on ballots if selected as a finalist. Nominating yourself or someone else, it&rsquo;s the same form.
               </p>
 
               <div className="mt-6 grid gap-4 sm:grid-cols-2">
