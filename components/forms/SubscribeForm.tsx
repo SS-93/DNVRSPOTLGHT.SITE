@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { fieldClassName } from "@/components/ui/Field";
 import Button from "@/components/ui/Button";
+import { useTurnstile } from "@/lib/client/useTurnstile";
 import { cn } from "@/lib/utils";
 
 type Status = "idle" | "submitting" | "success" | "error";
@@ -12,18 +13,25 @@ type Status = "idle" | "submitting" | "success" | "error";
 export default function SubscribeForm({ className }: { className?: string }) {
   const [status, setStatus] = useState<Status>("idle");
   const [error, setError] = useState("");
+  const { ref: turnstileRef, token: turnstileToken, reset: resetTurnstile, error: turnstileError } =
+    useTurnstile("subscribe");
 
   async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     setStatus("submitting");
     setError("");
-    const email = new FormData(e.currentTarget).get("email");
+    const fd = new FormData(e.currentTarget);
+    const email = fd.get("email");
 
     try {
       const res = await fetch("/api/subscribe", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email }),
+        body: JSON.stringify({
+          email,
+          turnstileToken,
+          company_website: fd.get("company_website") || undefined,
+        }),
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "Something went wrong");
@@ -31,6 +39,8 @@ export default function SubscribeForm({ className }: { className?: string }) {
     } catch (err) {
       setStatus("error");
       setError(err instanceof Error ? err.message : "Something went wrong");
+    } finally {
+      resetTurnstile();
     }
   }
 
@@ -44,6 +54,15 @@ export default function SubscribeForm({ className }: { className?: string }) {
 
   return (
     <form onSubmit={onSubmit} className={className}>
+      {/* Honeypot field for bot protection */}
+      <input
+        type="text"
+        name="company_website"
+        tabIndex={-1}
+        autoComplete="off"
+        className="sr-only"
+        aria-hidden="true"
+      />
       <div className="flex flex-col gap-3 sm:flex-row">
         <label htmlFor="subscribe-email" className="sr-only">
           Email address
@@ -74,9 +93,11 @@ export default function SubscribeForm({ className }: { className?: string }) {
           </span>
         </Button>
       </div>
-      {status === "error" && (
+      {/* Turnstile verification widget */}
+      <div ref={turnstileRef} className="mt-2 empty:hidden" />
+      {(status === "error" || turnstileError) && (
         <p role="alert" className="mt-2 text-caption text-red-400">
-          {error}
+          {error || turnstileError}
         </p>
       )}
     </form>

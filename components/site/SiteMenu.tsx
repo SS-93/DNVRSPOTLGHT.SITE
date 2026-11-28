@@ -1,0 +1,431 @@
+"use client";
+
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
+import Link from "next/link";
+import Image from "next/image";
+import { motion, AnimatePresence, useReducedMotion } from "motion/react";
+import { Menu, X } from "lucide-react";
+import { org, type NavItem } from "@/config/organization";
+import BendingMarquee from "@/components/react-bits/bending-marquee";
+import StaggeredText from "@/components/react-bits/staggered-text";
+import { cn } from "@/lib/utils";
+
+/**
+ * The single site menu (AGENTS.awards.md L3).
+ *
+ * A sticky bar (logo · optional bending marquee · Menu pill) that opens a
+ * full-screen overlay. Refactored out of the reactbits "Navigation 6" block:
+ * same Geist Mono + StaggeredText treatment, but the items now come from
+ * `org.nav` (white-label rule) instead of hardcoded demo arrays, and nested
+ * `children` render as groups inside the overlay.
+ *
+ * Behaviour kept from the block: Escape closes, body scroll locks while open.
+ * Added: focus moves into the dialog on open, Tab is trapped inside it, focus
+ * returns to the trigger on close, and reduced-motion drops every transition
+ * and the per-letter stagger.
+ */
+export interface SiteMenuProps {
+  /** Menu tree. Defaults to `org.nav`. A parent with `children` renders as a
+   *  group: the parent label links to its own href, children list beneath. */
+  items?: NavItem[];
+  /** Show the bending marquee of top-level labels in the desktop bar. */
+  marquee?: boolean;
+  /** "brand" = site styling. "wireframe" = grayscale (no brand colour) for /wf. */
+  variant?: "brand" | "wireframe";
+  /** Where the logo links. */
+  homeHref?: string;
+  /** Optional small label rendered in the overlay footer (e.g. "Wireframe nav"). */
+  footerNote?: string;
+  className?: string;
+}
+
+const EASE = [0.25, 0.1, 0.25, 1] as const;
+
+const subscribeNoop = () => () => {};
+
+export default function SiteMenu({
+  items = org.nav,
+  marquee = true,
+  variant = "brand",
+  homeHref = "/",
+  footerNote,
+  className,
+}: SiteMenuProps) {
+  const [open, setOpen] = useState(false);
+  // Hydration-safe reduced motion: the server render and the first client
+  // render both assume "motion allowed" so the markup matches; the user's
+  // reduced-motion preference is applied only after mount.
+  const prefersReduced = useReducedMotion();
+  const mounted = useSyncExternalStore(
+    subscribeNoop,
+    () => true,
+    () => false,
+  );
+  const reduce = mounted && (prefersReduced ?? false);
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const dialogRef = useRef<HTMLDivElement>(null);
+  const closeRef = useRef<HTMLButtonElement>(null);
+  const wasOpen = useRef(false);
+  const mono = variant === "wireframe";
+
+  const close = useCallback(() => setOpen(false), []);
+
+  // Escape + focus trap while open.
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        e.preventDefault();
+        setOpen(false);
+        return;
+      }
+      if (e.key !== "Tab" || !dialogRef.current) return;
+      const focusables = dialogRef.current.querySelectorAll<HTMLElement>(
+        'a[href], button:not([disabled]), [tabindex]:not([tabindex="-1"])',
+      );
+      if (focusables.length === 0) return;
+      const first = focusables[0];
+      const last = focusables[focusables.length - 1];
+      if (e.shiftKey && document.activeElement === first) {
+        e.preventDefault();
+        last.focus();
+      } else if (!e.shiftKey && document.activeElement === last) {
+        e.preventDefault();
+        first.focus();
+      }
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [open]);
+
+  // Scroll lock + focus in/out.
+  useEffect(() => {
+    if (open) {
+      wasOpen.current = true;
+      document.body.style.overflow = "hidden";
+      // Wait a frame so the dialog is mounted before focusing.
+      const id = requestAnimationFrame(() => closeRef.current?.focus());
+      return () => {
+        cancelAnimationFrame(id);
+        document.body.style.overflow = "";
+      };
+    }
+    if (wasOpen.current) {
+      wasOpen.current = false;
+      triggerRef.current?.focus();
+    }
+    return undefined;
+  }, [open]);
+
+  const pill = mono
+    ? "border-white/30 bg-white/10 hover:border-white/60 hover:bg-white/15"
+    : "border-white/25 bg-gradient-to-r from-white/15 via-[#a855f7]/35 to-white/15 hover:border-white/45 hover:from-white/25 hover:via-[#a855f7]/45 hover:to-white/25 hover:shadow-[0_0_24px_rgba(168,85,247,0.45)]";
+
+  const pillBase =
+    "group relative overflow-hidden shrink-0 cursor-pointer font-mono flex items-center gap-2 rounded-full border backdrop-blur-xl px-4 py-2 text-xs font-semibold uppercase tracking-wider text-white transition-all duration-300";
+
+  const hideOnOpen = reduce
+    ? {}
+    : {
+        initial: { y: 0 },
+        animate: { y: open ? -100 : 0 },
+        transition: { duration: 0.3, ease: [0.4, 0, 0.2, 1] as const },
+      };
+
+  const Logo = (
+    <Image
+      src={org.logos.primary}
+      alt={org.name}
+      width={150}
+      height={40}
+      priority
+      className={cn("h-9 w-auto object-contain", mono && "grayscale")}
+    />
+  );
+
+  const total = items.reduce((n, i) => n + 1 + (i.children?.length ?? 0), 0);
+  const compact = total > 14;
+
+  return (
+    <>
+      <nav
+        className={cn(
+          "sticky top-0 z-40 w-full border-b border-line bg-black/90 px-6 backdrop-blur md:px-10",
+          className,
+        )}
+        aria-label="Main navigation"
+      >
+        <div className="mx-auto flex h-16 max-w-[1400px] items-center justify-between sm:h-20">
+          <motion.div {...hideOnOpen} className="shrink-0">
+            <Link href={homeHref} className="flex items-center" aria-label={`${org.name} home`}>
+              {Logo}
+            </Link>
+          </motion.div>
+
+          {marquee && (
+            <motion.div
+              {...hideOnOpen}
+              className="mx-4 hidden h-10 max-w-[700px] flex-1 items-center justify-center overflow-hidden px-4 md:flex lg:max-w-[780px]"
+            >
+              <BendingMarquee
+                items={items.map((item) => item.label.toUpperCase())}
+                itemRoutes={Object.fromEntries(
+                  items.map((item) => [item.label.toUpperCase(), item.href]),
+                )}
+                panelHeight={38}
+                panelWidth={380}
+                bend={24}
+                depth={-35}
+                perspective={700}
+                fontSize={12}
+                fontWeight={500}
+                letterSpacing={1.5}
+                color="#ffffff"
+                bandColor="transparent"
+                bandPadding={4}
+                separator="✳"
+                pauseOnHover={true}
+                fit={false}
+                fontFamily='"Geist Mono Variable", monospace, sans-serif'
+              />
+            </motion.div>
+          )}
+
+          <button
+            ref={triggerRef}
+            type="button"
+            onClick={() => setOpen(true)}
+            className={cn(pillBase, pill)}
+            aria-label="Open navigation menu"
+            aria-expanded={open}
+            aria-haspopup="dialog"
+            aria-controls="site-menu"
+          >
+            {!reduce && (
+              <span
+                className="pointer-events-none absolute inset-0 -translate-x-full bg-gradient-to-r from-transparent via-white/30 to-transparent transition-transform duration-1000 group-hover:translate-x-full"
+                aria-hidden="true"
+              />
+            )}
+            <Menu className="relative z-10 h-4 w-4" aria-hidden="true" />
+            <span className="relative z-10 inline font-medium">Menu</span>
+          </button>
+        </div>
+      </nav>
+
+      <AnimatePresence>
+        {open && (
+          <motion.div
+            ref={dialogRef}
+            id="site-menu"
+            initial={{ opacity: reduce ? 1 : 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: reduce ? 1 : 0 }}
+            transition={{ duration: reduce ? 0 : 0.3 }}
+            className="fixed inset-0 z-50 bg-black/95 backdrop-blur-2xl"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Navigation menu"
+          >
+            <div className="pointer-events-none fixed left-0 right-0 top-0 z-10">
+              <div className="mx-auto max-w-[1400px] px-6 md:px-10">
+                <div className="flex h-16 items-center justify-between sm:h-20">
+                  <Link
+                    href={homeHref}
+                    onClick={close}
+                    className="pointer-events-auto flex items-center"
+                    aria-label={`${org.name} home`}
+                  >
+                    {Logo}
+                  </Link>
+                  <button
+                    ref={closeRef}
+                    type="button"
+                    onClick={close}
+                    className={cn(pillBase, pill, "pointer-events-auto")}
+                    aria-label="Close navigation menu"
+                  >
+                    <X className="relative z-10 h-4 w-4" aria-hidden="true" />
+                    <span className="relative z-10 inline font-medium">Close</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <div className="flex h-[100dvh] flex-col overflow-y-auto pb-12 pt-24">
+              <div className="mx-auto flex w-full max-w-[1400px] flex-1 flex-col justify-between px-6 md:px-10">
+                <div className="my-auto py-8">
+                  <ul
+                    className={cn(
+                      "grid gap-x-12",
+                      compact ? "gap-y-6 md:grid-cols-2 xl:grid-cols-3" : "gap-y-2",
+                    )}
+                  >
+                    {items.map((item, index) => (
+                      <motion.li
+                        key={`${item.label}-${item.href}`}
+                        initial={reduce ? false : { opacity: 0, y: 20 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        exit={reduce ? undefined : { opacity: 0, y: -20 }}
+                        transition={{
+                          duration: reduce ? 0 : 0.4,
+                          delay: reduce ? 0 : 0.15 + index * 0.05,
+                          ease: EASE,
+                        }}
+                        className="py-2 sm:py-3"
+                      >
+                        <MenuEntry
+                          item={item}
+                          index={index}
+                          mono={mono}
+                          reduce={reduce}
+                          compact={compact}
+                          onNavigate={close}
+                        />
+                      </motion.li>
+                    ))}
+                  </ul>
+                </div>
+
+                <motion.footer
+                  initial={reduce ? false : { opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  exit={reduce ? undefined : { opacity: 0 }}
+                  transition={{ duration: reduce ? 0 : 0.4, delay: reduce ? 0 : 0.45 }}
+                  className="flex flex-col gap-6 border-t border-line pt-6 sm:flex-row sm:items-center sm:justify-between"
+                >
+                  <div className="font-mono text-xs text-ink-muted">
+                    <p className="font-bold text-ink">
+                      {org.name} — <span className="font-normal text-ink-muted">{org.tagline}</span>
+                    </p>
+                    <p className="mt-0.5 font-light text-ink-faint">
+                      {footerNote ?? `© ${new Date().getFullYear()} ${org.name}. All rights reserved.`}
+                    </p>
+                  </div>
+
+                  <ul className="flex flex-wrap gap-4 font-mono text-xs uppercase tracking-wider text-ink-muted sm:gap-6">
+                    {org.socials.map((social) => (
+                      <li key={social.href}>
+                        <a
+                          href={social.href}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className={cn(
+                            "font-normal transition-colors",
+                            mono ? "hover:text-white" : "hover:text-primary",
+                          )}
+                        >
+                          {social.label}
+                        </a>
+                      </li>
+                    ))}
+                  </ul>
+                </motion.footer>
+              </div>
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </>
+  );
+}
+
+function MenuEntry({
+  item,
+  index,
+  mono,
+  reduce,
+  compact,
+  onNavigate,
+}: {
+  item: NavItem;
+  index: number;
+  mono: boolean;
+  reduce: boolean;
+  compact: boolean;
+  onNavigate: () => void;
+}) {
+  const size = compact
+    ? "text-2xl sm:text-3xl lg:text-4xl"
+    : "text-3xl sm:text-5xl md:text-6xl lg:text-7xl";
+  const labelClass = cn(
+    "block font-mono font-bold uppercase tracking-tight text-neutral-300 transition-colors duration-300",
+    mono ? "group-hover:text-white" : "group-hover:text-transparent",
+    size,
+  );
+  const groupId = `menu-group-${index}`;
+
+  return (
+    <div>
+      <Link
+        href={item.href}
+        onClick={onNavigate}
+        className="group inline-flex flex-col"
+        aria-describedby={item.children ? groupId : undefined}
+      >
+        <span className="flex items-center gap-3">
+          <span
+            className={cn(
+              "font-mono text-xs font-light tracking-widest text-zinc-500 transition-colors",
+              mono ? "group-hover:text-zinc-200" : "group-hover:text-amber-400/90",
+            )}
+          >
+            {String(index + 1).padStart(2, "0")}
+          </span>
+        </span>
+        <span
+          className={cn(
+            "relative inline-block transition-all duration-300",
+            !mono &&
+              "bg-gradient-to-r from-white via-[#fb923c] to-white bg-clip-text text-transparent group-hover:drop-shadow-[0_0_16px_rgba(249,115,22,0.35)]",
+          )}
+        >
+          {reduce ? (
+            <span className={labelClass}>{item.label}</span>
+          ) : (
+            <StaggeredText
+              text={item.label}
+              as="span"
+              segmentBy="chars"
+              delay={35}
+              duration={0.7}
+              direction="top"
+              blur={true}
+              triggerOnHover={true}
+              className={labelClass}
+            />
+          )}
+        </span>
+      </Link>
+
+      {item.children && item.children.length > 0 && (
+        <ul
+          id={groupId}
+          aria-label={`${item.label} pages`}
+          className="mt-3 flex flex-wrap gap-x-5 gap-y-2 pl-7"
+        >
+          {item.children.map((child) => (
+            <li key={`${child.label}-${child.href}`}>
+              <Link
+                href={child.href}
+                onClick={onNavigate}
+                className={cn(
+                  "inline-block py-1 font-mono text-xs font-medium uppercase tracking-[0.2em] text-ink-muted transition-colors sm:text-sm",
+                  mono ? "hover:text-white" : "hover:text-amber-300",
+                )}
+              >
+                {child.label}
+              </Link>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}

@@ -14,8 +14,18 @@ import ThreeDLetterSwap from "@/components/react-bits/3d-letter-swap";
  * The org is the constant; the programming rotates. That's the whole point of
  * the layout — Denver Spotlight is an organization that runs two event series,
  * not an awards site, so both programs sit side by side as equal doors below.
+ *
+ * The doors' targets are props so the same facade can live on the Connects
+ * page itself (L1): there the Connects door scrolls to the page body and the
+ * Awards door points back out to the Awards experience.
  */
-export default function Facade() {
+export default function Facade({
+  connectsHref = "/events/spotlight-connects",
+  awardsHref = "/events/awards",
+}: {
+  connectsHref?: string;
+  awardsHref?: string;
+} = {}) {
   const { next, betweenSeasons } = getSeasonState();
 
   return (
@@ -63,7 +73,7 @@ export default function Facade() {
             weight of information, different urgency. */}
         <div className="flex flex-col justify-end gap-3 sm:flex-row sm:items-end lg:gap-4">
           <Link
-            href="/events/spotlight-connects"
+            href={connectsHref}
             className="group relative inline-flex items-center justify-center py-3.5 px-4 sm:flex-1 text-center outline-none select-none"
           >
             <ThreeDLetterSwap
@@ -83,7 +93,7 @@ export default function Facade() {
           </Link>
 
           <Link
-            href="/events/awards"
+            href={awardsHref}
             className="group relative inline-flex items-center justify-center py-3.5 px-6 sm:flex-1 text-center outline-none select-none"
           >
             {/* Extended infinity glass beam — whisper-light transparency, dissolves effortlessly into infinity */}

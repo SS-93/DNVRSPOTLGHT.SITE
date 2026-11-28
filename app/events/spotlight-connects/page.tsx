@@ -1,16 +1,16 @@
 import type { Metadata } from "next";
-import Header from "@/components/site/Header";
+import SiteMenu from "@/components/site/SiteMenu";
 import Footer from "@/components/site/Footer";
+import Facade from "@/components/home/Facade";
+import SeasonBill from "@/components/home/SeasonBill";
 import Section from "@/components/ui/Section";
 import PageHeader from "@/components/ui/PageHeader";
-import Eyebrow from "@/components/ui/Eyebrow";
 import Button from "@/components/ui/Button";
 import InquiryForm from "@/components/forms/InquiryForm";
 import {
   spotlightConnectsBody,
   spotlightConnectsAudience,
   spotlightConnectsExpect,
-  spotlightConnectsDates,
 } from "@/config/content";
 
 export const metadata: Metadata = {
@@ -18,12 +18,32 @@ export const metadata: Metadata = {
   description: spotlightConnectsBody,
 };
 
+/**
+ * The full Spotlight Connects experience (AGENTS.awards L1): the former
+ * homepage hero (Facade) and season bill, followed by the series body,
+ * audience, what-to-expect and the RSVP form.
+ *
+ * The bill's "next show" is derived from the clock (lib/season.ts), so this
+ * page revalidates hourly, same as the old homepage did.
+ *
+ * The standalone "Upcoming Dates" list that used to sit here is gone: the
+ * SeasonBill renders the same `spotlightConnectsDates`, with played dates
+ * struck through and the next show linking to #rsvp.
+ */
+export const revalidate = 3600;
+
+/** Where the hero's Awards door points. Flip to "/" when the Awards home
+ *  replaces the root page (L1). */
+const AWARDS_DOOR_HREF = "/events/awards";
+
 export default function SpotlightConnectsPage() {
   return (
     <>
-      <Header />
+      <SiteMenu />
       <main className="flex-1">
-        <Section size="narrow">
+        <Facade connectsHref="#about-connects" awardsHref={AWARDS_DOOR_HREF} />
+
+        <Section id="about-connects" size="narrow" className="scroll-mt-24">
           <PageHeader eyebrow="Summer Series" title="Spotlight Connects" />
           <p className="text-body-lg text-ink-muted">{spotlightConnectsBody}</p>
 
@@ -52,25 +72,9 @@ export default function SpotlightConnectsPage() {
           </div>
         </Section>
 
-        <Section size="narrow" className="pt-0">
-          <Eyebrow className="mb-4 justify-center">Upcoming Dates</Eyebrow>
-          <div className="divide-y divide-line border-y border-line">
-            {spotlightConnectsDates.map((d) => (
-              <div
-                key={d.date}
-                className="flex flex-col gap-1 py-4 sm:flex-row sm:items-baseline sm:justify-between"
-              >
-                <div className="flex items-baseline gap-4">
-                  <span className="font-heading text-title text-primary">{d.date}</span>
-                  <span className="text-body text-ink">{d.venue}</span>
-                </div>
-                <span className="text-caption text-ink-faint">{d.time}</span>
-              </div>
-            ))}
-          </div>
-        </Section>
+        <SeasonBill />
 
-        <Section id="rsvp" size="narrow" className="pt-0">
+        <Section id="rsvp" size="narrow" className="scroll-mt-24 pt-0">
           <PageHeader title="RSVP" description="Free to attend — RSVP is encouraged, not required." />
           <InquiryForm defaultInterest="contact" sourcePage="/events/spotlight-connects" />
         </Section>

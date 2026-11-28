@@ -1,7 +1,7 @@
 import Image from "next/image";
-import Link from "next/link";
 import SpeedingText from "@/components/react-bits/speeding-text";
 import SynapticShift from "@/components/react-bits/synaptic-shift";
+import WebGLBoundary from "@/components/site/WebGLBoundary";
 
 export interface NextShowCardProps {
   date: string;
@@ -11,7 +11,6 @@ export interface NextShowCardProps {
   betweenSeasons: boolean;
 }
 
-const RSVP_HREF = "/events/spotlight-connects#rsvp";
 const PARTIFUL_URL = "https://partiful.com/e/BsbQXM7mayOUo1OhoeFa?c=LmkgewSN";
 
 /**
@@ -43,7 +42,6 @@ export default function NextShowCard({
     ? "The season wrapped. Add your email below and we'll tell you when the next run of dates is announced."
     : `${time}. Free to attend. Open mic sign-ups happen in person.`;
   const action = betweenSeasons ? "See the season" : "RSVP";
-  const href = betweenSeasons ? "/events/spotlight-connects" : RSVP_HREF;
 
   return (
     <div className="relative block w-full max-w-sm p-6">
@@ -127,15 +125,17 @@ export default function NextShowCard({
       >
         {/* SynapticShift shader — silver-luminescent neural energy with gentle purple undertones */}
         <div className="pointer-events-none absolute inset-0 opacity-75 transition-opacity duration-300 group-hover:opacity-100">
-          <SynapticShift
-            color="#D8D0E8"
-            speed={0.65}
-            scale={0.7}
-            intensity={2.0}
-            complexity={10}
-            falloff={1.15}
-            breathing={true}
-          />
+          <WebGLBoundary>
+            <SynapticShift
+              color="#D8D0E8"
+              speed={0.65}
+              scale={0.7}
+              intensity={2.0}
+              complexity={10}
+              falloff={1.15}
+              breathing={true}
+            />
+          </WebGLBoundary>
         </div>
 
         {/* Silver-to-subtle backdrop scrim */}

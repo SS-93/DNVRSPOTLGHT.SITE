@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Header from "@/components/site/Header";
+import SiteMenu from "@/components/site/SiteMenu";
 import Footer from "@/components/site/Footer";
 import Section from "@/components/ui/Section";
 import PageHeader from "@/components/ui/PageHeader";
@@ -16,7 +16,7 @@ export const metadata: Metadata = {
 export default function AwardsPage() {
   return (
     <>
-      <Header />
+      <SiteMenu />
       <main className="flex-1">
         <Section size="narrow">
           <PageHeader eyebrow="Annual Awards Show" title="Denver Spotlight Awards" />

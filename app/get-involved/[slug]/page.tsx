@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import Header from "@/components/site/Header";
+import SiteMenu from "@/components/site/SiteMenu";
 import Footer from "@/components/site/Footer";
 import InquiryForm from "@/components/forms/InquiryForm";
 import Section from "@/components/ui/Section";
@@ -32,7 +32,7 @@ export default async function InvolvementTrackPage({ params }: Params) {
 
   return (
     <>
-      <Header />
+      <SiteMenu />
       <main className="flex-1">
         <Section size="narrow">
           <PageHeader eyebrow="Get Involved" title={track.title} />

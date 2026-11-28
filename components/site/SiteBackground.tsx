@@ -1,6 +1,7 @@
 "use client";
 
 import ChromaWaves from "@/components/react-bits/chroma-waves";
+import WebGLBoundary from "@/components/site/WebGLBoundary";
 import { useMediaQuery } from "@/lib/useMediaQuery";
 
 /**
@@ -26,19 +27,21 @@ export default function SiteBackground() {
   return (
     <div className="fixed inset-0 -z-10 bg-background" aria-hidden>
       {!reduceMotion && (
-        <ChromaWaves
-          backgroundColor="#8B5CF6"
-          color="#FFFFFF"
-          speed={0.5}
-          waveFrequency={0.2}
-          waveAmplitude={0.3}
-          distortion={1.5}
-          chromaShift={0.25}
-          noiseLevel={0.1}
-          flatness={1.0}
-          opacity={1.0}
-          quality="low"
-        />
+        <WebGLBoundary>
+          <ChromaWaves
+            backgroundColor="#8B5CF6"
+            color="#FFFFFF"
+            speed={0.5}
+            waveFrequency={0.2}
+            waveAmplitude={0.3}
+            distortion={1.5}
+            chromaShift={0.25}
+            noiseLevel={0.1}
+            flatness={1.0}
+            opacity={1.0}
+            quality="low"
+          />
+        </WebGLBoundary>
       )}
     </div>
   );

@@ -2,7 +2,12 @@ import Link from "next/link";
 import { org } from "@/config/organization";
 
 export default function Footer() {
-  const links = org.nav.flatMap((item) => [item, ...(item.children ?? [])]);
+  // Extras deliberately repeats links that also live elsewhere in the tree,
+  // so flatten then dedupe by href. Wireframe previews (/wf) stay menu-only.
+  const links = org.nav
+    .flatMap((item) => [item, ...(item.children ?? [])])
+    .filter((n) => !n.href.startsWith("/wf"))
+    .filter((n, i, all) => all.findIndex((m) => m.href === n.href) === i);
 
   return (
     <footer className="mt-auto border-t border-line bg-[#050505] px-6 py-10 text-center">

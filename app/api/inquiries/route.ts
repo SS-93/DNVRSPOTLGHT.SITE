@@ -2,13 +2,28 @@ import { NextResponse } from "next/server";
 import { validateInquiry } from "@/lib/inquiry";
 import { emitEvent } from "@/lib/emitEvent";
 import { sendInquiryEmails } from "@/lib/email";
+import { guardSubmission } from "@/lib/server/guard";
+import { LIMITS } from "@/lib/server/rate-limit";
 
 export async function POST(req: Request) {
-  let body: unknown;
+  let body: Record<string, unknown>;
   try {
-    body = await req.json();
+    body = (await req.json()) as Record<string, unknown>;
   } catch {
     return NextResponse.json({ error: "Invalid JSON" }, { status: 400 });
+  }
+
+  // Guard first so floods of malformed payloads still count against limits.
+  const guard = await guardSubmission({
+    action: "inquiry",
+    turnstileToken: typeof body.turnstileToken === "string" ? body.turnstileToken : null,
+    honeypot: body.company_website,
+    ipLimits: [LIMITS.inquiryPerIp],
+    checkOriginForHost: req.headers.get("host"),
+  });
+  if (!guard.ok) {
+    if (guard.silent) return NextResponse.json({ ok: true });
+    return NextResponse.json({ error: guard.message }, { status: guard.status });
   }
 
   const result = validateInquiry(body);

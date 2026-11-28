@@ -95,6 +95,19 @@ body {
   border-radius: 2px;
 }
 
+/* ── Wireframes (/wf, AGENTS.awards L2) ──────────────────────────────
+   Grayscale only. Re-point the brand tokens inside the wireframe shell so
+   focus rings, text-primary etc. render grey. Brand colour (Awards copper)
+   arrives at styling time, not here. */
+.wf-root {
+  --ds-primary: #d4d4d8;
+  --ds-hero-gradient: linear-gradient(135deg, #3f3f46 0%, #71717a 100%);
+}
+.wf-root ::selection {
+  background: #e4e4e7;
+  color: #09090b;
+}
+
 /* Honor the OS motion preference — the particle hero and all transitions. */
 @media (prefers-reduced-motion: reduce) {
   *,

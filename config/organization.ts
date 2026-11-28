@@ -127,7 +127,10 @@ export const org: OrganizationConfig = {
     heroPoster: "/videos/hero-poster.jpg",
   },
 
-  // Mirrors the client's site brief IA: two nested sections, four top-level.
+  // Drives the single site menu (components/site/SiteMenu.tsx, AGENTS.awards
+  // L3). Only routes that exist today. "Extras" parks pages that aren't sorted
+  // into the IA yet; its parent href is a real hub page (/extras) that lists
+  // the same children. Awards sub-links are added here as those routes ship.
   nav: [
     { label: "About", href: "/about" },
     {
@@ -147,10 +150,35 @@ export const org: OrganizationConfig = {
         { label: "Volunteers", href: "/get-involved/volunteers" },
         { label: "Paparazzi", href: "/get-involved/paparazzi" },
         { label: "Performers", href: "/get-involved/performers" },
-        { label: "Artist Fund", href: "/artist-fund" },
       ],
     },
     { label: "Contact", href: "/contact" },
+    {
+      label: "Extras",
+      href: "/extras",
+      // Holding pen (L3): every page being brought in, unsorted. Pages that
+      // don't have a real route yet point at their /wf wireframe; swap the
+      // href (and move the item) as each one ships. Footer skips /wf links.
+      children: [
+        { label: "Spotlight Connects", href: "/events/spotlight-connects" },
+        { label: "Artist Fund", href: "/artist-fund" },
+        { label: "Awards Home", href: "/wf/home" },
+        { label: "Award Categories", href: "/wf/awards/categories" },
+        { label: "Nominate Yourself", href: "/wf/awards/nominate" },
+        { label: "Nominees", href: "/wf/awards/nominees" },
+        { label: "Vote", href: "/wf/awards/vote" },
+        { label: "Results", href: "/wf/awards/results" },
+        { label: "Check My Nomination", href: "/wf/lobby" },
+        { label: "Sponsor Packages", href: "/wf/get-involved/sponsors" },
+        { label: "Gallery", href: "/wf/gallery" },
+        { label: "Press", href: "/wf/press" },
+        { label: "FAQ", href: "/wf/faq" },
+        { label: "Voting Rules", href: "/wf/legal/voting-rules" },
+        { label: "Privacy", href: "/wf/legal/privacy" },
+        { label: "Backstage (Staff)", href: "/wf/backstage" },
+        { label: "All Wireframes", href: "/wf" },
+      ],
+    },
   ],
 
   socials: [

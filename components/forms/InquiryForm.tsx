@@ -5,6 +5,7 @@ import { org, type FormType } from "@/config/organization";
 import { fieldClassName as inputCls } from "@/components/ui/Field";
 import Button from "@/components/ui/Button";
 import Card from "@/components/ui/Card";
+import { useTurnstile } from "@/lib/client/useTurnstile";
 
 const LABELS: Record<FormType, string> = {
   sponsor: "Sponsor",
@@ -32,6 +33,8 @@ export default function InquiryForm({
 }) {
   const [status, setStatus] = useState<Status>("idle");
   const [error, setError] = useState("");
+  const { ref: turnstileRef, token: turnstileToken, reset: resetTurnstile, error: turnstileError } =
+    useTurnstile("inquiry");
   const options = interestOptions ?? org.forms.map((f) => ({ label: LABELS[f], value: f }));
 
   async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
@@ -48,6 +51,8 @@ export default function InquiryForm({
       message: fd.get("message"),
       consent_to_contact: fd.get("consent") === "on",
       source_page: sourcePage ?? "unknown",
+      turnstileToken,
+      company_website: fd.get("company_website") || undefined,
     };
     try {
       const res = await fetch("/api/inquiries", {
@@ -61,6 +66,8 @@ export default function InquiryForm({
     } catch (err) {
       setStatus("error");
       setError(err instanceof Error ? err.message : "Something went wrong");
+    } finally {
+      resetTurnstile();
     }
   }
 
@@ -77,6 +84,15 @@ export default function InquiryForm({
 
   return (
     <form onSubmit={onSubmit}>
+      {/* Honeypot field for bot protection */}
+      <input
+        type="text"
+        name="company_website"
+        tabIndex={-1}
+        autoComplete="off"
+        className="sr-only"
+        aria-hidden="true"
+      />
       <Card className="flex flex-col gap-4">
         <div className="grid gap-4 sm:grid-cols-2">
           <input name="name" required placeholder="Full name *" className={inputCls} />
@@ -103,7 +119,12 @@ export default function InquiryForm({
           I consent to being contacted by {org.name} about my inquiry.
         </label>
 
-        {status === "error" && <p className="text-xs text-red-400">{error}</p>}
+        {/* Turnstile verification widget */}
+        <div ref={turnstileRef} className="empty:hidden" />
+
+        {(status === "error" || turnstileError) && (
+          <p className="text-xs text-red-400">{error || turnstileError}</p>
+        )}
 
         <Button type="submit" disabled={status === "submitting"} className="w-full sm:w-auto">
           {status === "submitting" ? "Submitting…" : "Submit"}

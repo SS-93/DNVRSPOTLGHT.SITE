@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Header from "@/components/site/Header";
+import SiteMenu from "@/components/site/SiteMenu";
 import Footer from "@/components/site/Footer";
 import InquiryForm from "@/components/forms/InquiryForm";
 import Section from "@/components/ui/Section";
@@ -16,7 +16,7 @@ export const metadata: Metadata = {
 export default function GetInvolvedPage() {
   return (
     <>
-      <Header />
+      <SiteMenu />
       <main className="flex-1">
         <Section size="narrow">
           <PageHeader

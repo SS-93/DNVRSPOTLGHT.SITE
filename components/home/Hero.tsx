@@ -3,6 +3,7 @@
 import Image from "next/image";
 import { org } from "@/config/organization";
 import ParticleImage from "@/components/react-bits/particle-image";
+import WebGLBoundary from "@/components/site/WebGLBoundary";
 import Button from "@/components/ui/Button";
 import Eyebrow from "@/components/ui/Eyebrow";
 import { useMediaQuery } from "@/lib/useMediaQuery";
@@ -24,6 +25,18 @@ export default function Hero() {
   const isSmallViewport = useMediaQuery("(max-width: 767px)");
   const skipParticles = reduceMotion || isSmallViewport;
 
+  const staticLogo = (
+    <div className="relative aspect-[2172/673] w-full overflow-hidden rounded-card">
+      <Image
+        src={org.logos.particleSource}
+        alt={`${org.name} — Spotlight Connects, a summer series`}
+        fill
+        priority
+        className="object-contain"
+      />
+    </div>
+  );
+
   return (
     <section className="relative overflow-hidden px-6 py-16 md:py-24">
       {/* Brand gradient wash, heavily darkened so the particles stay legible. */}
@@ -34,43 +47,37 @@ export default function Hero() {
         <Eyebrow className="mb-6">Community · Culture · Connection</Eyebrow>
 
         {skipParticles ? (
-          <div className="relative aspect-[2172/673] w-full overflow-hidden rounded-card">
-            <Image
-              src={org.logos.particleSource}
-              alt={`${org.name} — Spotlight Connects, a summer series`}
-              fill
-              priority
-              className="object-contain"
-            />
-          </div>
+          staticLogo
         ) : (
-          <ParticleImage
-            className="w-full rounded-card"
-            imageUrl={org.logos.particleSource}
-            width="100%"
-            height="auto"
-            backgroundColor="transparent"
-            particleCount={250000}
-            particleSize={2}
-            particleOpacity={0.55}
-            speed={1}
-            noiseScale={0.004}
-            noiseStrength={0.04}
-            damping={0.98}
-            lifespan={400}
-            showImage
-            imageOpacity={0.9}
-            cursorInteraction
-            cursorStrength={0.09}
-            cursorRadius={110}
-            dpr={2}
-          >
-            {/* Keeps the panel at the logo strip's ratio without a fixed height. */}
-            <div className="aspect-[2172/673] w-full" aria-hidden />
-            <span className="sr-only">
-              {org.name} — Spotlight Connects, a summer series
-            </span>
-          </ParticleImage>
+          <WebGLBoundary fallback={staticLogo}>
+            <ParticleImage
+              className="w-full rounded-card"
+              imageUrl={org.logos.particleSource}
+              width="100%"
+              height="auto"
+              backgroundColor="transparent"
+              particleCount={250000}
+              particleSize={2}
+              particleOpacity={0.55}
+              speed={1}
+              noiseScale={0.004}
+              noiseStrength={0.04}
+              damping={0.98}
+              lifespan={400}
+              showImage
+              imageOpacity={0.9}
+              cursorInteraction
+              cursorStrength={0.09}
+              cursorRadius={110}
+              dpr={2}
+            >
+              {/* Keeps the panel at the logo strip's ratio without a fixed height. */}
+              <div className="aspect-[2172/673] w-full" aria-hidden />
+              <span className="sr-only">
+                {org.name} — Spotlight Connects, a summer series
+              </span>
+            </ParticleImage>
+          </WebGLBoundary>
         )}
 
         <h1 className="mt-10 font-impact text-display uppercase text-ink">
