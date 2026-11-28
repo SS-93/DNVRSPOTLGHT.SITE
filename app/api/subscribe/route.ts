@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { sendSubscribeEmails } from "@/lib/email";
+import { allow, clientIp, isHoneypotTripped, LIMITS } from "@/lib/formGuard";
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -19,7 +20,15 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "Invalid JSON" }, { status: 400 });
   }
 
-  const email = String((body as Record<string, unknown>)?.email ?? "").trim();
+  if (isHoneypotTripped(body)) return NextResponse.json({ ok: true });
+  if (!allow(`ip:${clientIp(req)}`, LIMITS.perIp.max, LIMITS.perIp.windowMs)) {
+    return NextResponse.json(
+      { error: "Too many attempts. Please wait a few minutes and try again." },
+      { status: 429 },
+    );
+  }
+
+  const email = String((body as Record<string, unknown>)?.email ?? "").trim().slice(0, 254);
   if (!EMAIL_RE.test(email)) {
     return NextResponse.json({ error: "Enter a valid email address" }, { status: 400 });
   }

@@ -17,13 +17,15 @@ export default function SubscribeForm({ className }: { className?: string }) {
     e.preventDefault();
     setStatus("submitting");
     setError("");
-    const email = new FormData(e.currentTarget).get("email");
+    const fd = new FormData(e.currentTarget);
+    const email = fd.get("email");
+    const company_website = fd.get("company_website");
 
     try {
       const res = await fetch("/api/subscribe", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email }),
+        body: JSON.stringify({ email, company_website }),
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "Something went wrong");
@@ -37,14 +39,21 @@ export default function SubscribeForm({ className }: { className?: string }) {
   if (status === "success") {
     return (
       <p className={cn("text-body text-ink", className)}>
-        You&rsquo;re on the list. We&rsquo;ll email you when the next dates are set.
+        You&rsquo;re on the list. Check your inbox for a confirmation.
       </p>
     );
   }
 
   return (
-    <form onSubmit={onSubmit} className={className}>
+    <form onSubmit={onSubmit} className={cn("relative", className)}>
       <div className="flex flex-col gap-3 sm:flex-row">
+        {/* Honeypot: invisible to people, tempting to bots. */}
+        <div aria-hidden="true" className="absolute -left-[9999px] h-px w-px overflow-hidden">
+          <label>
+            Company website
+            <input type="text" name="company_website" tabIndex={-1} autoComplete="off" />
+          </label>
+        </div>
         <label htmlFor="subscribe-email" className="sr-only">
           Email address
         </label>

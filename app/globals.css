@@ -106,3 +106,46 @@ body {
     scroll-behavior: auto !important;
   }
 }
+
+/* ── Awards hero: "ceremony over spectacle" (RCC motion rules) ──────────────
+   One entrance, nothing loops. Easing from RCC: ease-ceremony. Reduced motion
+   is handled by the global rule above (animations collapse to their end
+   state thanks to fill-mode: both). */
+@keyframes ds-rise {
+  from { opacity: 0; transform: translateY(14px); }
+  to   { opacity: 1; transform: none; }
+}
+@keyframes ds-beam {
+  from { opacity: 0; transform: translateX(-50%) scaleY(0.6); }
+  to   { opacity: 1; transform: translateX(-50%) scaleY(1); }
+}
+@keyframes ds-sweep {
+  from { background-position: 200% 0; }
+  to   { background-position: -100% 0; }
+}
+.ds-rise {
+  animation: ds-rise 900ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.ds-beam {
+  animation: ds-beam 1600ms cubic-bezier(0.65, 0, 0.35, 1) both;
+  transform-origin: top center;
+}
+/* A single copper glint that crosses the title once, then rests. */
+.ds-sweep {
+  background-image: linear-gradient(
+    100deg,
+    #ffffff 0%,
+    #ffffff 40%,
+    #fdba74 48%,
+    #fb923c 50%,
+    #fdba74 52%,
+    #ffffff 60%,
+    #ffffff 100%
+  );
+  background-size: 250% 100%;
+  background-position: -100% 0;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: ds-sweep 2400ms cubic-bezier(0.65, 0, 0.35, 1) 700ms both;
+}

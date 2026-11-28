@@ -24,7 +24,7 @@ export default function ArtistFundPage() {
           <PageHeader eyebrow="Support Local Artists" title="The Artist Fund" />
           <p className="text-body-lg text-ink-muted">{artistFund.body}</p>
 
-          <div className="mt-8 grid gap-4 sm:grid-cols-2">
+          <div className="mt-8">
             <Card>
               <h3 className="font-heading text-title text-ink">Donate</h3>
               <p className="mt-2 text-body text-ink-muted">
@@ -35,19 +35,10 @@ export default function ArtistFundPage() {
                 Notify Me
               </Button>
             </Card>
-            <Card>
-              <h3 className="font-heading text-title text-ink">Apply for Funds</h3>
-              <p className="mt-2 text-body text-ink-muted">
-                A local creative with a project or opportunity in mind? Tell us about it.
-              </p>
-              <Button href="#apply" size="sm" className="mt-4">
-                Apply Now
-              </Button>
-            </Card>
           </div>
         </Section>
 
-        <FormSection id="apply" eyebrow="Get Started">
+        <FormSection id="apply" eyebrow="Stay in the Loop">
           <InquiryForm defaultInterest="artist-fund" sourcePage="/artist-fund" />
         </FormSection>
 

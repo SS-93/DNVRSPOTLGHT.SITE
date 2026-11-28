@@ -5,12 +5,12 @@ import Section from "@/components/ui/Section";
 import PageHeader from "@/components/ui/PageHeader";
 import Eyebrow from "@/components/ui/Eyebrow";
 import Button from "@/components/ui/Button";
-import InquiryForm from "@/components/forms/InquiryForm";
 import {
   spotlightConnectsBody,
   spotlightConnectsAudience,
   spotlightConnectsExpect,
   spotlightConnectsDates,
+  seasonLabel,
 } from "@/config/content";
 
 export const metadata: Metadata = {
@@ -18,13 +18,17 @@ export const metadata: Metadata = {
   description: spotlightConnectsBody,
 };
 
+/**
+ * The 2026 summer series, now complete — written as a record of the season,
+ * not an invitation. RSVP was removed once the last date passed.
+ */
 export default function SpotlightConnectsPage() {
   return (
     <>
       <Header />
       <main className="flex-1">
         <Section size="narrow">
-          <PageHeader eyebrow="Summer Series" title="Spotlight Connects" />
+          <PageHeader eyebrow="Summer Series 2026" title="Spotlight Connects" />
           <p className="text-body-lg text-ink-muted">{spotlightConnectsBody}</p>
 
           <div className="mt-8 flex flex-wrap justify-center gap-2">
@@ -38,7 +42,8 @@ export default function SpotlightConnectsPage() {
             ))}
           </div>
 
-          <ul className="mt-8 grid gap-2 sm:grid-cols-2">
+          <Eyebrow className="mb-4 mt-10 justify-center">What the series featured</Eyebrow>
+          <ul className="grid gap-2 sm:grid-cols-2">
             {spotlightConnectsExpect.map((item) => (
               <li key={item} className="flex items-center gap-2 text-body text-ink-muted">
                 <span className="text-primary">—</span>
@@ -46,14 +51,10 @@ export default function SpotlightConnectsPage() {
               </li>
             ))}
           </ul>
-
-          <div className="mt-9 flex justify-center">
-            <Button href="#rsvp">Spotlight Connects RSVP</Button>
-          </div>
         </Section>
 
         <Section size="narrow" className="pt-0">
-          <Eyebrow className="mb-4 justify-center">Upcoming Dates</Eyebrow>
+          <Eyebrow className="mb-4 justify-center">{seasonLabel}</Eyebrow>
           <div className="divide-y divide-line border-y border-line">
             {spotlightConnectsDates.map((d) => (
               <div
@@ -64,15 +65,19 @@ export default function SpotlightConnectsPage() {
                   <span className="font-heading text-title text-primary">{d.date}</span>
                   <span className="text-body text-ink">{d.venue}</span>
                 </div>
-                <span className="text-caption text-ink-faint">{d.time}</span>
+                <span className="text-caption text-ink-faint">Past event</span>
               </div>
             ))}
           </div>
-        </Section>
 
-        <Section id="rsvp" size="narrow" className="pt-0">
-          <PageHeader title="RSVP" description="Free to attend — RSVP is encouraged, not required." />
-          <InquiryForm defaultInterest="contact" sourcePage="/events/spotlight-connects" />
+          <div className="mt-9 flex flex-col items-center gap-3 text-center">
+            <p className="text-body text-ink-muted">
+              Want to hear when the next season is announced, or get involved?
+            </p>
+            <Button href="/get-involved" variant="ghost">
+              Get Involved
+            </Button>
+          </div>
         </Section>
       </main>
       <Footer />

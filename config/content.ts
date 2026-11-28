@@ -43,7 +43,7 @@ export const spotlightConnectsDates: EventDate[] = [
   {
     date: "Aug 20",
     title: "Spotlight Connects",
-    venue: "Improper City",
+    venue: "Resident Rooftop",
     time: "7:00 – 10:00 PM",
     startsAt: "2026-08-20T19:00:00-06:00",
     endsAt: "2026-08-20T22:00:00-06:00",
@@ -141,7 +141,6 @@ export interface FaqItem {
 
 export const faq: FaqItem[] = [
   { q: "Is it free?", a: "Yes." },
-  { q: "Do I need to RSVP?", a: "No, but it is encouraged." },
   { q: "How do I perform?", a: "Open mic sign-ups happen in person." },
   { q: "How do I become a headliner?", a: "Fill out the Headliner form." },
   { q: "Can I become a vendor?", a: "Yes. Complete the vendor application." },
@@ -161,11 +160,27 @@ export const contactInquiryTypes: { label: string; form: FormType }[] = [
 export const aboutBody =
   "Denver Spotlight is dedicated to celebrating, connecting, and uplifting Denver's creative community. Through events, awards, networking experiences, and community initiatives, we create opportunities for local artists, entrepreneurs, performers, photographers, businesses, and community members to be recognized, supported, and connected.";
 
+/**
+ * The upcoming awards show. Every awards-facing page reads from here, so when
+ * the date/venue/nominations open are confirmed, this is the only edit.
+ * Leave a field null to show the "announced soon" wording instead.
+ */
+export const awardsSeason = {
+  edition: "4th Annual",
+  title: "Denver Spotlight Awards",
+  /** Display string for the show date. */
+  when: "Late February 2027",
+  venue: null as string | null,
+  city: "Denver, CO",
+  /** Short line under the date about the nominations stage. */
+  nominationsStatus: "Nominations open soon",
+};
+
 export const awardsBody =
   "Denver Spotlight Awards is our signature annual event dedicated to recognizing outstanding individuals, businesses, creators, artists, and organizations making a difference throughout the Denver community. The evening features live entertainment, community recognition, networking opportunities, and award presentations honoring local excellence.";
 
 export const spotlightConnectsBody =
-  "Spotlight Connects is a four-part event series bringing together local creatives, entrepreneurs, community leaders, and supporters through open mic performances, featured artists, networking opportunities, and small business activations. Whether you're a musician, comedian, photographer, artist, entrepreneur, or simply looking to meet new people, Spotlight Connects was created for you.";
+  "Spotlight Connects was a four-part summer series that brought together local creatives, entrepreneurs, community leaders, and supporters through open mic performances, featured artists, networking opportunities, and small business activations. It was created for musicians, comedians, photographers, artists, entrepreneurs, and anyone looking to meet new people. Thank you to everyone who came out in 2026.";
 
 export const spotlightConnectsAudience: string[] = [
   "Musicians",

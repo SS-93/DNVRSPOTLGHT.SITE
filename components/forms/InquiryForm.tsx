@@ -48,6 +48,7 @@ export default function InquiryForm({
       message: fd.get("message"),
       consent_to_contact: fd.get("consent") === "on",
       source_page: sourcePage ?? "unknown",
+      company_website: fd.get("company_website"),
     };
     try {
       const res = await fetch("/api/inquiries", {
@@ -77,7 +78,14 @@ export default function InquiryForm({
 
   return (
     <form onSubmit={onSubmit}>
-      <Card className="flex flex-col gap-4">
+      <Card className="relative flex flex-col gap-4">
+        {/* Honeypot: invisible to people, tempting to bots. */}
+        <div aria-hidden="true" className="absolute -left-[9999px] h-px w-px overflow-hidden">
+          <label>
+            Company website
+            <input type="text" name="company_website" tabIndex={-1} autoComplete="off" />
+          </label>
+        </div>
         <div className="grid gap-4 sm:grid-cols-2">
           <input name="name" required placeholder="Full name *" className={inputCls} />
           <input name="email" type="email" required placeholder="Email *" className={inputCls} />

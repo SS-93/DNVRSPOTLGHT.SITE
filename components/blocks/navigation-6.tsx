@@ -37,7 +37,7 @@ const DEFAULT_MENU_ITEMS: MenuItem[] = [
   {
     label: "Spotlight Connects",
     eyebrow: "Summer Series",
-    href: "/events/spotlight-connects",
+    href: "/connects",
     image:
       "https://images.unsplash.com/photo-1470225620780-dba8ba36b745?q=80&w=1200&auto=format&fit=crop",
   },
@@ -73,7 +73,7 @@ const DEFAULT_MENU_ITEMS: MenuItem[] = [
 
 const DEFAULT_TOP_NAV_ITEMS: TopNavItem[] = [
   { label: "About", href: "/about" },
-  { label: "Spotlight Connects", href: "/events/spotlight-connects" },
+  { label: "Spotlight Connects", href: "/connects" },
   { label: "Spotlight Awards", href: "/events/awards" },
   { label: "The Artist Fund", href: "/artist-fund" },
   { label: "Get Involved", href: "/get-involved" },

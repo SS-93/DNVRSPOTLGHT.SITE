@@ -1,7 +1,7 @@
 import Image from "next/image";
-import Link from "next/link";
 import SpeedingText from "@/components/react-bits/speeding-text";
 import SynapticShift from "@/components/react-bits/synaptic-shift";
+import WebGLBoundary from "@/components/site/WebGLBoundary";
 
 export interface NextShowCardProps {
   date: string;
@@ -11,7 +11,6 @@ export interface NextShowCardProps {
   betweenSeasons: boolean;
 }
 
-const RSVP_HREF = "/events/spotlight-connects#rsvp";
 const PARTIFUL_URL = "https://partiful.com/e/BsbQXM7mayOUo1OhoeFa?c=LmkgewSN";
 
 /**
@@ -43,7 +42,10 @@ export default function NextShowCard({
     ? "The season wrapped. Add your email below and we'll tell you when the next run of dates is announced."
     : `${time}. Free to attend. Open mic sign-ups happen in person.`;
   const action = betweenSeasons ? "See the season" : "RSVP";
-  const href = betweenSeasons ? "/events/spotlight-connects" : RSVP_HREF;
+  // Between seasons there's nothing to RSVP to: every link goes to the season
+  // recap instead of the (past) Partiful event.
+  const linkHref = betweenSeasons ? "/events/spotlight-connects" : PARTIFUL_URL;
+  const external = betweenSeasons ? {} : { target: "_blank", rel: "noopener noreferrer" };
 
   return (
     <div className="relative block w-full max-w-sm p-6">
@@ -61,9 +63,8 @@ export default function NextShowCard({
 
       {image && (
         <a
-          href={PARTIFUL_URL}
-          target="_blank"
-          rel="noopener noreferrer"
+          href={linkHref}
+          {...external}
           tabIndex={-1}
           aria-hidden
           className="relative z-10 block group/img overflow-hidden rounded-2xl"
@@ -79,9 +80,8 @@ export default function NextShowCard({
       )}
 
       <a
-        href={PARTIFUL_URL}
-        target="_blank"
-        rel="noopener noreferrer"
+        href={linkHref}
+        {...external}
         className="block mt-6 mb-1.5 group"
       >
         <h2 className="sr-only">{heading}</h2>
@@ -120,22 +120,23 @@ export default function NextShowCard({
       </p>
 
       <a
-        href={PARTIFUL_URL}
-        target="_blank"
-        rel="noopener noreferrer"
+        href={linkHref}
+        {...external}
         className="group relative box-border inline-flex items-center justify-center gap-2 overflow-hidden rounded-pill border border-white/30 bg-white/5 px-6 py-3 text-sm font-semibold text-white transition-all duration-300 hover:scale-[1.03] hover:border-white/50 active:scale-[0.98] shadow-[0_0_20px_rgba(255,255,255,0.18),0_0_30px_rgba(224,0,255,0.35)] hover:shadow-[0_0_28px_rgba(255,255,255,0.3),0_0_40px_rgba(224,0,255,0.6)]"
       >
         {/* SynapticShift shader — silver-luminescent neural energy with gentle purple undertones */}
         <div className="pointer-events-none absolute inset-0 opacity-75 transition-opacity duration-300 group-hover:opacity-100">
-          <SynapticShift
-            color="#D8D0E8"
-            speed={0.65}
-            scale={0.7}
-            intensity={2.0}
-            complexity={10}
-            falloff={1.15}
-            breathing={true}
-          />
+          <WebGLBoundary>
+            <SynapticShift
+              color="#D8D0E8"
+              speed={0.65}
+              scale={0.7}
+              intensity={2.0}
+              complexity={10}
+              falloff={1.15}
+              breathing={true}
+            />
+          </WebGLBoundary>
         </div>
 
         {/* Silver-to-subtle backdrop scrim */}
