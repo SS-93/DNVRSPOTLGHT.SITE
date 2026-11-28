@@ -32,6 +32,10 @@ export interface OrganizationConfig {
   /** Address shown to the public on the Contact page. May differ from the
    *  sending identity (e.g. an org's existing inbox). */
   publicEmail: string;
+  /** Where form submissions are delivered. CONTACT_FORWARD_TO overrides it
+   *  per environment; this is the fallback so a missing env var never drops
+   *  a submission on the floor. */
+  teamInbox: string;
   tagline: string;
   description: string;
 
@@ -94,7 +98,8 @@ export const org: OrganizationConfig = {
   name: "Denver Spotlight",
   domain: "denverspotlight.org",
   contactEmail: "info@denverspotlight.org",
-  publicEmail: "Dnvrspotlightllc@gmail.com",
+  publicEmail: "dnvrspotlight@gmail.com",
+  teamInbox: "dnvrspotlight@gmail.com",
   tagline: "The Creative Pulse",
   description:
     "Illuminating the artists, innovators, and cultural leaders of Denver's vibrant community — recognition, events, culture, connection.",

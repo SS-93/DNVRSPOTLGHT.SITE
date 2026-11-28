@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import SiteMenu from "@/components/site/SiteMenu";
 import Footer from "@/components/site/Footer";
 import Section from "@/components/ui/Section";
@@ -6,7 +7,7 @@ import PageHeader from "@/components/ui/PageHeader";
 import Card from "@/components/ui/Card";
 import Button from "@/components/ui/Button";
 import { org } from "@/config/organization";
-import { awardsBody } from "@/config/content";
+import { awardsBody, awardsSeason } from "@/config/content";
 
 export const metadata: Metadata = {
   title: "Denver Spotlight Awards",
@@ -19,17 +20,21 @@ export default function AwardsPage() {
       <SiteMenu />
       <main className="flex-1">
         <Section size="narrow">
-          <PageHeader eyebrow="Annual Awards Show" title="Denver Spotlight Awards" />
+          <PageHeader
+            eyebrow={`The ${awardsSeason.edition}`}
+            title={awardsSeason.title}
+            description={`${awardsSeason.when} · ${awardsSeason.venue ?? "Venue announced soon"} · ${awardsSeason.city}`}
+          />
           <p className="text-body-lg text-ink-muted">{awardsBody}</p>
 
           {!org.buckets.concierto && (
             <Card className="mt-8">
               <p className="text-body text-ink-muted">
-                Nominations and community voting launch in a future season — check back, or{" "}
-                <a href="#stay-informed" className="text-primary hover:underline">
-                  get involved
-                </a>{" "}
-                to be first to know.
+                {awardsSeason.nominationsStatus}.{" "}
+                <Link href="/" className="text-primary hover:underline">
+                  Sign up on the homepage
+                </Link>{" "}
+                to get an email when they open, or get involved below.
               </p>
             </Card>
           )}

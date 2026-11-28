@@ -58,7 +58,7 @@ export default function SeasonBill() {
           return row.isNext ? (
             <Link
               key={row.startsAt}
-              href="/events/spotlight-connects#rsvp"
+              href="/events/spotlight-connects"
               className="group relative block border-b border-line px-4 -mx-4 transition-all duration-300 overflow-hidden"
             >
               {/* Frosted glass backdrop with infinity edge fade */}
