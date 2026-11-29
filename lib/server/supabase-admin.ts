@@ -18,6 +18,12 @@ let cached: SupabaseClient | null | undefined;
 export function getSupabaseAdmin(): SupabaseClient | null {
   if (cached !== undefined) return cached;
   const key = env.supabaseServiceRoleKey || env.supabasePublishableKey;
+  // TEMP DIAGNOSTIC — remove after the "Submission service unavailable" bug is found.
+  console.error(
+    "[supabase-admin] init: url=" + (env.supabaseUrl ? env.supabaseUrl : "MISSING") +
+    " serviceKeyLen=" + (env.supabaseServiceRoleKey?.length ?? 0) +
+    " publishableKeyLen=" + (env.supabasePublishableKey?.length ?? 0),
+  );
   cached =
     env.supabaseUrl && key
       ? createClient(env.supabaseUrl, key, {
