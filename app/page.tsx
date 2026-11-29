@@ -25,7 +25,7 @@ export default function Home() {
           <GlyphStream
             className="min-h-screen"
             colors={["#FF5A1F", "#FF8A3D"]}
-            characters="VOTE 2027"
+            characters="VOTE NOW"
             cellSize={12}
             cellRadius={0}
             edgeSoftness={0}

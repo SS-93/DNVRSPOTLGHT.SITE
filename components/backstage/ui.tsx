@@ -25,17 +25,19 @@ export function Field({
   inputMode,
   maxLength,
   readOnly,
+  placeholder,
 }: {
   label: string;
   name: string;
   type?: string;
-  defaultValue?: string;
+  defaultValue?: string | number;
   autoComplete?: string;
   required?: boolean;
   hint?: string;
   inputMode?: "numeric" | "email" | "text";
   maxLength?: number;
   readOnly?: boolean;
+  placeholder?: string;
 }) {
   return (
     <label className="block space-y-1.5">
@@ -49,6 +51,7 @@ export function Field({
         inputMode={inputMode}
         maxLength={maxLength}
         readOnly={readOnly}
+        placeholder={placeholder}
         className="w-full rounded-md border border-neutral-700 bg-neutral-900 px-3 py-2 text-white outline-none placeholder:text-neutral-500 focus:border-neutral-400 read-only:text-neutral-400"
       />
       {hint ? <span className="block text-xs text-neutral-500">{hint}</span> : null}

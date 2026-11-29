@@ -4,20 +4,94 @@ import { revalidatePath } from "next/cache";
 import { assertStaff } from "@/lib/server/auth";
 import { getSupabaseUser } from "@/lib/server/supabase-user";
 import { getSupabaseAdmin } from "@/lib/server/supabase-admin";
+import { getOrgId } from "@/lib/server/org";
 import { getFingerprint } from "@/lib/server/request";
 
 function slugify(text: string): string {
-  return text
-    .toLowerCase()
-    .trim()
-    .replace(/[^\w\s-]/g, "")
-    .replace(/[\s_-]+/g, "-")
-    .replace(/^-+|-+$/g, "") || "category";
+  return (
+    text
+      .toLowerCase()
+      .trim()
+      .replace(/[^\w\s-]/g, "")
+      .replace(/[\s_-]+/g, "-")
+      .replace(/^-+|-+$/g, "") || "category"
+  );
 }
 
 export interface CategoryFormState {
   error?: string;
   message?: string;
+  suggestionId?: string;
+}
+
+/**
+ * Public action: Suggest a new award category.
+ * Writes to inquiries (type: 'category_suggestion') and audit log.
+ */
+export async function submitCategorySuggestionAction(
+  _prev: CategoryFormState,
+  fd: FormData
+): Promise<CategoryFormState> {
+  const name = String(fd.get("name") ?? "").trim();
+  const discipline = String(fd.get("discipline") ?? "").trim();
+  const why = String(fd.get("why") ?? "").trim();
+  const example = String(fd.get("example") ?? "").trim();
+  const suggestorName = String(fd.get("suggestor_name") ?? "").trim();
+  const suggestorEmail = String(fd.get("suggestor_email") ?? "").trim();
+
+  if (!name) return { error: "Please enter a category title." };
+  if (!why) return { error: "Please tell us what makes this category important for Denver." };
+  if (!suggestorEmail || !suggestorEmail.includes("@")) {
+    return { error: "Please enter a valid email for confirmation." };
+  }
+
+  const admin = getSupabaseAdmin();
+  const orgId = await getOrgId();
+  if (!admin) return { error: "Submission service temporarily unavailable." };
+
+  const message = `[CATEGORY SUGGESTION]
+Title: ${name}
+Discipline: ${discipline || "General"}
+Rationale: ${why}
+Example Nominee: ${example || "None provided"}
+Suggested By: ${suggestorName || "Anonymous"} (${suggestorEmail})`;
+
+  const { error: inqErr } = await admin.from("inquiries").insert({
+    name: suggestorName || name,
+    email: suggestorEmail,
+    interest_type: "category_suggestion",
+    message,
+    source_page: "/awards/suggest",
+    status: "new",
+    consent_to_contact: true,
+  });
+
+  if (inqErr) {
+    console.error("[categories] suggestion insert error:", inqErr.message);
+    return { error: "Could not record category suggestion: " + inqErr.message };
+  }
+
+  const fp = await getFingerprint();
+  if (orgId) {
+    await admin.rpc("write_audit", {
+      p_org: orgId,
+      p_actor_type: "participant",
+      p_actor_id: null,
+      p_action: "category.suggested",
+      p_entity: "inquiries",
+      p_entity_id: null,
+      p_before: null,
+      p_after: { name, discipline, suggestorEmail },
+      p_ip_hash: fp.ipHash,
+    });
+  }
+
+  const suggestionId = crypto.randomUUID();
+  revalidatePath("/backstage/categories");
+  return {
+    message: `Thank you! Your category suggestion "${name}" has been submitted to the awards committee for review.`,
+    suggestionId,
+  };
 }
 
 export async function createCategoryAction(_prev: CategoryFormState, fd: FormData): Promise<CategoryFormState> {
