@@ -14,7 +14,7 @@ import { hashSecret, isProd } from "@/lib/server/env";
  * a code entered for "lobby" can't be reused to vote.
  */
 
-export type VerifyPurpose = "nominate" | "vote" | "lobby";
+export type VerifyPurpose = "nominate" | "vote" | "lobby" | "staff_reset";
 export type VerifyChannel = "email" | "sms";
 
 interface ChannelProof {

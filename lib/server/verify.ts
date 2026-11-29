@@ -23,6 +23,7 @@ const PURPOSE_LABEL: Record<VerifyPurpose, string> = {
   nominate: "confirm your nomination",
   vote: "verify your ballot",
   lobby: "access your nomination status",
+  staff_reset: "reset your Backstage password",
 };
 
 export type StartError = "invalid-target" | "send-failed" | "sms-not-configured" | "unavailable";

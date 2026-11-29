@@ -14,7 +14,7 @@ import { createServerClient } from "@supabase/ssr";
  * (lib/server/auth.ts), and RLS enforces it again in Postgres.
  */
 
-const PUBLIC_BACKSTAGE = ["/backstage/login", "/backstage/auth"];
+const PUBLIC_BACKSTAGE = ["/backstage/login", "/backstage/auth", "/backstage/reset", "/backstage/invite"];
 
 export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;

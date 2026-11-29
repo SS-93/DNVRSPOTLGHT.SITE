@@ -30,6 +30,12 @@ export const LIMITS = {
   nominatePerIp: { name: "nominate:ip", windowSeconds: 3600, max: 30 },
   votePerIp: { name: "vote:ip", windowSeconds: 600, max: 120 },
   lobbyResendPerTarget: { name: "lobby-resend:target", windowSeconds: 3600, max: 3 },
+  staffLoginPerIp: { name: "staff-login:ip", windowSeconds: 900, max: 30 },
+  staffLoginPerEmail: { name: "staff-login:email", windowSeconds: 900, max: 10 },
+  staffResetPerIp: { name: "staff-reset:ip", windowSeconds: 3600, max: 10 },
+  staffResetPerEmail: { name: "staff-reset:email", windowSeconds: 3600, max: 3 },
+  staffInvitePerUser: { name: "staff-invite:user", windowSeconds: 3600, max: 30 },
+  ballotPerVoter: { name: "ballot:voter", windowSeconds: 600, max: 10 },
 } as const satisfies Record<string, Limit>;
 
 const memory = new Map<string, { windowStart: number; hits: number }>();

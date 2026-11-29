@@ -85,3 +85,44 @@ export function nominationStatusEmail(name: string, status: string, statusUrl: s
   );
   return { subject, text, html };
 }
+
+export interface ReceiptPick {
+  category: string;
+  finalist: string;
+}
+
+/** Sent after a ballot is saved. Lists the voter's picks; no tallies. */
+export function ballotReceiptEmail(name: string | null, seasonName: string, picks: ReceiptPick[], receiptId: string): RenderedEmail {
+  const subject = `Your vote is in — ${org.name} Awards`;
+  const lines = picks.map((p) => `• ${p.category}: ${p.finalist}`).join("\n");
+  const greeting = name ? `Hi ${name},` : "Hi,";
+  const text = `${greeting}\n\nThanks for voting in the ${seasonName}. Here's what you picked:\n\n${lines}\n\nReceipt: ${receiptId}\n\nVotes are final and can't be changed. If you didn't vote, reply to this email.`;
+  const rows = picks
+    .map(
+      (p) =>
+        `<tr><td style="padding:6px 12px 6px 0;color:#a1a1aa;vertical-align:top">${escapeHtml(p.category)}</td><td style="padding:6px 0;color:#fff">${escapeHtml(p.finalist)}</td></tr>`,
+    )
+    .join("");
+  const html = layout(
+    "Your vote is in",
+    `<p>${escapeHtml(greeting)}</p><p>Thanks for voting in the ${escapeHtml(seasonName)}. Here's what you picked:</p>
+<table role="presentation" cellpadding="0" cellspacing="0" style="margin:16px 0;font-size:14px">${rows}</table>
+<p style="font-family:'Courier New',monospace;font-size:12px;color:#a1a1aa">Receipt ${escapeHtml(receiptId)}</p>
+<p style="font-size:13px;color:#a1a1aa">Votes are final and can't be changed. If you didn't vote, reply to this email.</p>`,
+  );
+  return { subject, text, html };
+}
+
+/** Owner invites a staff member to Backstage. */
+export function staffInviteEmail(inviterName: string | null, role: string, inviteUrl: string): RenderedEmail {
+  const who = inviterName ? `${inviterName} invited you` : "You've been invited";
+  const subject = `${who} to ${org.name} Backstage`;
+  const text = `${who} to join ${org.name} Backstage as ${role}.\n\nSet your password here (link expires in 7 days):\n${inviteUrl}\n\nIf you weren't expecting this, you can ignore this email.`;
+  const html = layout(
+    "You're invited to Backstage",
+    `<p>${escapeHtml(who)} to join ${escapeHtml(org.name)} Backstage as <strong style="color:#fff">${escapeHtml(role)}</strong>.</p>
+${button(inviteUrl, "Set my password")}
+<p style="font-size:13px;color:#a1a1aa">The link expires in 7 days. If you weren't expecting this, you can ignore this email.</p>`,
+  );
+  return { subject, text, html };
+}
