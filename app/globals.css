@@ -10,7 +10,7 @@
   --ds-hero-gradient: linear-gradient(135deg, #9b00ff 0%, #e000ff 50%, #ff4af2 100%);
 }
 
-/* Expose tokens to Tailwind utilities (bg-primary, text-primary, font-heading…) */
+/* Expose brand tokens to Tailwind utilities (bg-primary, font-heading…) */
 @theme inline {
   --color-primary: var(--ds-primary);
   --color-secondary: var(--ds-secondary);
@@ -18,18 +18,185 @@
   --color-surface: var(--ds-surface);
   --color-card: var(--ds-card);
 
-  --font-heading: var(--font-cinzel);
+  --font-heading: var(--font-baloo);
   --font-ui: var(--font-inter);
   --font-impact: var(--font-anton);
+  --font-mono: 'Geist Mono Variable', monospace;
+  --font-nav: 'Geist Mono Variable', monospace;
+}
+
+/* ── Design system: "editorial nightlife" ──────────────────────────────
+   Structure comes from hairlines and rhythm, never from glow. Magenta is
+   scarce — one filled action per screen, plus focus and hover rules.
+   These are org-agnostic; only the :root brand block above changes per org.
+   ──────────────────────────────────────────────────────────────────── */
+@theme {
+  /* Ink — one ramp, so contrast decisions stop being ad-hoc white/NN. */
+  --color-ink: #ffffff;
+  --color-ink-muted: rgba(255, 255, 255, 0.72); /* body copy — AA on #000 */
+  --color-ink-faint: rgba(255, 255, 255, 0.52); /* captions, meta */
+
+  /* Hairlines — the primary structural device. */
+  --color-line: rgba(255, 255, 255, 0.12);
+  --color-line-strong: rgba(255, 255, 255, 0.28);
+
+  /* Type scale. Anton = display only. Baloo 2 = eyebrows + titles.
+     Inter = everything else. Fluid so mobile-first needs no overrides. */
+  --text-eyebrow: 0.6875rem;
+  --text-eyebrow--line-height: 1.2;
+  --text-eyebrow--letter-spacing: 0.3em;
+
+  --text-display: clamp(2.5rem, 8vw, 5rem);
+  --text-display--line-height: 0.95;
+  --text-display--letter-spacing: 0.01em;
+
+  --text-display-sm: clamp(2rem, 6vw, 3.25rem);
+  --text-display-sm--line-height: 1;
+
+  --text-headline: clamp(1.5rem, 3.5vw, 2.25rem);
+  --text-headline--line-height: 1.15;
+
+  --text-title: 1.125rem;
+  --text-title--line-height: 1.3;
+
+  --text-body-lg: 1.0625rem;
+  --text-body-lg--line-height: 1.65;
+
+  --text-body: 0.9375rem;
+  --text-body--line-height: 1.7;
+
+  --text-caption: 0.8125rem;
+  --text-caption--line-height: 1.5;
+
+  /* Vertical rhythm — one knob for section spacing across the whole site. */
+  --spacing-section: 5rem;
+  --spacing-section-lg: 7.5rem;
+
+  --radius-card: 1rem;
+  --radius-pill: 999px;
 }
 
 body {
   background: var(--ds-bg);
-  color: #ffffff;
+  color: var(--color-ink);
   font-family: var(--font-inter), system-ui, -apple-system, sans-serif;
+  -webkit-font-smoothing: antialiased;
 }
 
 /* Hero brand gradient */
 .hero-gradient {
   background: var(--ds-hero-gradient);
+}
+
+/* Visible, branded focus ring everywhere (WCAG 2.1 AA 2.4.7). */
+:focus-visible {
+  outline: 2px solid var(--ds-primary);
+  outline-offset: 2px;
+  border-radius: 2px;
+}
+
+/* ── Wireframes (/wf, AGENTS.awards L2) ──────────────────────────────
+   Grayscale only. Re-point the brand tokens inside the wireframe shell so
+   focus rings, text-primary etc. render grey. Brand colour (Awards copper)
+   arrives at styling time, not here. */
+.wf-root {
+  --ds-primary: #d4d4d8;
+  --ds-hero-gradient: linear-gradient(135deg, #3f3f46 0%, #71717a 100%);
+}
+.wf-root ::selection {
+  background: #e4e4e7;
+  color: #09090b;
+}
+
+/* Honor the OS motion preference — the particle hero and all transitions. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* ── Awards hero: "ceremony over spectacle" (RCC motion rules) ──────────────
+   One entrance, nothing loops. Easing from RCC: ease-ceremony. Reduced motion
+   is handled by the global rule above (animations collapse to their end
+   state thanks to fill-mode: both). */
+@keyframes ds-rise {
+  from { opacity: 0; transform: translateY(14px); }
+  to   { opacity: 1; transform: none; }
+}
+@keyframes ds-beam {
+  from { opacity: 0; transform: translateX(-50%) scaleY(0.6); }
+  to   { opacity: 1; transform: translateX(-50%) scaleY(1); }
+}
+@keyframes ds-sweep {
+  from { background-position: 200% 0; }
+  to   { background-position: -100% 0; }
+}
+.ds-rise {
+  animation: ds-rise 900ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.ds-beam {
+  animation: ds-beam 1600ms cubic-bezier(0.65, 0, 0.35, 1) both;
+  transform-origin: top center;
+}
+/* A single copper glint that crosses the title once, then rests. */
+.ds-sweep {
+  background-image: linear-gradient(
+    100deg,
+    #ffffff 0%,
+    #ffffff 40%,
+    #fdba74 48%,
+    #fb923c 50%,
+    #fdba74 52%,
+    #ffffff 60%,
+    #ffffff 100%
+  );
+  background-size: 250% 100%;
+  background-position: -100% 0;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: ds-sweep 2400ms cubic-bezier(0.65, 0, 0.35, 1) 700ms both;
+}
+
+/* ── Homepage arrival intro (components/home/ArrivalIntro.tsx) ───────────────
+   The rings rush past the camera (zoom-out) while the hero resolves out of a
+   blur (zoom-in). LEAVE_MS in ArrivalIntro must match ds-zoom-out. */
+@keyframes ds-zoom-out {
+  from { opacity: 1; transform: scale(1); filter: blur(0); }
+  to   { opacity: 0; transform: scale(3.2); filter: blur(18px); }
+}
+@keyframes ds-zoom-in {
+  from { opacity: 0; transform: scale(1.12); filter: blur(10px); }
+  to   { opacity: 1; transform: none; filter: none; }
+}
+/* Failsafe: if the client never takes over, the black layer gets out of the way. */
+@keyframes ds-intro-failsafe {
+  to { opacity: 0; visibility: hidden; pointer-events: none; }
+}
+#ds-intro {
+  animation: ds-intro-failsafe 400ms ease 15s forwards;
+}
+#ds-intro[data-live] {
+  animation: none;
+}
+#ds-intro.ds-zoom-out {
+  animation: ds-zoom-out 900ms cubic-bezier(0.7, 0, 0.84, 0) forwards;
+}
+.ds-zoom-in {
+  animation: ds-zoom-in 1100ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+@media (prefers-reduced-motion: reduce) {
+  #ds-intro { display: none !important; }
+}
+@keyframes ds-fade-in {
+  from { opacity: 0; transform: scale(0.94); }
+  to   { opacity: 1; transform: none; }
+}
+.ds-fade-in {
+  animation: ds-fade-in 900ms cubic-bezier(0.16, 1, 0.3, 1) both;
 }

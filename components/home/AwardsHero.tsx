@@ -1,0 +1,112 @@
+import Link from "next/link";
+import PathChooser from "@/components/awards/PathChooser";
+import SubscribeForm from "@/components/forms/SubscribeForm";
+import { awardsBody, awardsSeason } from "@/config/content";
+
+/**
+ * Homepage hero for awards season — a stage, not a slideshow.
+ *
+ * A single copper spotlight beam falls on the title; the title catches one
+ * glint and rests. Everything else simply rises into place. No WebGL, no
+ * loops (RCC "ceremony over spectacle"); under reduced motion it all renders
+ * in its final state. All copy comes from `awardsSeason` in config/content.ts,
+ * so confirming the date/venue is a one-line edit there.
+ */
+export default function AwardsHero() {
+  const { edition, title, when, venue, city, nominationsStatus } = awardsSeason;
+  const place = venue ? `${venue} · ${city}` : `${city} · Venue announced soon`;
+
+  return (
+    <section className="relative isolate overflow-hidden px-6 pb-20 pt-16 sm:pt-24 md:pb-28">
+      {/* The beam: a soft cone of copper light from above the title. */}
+      <div
+        aria-hidden="true"
+        className="ds-beam pointer-events-none absolute left-1/2 top-0 -z-10 h-[78%] w-[min(900px,140vw)] bg-[radial-gradient(ellipse_at_top,rgba(251,146,60,0.30)_0%,rgba(234,88,12,0.10)_38%,transparent_70%)] [clip-path:polygon(42%_0,58%_0,100%_100%,0_100%)]"
+      />
+      {/* Stage floor glow + vignette so text stays at AA contrast. */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-x-0 bottom-0 -z-10 h-1/2 bg-[radial-gradient(ellipse_at_bottom,rgba(234,88,12,0.12),transparent_65%)]"
+      />
+      <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-20 bg-black/70" />
+
+      <div className="mx-auto flex max-w-4xl flex-col items-center text-center">
+        <p
+          className="ds-rise font-mono text-eyebrow uppercase text-ink-muted"
+          style={{ animationDelay: "150ms" }}
+        >
+          Denver Spotlight presents
+        </p>
+
+        <p
+          className="ds-rise mt-6 font-heading text-headline font-semibold text-[#fb923c]"
+          style={{ animationDelay: "300ms" }}
+        >
+          The {edition}
+        </p>
+
+        <h1
+          className="ds-rise mt-2 font-impact text-[clamp(2.75rem,10vw,6.5rem)] uppercase leading-[0.92] tracking-[0.01em]"
+          style={{ animationDelay: "420ms" }}
+        >
+          <span className="ds-sweep">{title}</span>
+        </h1>
+
+        <div
+          className="ds-rise mt-7 flex flex-col items-center gap-2 sm:flex-row sm:gap-4"
+          style={{ animationDelay: "650ms" }}
+        >
+          <span className="font-heading text-title font-semibold text-ink">{when}</span>
+          <span aria-hidden="true" className="hidden h-1 w-1 rounded-full bg-[#fb923c] sm:block" />
+          <span className="text-body text-ink-muted">{place}</span>
+        </div>
+
+        <p
+          className="ds-rise mt-8 max-w-2xl text-body-lg text-ink-muted"
+          style={{ animationDelay: "800ms" }}
+        >
+          {awardsBody}
+        </p>
+
+        <div className="ds-rise mt-10 w-full max-w-3xl" style={{ animationDelay: "950ms" }}>
+          <PathChooser />
+        </div>
+
+        <div
+          id="notify"
+          className="ds-rise mt-6 w-full max-w-xl scroll-mt-24 rounded-card border border-[#fb923c]/30 bg-black/60 p-5 text-left backdrop-blur sm:p-6"
+          style={{ animationDelay: "1100ms" }}
+        >
+          <p className="flex items-center gap-2 font-mono text-eyebrow uppercase text-[#fb923c]">
+            <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-[#fb923c]" />
+            {nominationsStatus}
+          </p>
+          <p className="mt-2 text-body text-ink">
+            Get an email the moment nominations open — and be first to hear the date, venue and
+            tickets.
+          </p>
+          <SubscribeForm className="mt-4" />
+        </div>
+
+        <nav
+          aria-label="More from Denver Spotlight"
+          className="ds-rise mt-12 flex flex-wrap justify-center gap-x-6 gap-y-2 font-mono text-xs uppercase tracking-wider text-ink-faint"
+          style={{ animationDelay: "1250ms" }}
+        >
+          <Link href="/events/awards" className="transition-colors hover:text-[#fb923c]">
+            About the Awards →
+          </Link>
+          <Link href="/get-involved/sponsors" className="transition-colors hover:text-[#fb923c]">
+            Sponsor the Awards →
+          </Link>
+          <Link href="/connects" className="transition-colors hover:text-[#fb923c]">
+            Spotlight Connects 2026 →
+          </Link>
+          <Link href="/get-involved" className="transition-colors hover:text-[#fb923c]">
+            Get Involved →
+          </Link>
+        </nav>
+      </div>
+    </section>
+  );
+}

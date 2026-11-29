@@ -21,7 +21,11 @@ export async function emitEvent(type: EventType, payload: InquiryInput): Promise
 
   if (type === "inquiry") {
     if (!supabase) {
-      console.warn("[emitEvent] Supabase not configured — dev mode; inquiry not persisted:", payload);
+      // Never log PII (security guideline §5): only non-identifying fields.
+      console.warn("[emitEvent] Supabase not configured — dev mode; inquiry not persisted:", {
+        interest_type: payload.interest_type,
+        source_page: payload.source_page,
+      });
       return { persisted: false, devMode: true };
     }
 

@@ -2,6 +2,9 @@
 
 import { useState } from "react";
 import { org, type FormType } from "@/config/organization";
+import { fieldClassName as inputCls } from "@/components/ui/Field";
+import Button from "@/components/ui/Button";
+import Card from "@/components/ui/Card";
 
 const LABELS: Record<FormType, string> = {
   sponsor: "Sponsor",
@@ -15,18 +18,21 @@ const LABELS: Record<FormType, string> = {
 
 type Status = "idle" | "submitting" | "success" | "error";
 
-const inputCls =
-  "w-full rounded-xl border border-white/15 bg-black/40 px-4 py-3 text-sm text-white placeholder-white/40 outline-none transition focus:border-primary/60";
-
 export default function InquiryForm({
   defaultInterest,
   sourcePage,
+  interestOptions,
 }: {
   defaultInterest?: FormType;
   sourcePage?: string;
+  /** Override the interest dropdown's labels (e.g. Contact page's own
+   *  wording) while still submitting a valid FormType value. Defaults to
+   *  every form this deployment exposes (`org.forms`). */
+  interestOptions?: { label: string; value: FormType }[];
 }) {
   const [status, setStatus] = useState<Status>("idle");
   const [error, setError] = useState("");
+  const options = interestOptions ?? org.forms.map((f) => ({ label: LABELS[f], value: f }));
 
   async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -42,6 +48,7 @@ export default function InquiryForm({
       message: fd.get("message"),
       consent_to_contact: fd.get("consent") === "on",
       source_page: sourcePage ?? "unknown",
+      company_website: fd.get("company_website"),
     };
     try {
       const res = await fetch("/api/inquiries", {
@@ -60,51 +67,56 @@ export default function InquiryForm({
 
   if (status === "success") {
     return (
-      <div className="rounded-2xl border border-primary/30 bg-card p-8 text-center">
-        <h3 className="mb-2 font-heading text-xl text-white">Thank you</h3>
-        <p className="text-sm text-white/70">
+      <Card className="text-center">
+        <h3 className="mb-2 font-heading text-title text-ink">Thank you</h3>
+        <p className="text-body text-ink-muted">
           Your information has been received. The {org.name} team will follow up soon.
         </p>
-      </div>
+      </Card>
     );
   }
 
   return (
-    <form onSubmit={onSubmit} className="flex flex-col gap-4 rounded-2xl border border-white/10 bg-card p-6 md:p-8">
-      <div className="grid gap-4 sm:grid-cols-2">
-        <input name="name" required placeholder="Full name *" className={inputCls} />
-        <input name="email" type="email" required placeholder="Email *" className={inputCls} />
-        <input name="phone" placeholder="Phone" className={inputCls} />
-        <input name="organization" placeholder="Organization" className={inputCls} />
-      </div>
+    <form onSubmit={onSubmit}>
+      <Card className="relative flex flex-col gap-4">
+        {/* Honeypot: invisible to people, tempting to bots. */}
+        <div aria-hidden="true" className="absolute -left-[9999px] h-px w-px overflow-hidden">
+          <label>
+            Company website
+            <input type="text" name="company_website" tabIndex={-1} autoComplete="off" />
+          </label>
+        </div>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <input name="name" required placeholder="Full name *" className={inputCls} />
+          <input name="email" type="email" required placeholder="Email *" className={inputCls} />
+          <input name="phone" placeholder="Phone" className={inputCls} />
+          <input name="organization" placeholder="Organization" className={inputCls} />
+        </div>
 
-      <select name="interest_type" required defaultValue={defaultInterest ?? ""} className={inputCls}>
-        <option value="" disabled>
-          Interest type *
-        </option>
-        {org.forms.map((f) => (
-          <option key={f} value={f} className="bg-black">
-            {LABELS[f]}
+        <select name="interest_type" required defaultValue={defaultInterest ?? ""} className={inputCls}>
+          <option value="" disabled>
+            Interest type *
           </option>
-        ))}
-      </select>
+          {options.map((o) => (
+            <option key={o.label} value={o.value} className="bg-black">
+              {o.label}
+            </option>
+          ))}
+        </select>
 
-      <textarea name="message" rows={4} placeholder="Tell us a bit more…" className={inputCls} />
+        <textarea name="message" rows={4} placeholder="Tell us a bit more…" className={inputCls} />
 
-      <label className="flex items-start gap-2 text-xs text-white/60">
-        <input type="checkbox" name="consent" className="mt-0.5 accent-[var(--ds-primary)]" />
-        I consent to being contacted by {org.name} about my inquiry.
-      </label>
+        <label className="flex items-start gap-2 text-xs text-ink-faint">
+          <input type="checkbox" name="consent" className="mt-0.5 accent-[var(--ds-primary)]" />
+          I consent to being contacted by {org.name} about my inquiry.
+        </label>
 
-      {status === "error" && <p className="text-xs text-red-400">{error}</p>}
+        {status === "error" && <p className="text-xs text-red-400">{error}</p>}
 
-      <button
-        type="submit"
-        disabled={status === "submitting"}
-        className="rounded-full bg-primary px-7 py-3 text-sm font-semibold uppercase tracking-wide text-white transition hover:opacity-90 disabled:opacity-60"
-      >
-        {status === "submitting" ? "Submitting…" : "Submit"}
-      </button>
+        <Button type="submit" disabled={status === "submitting"} className="w-full sm:w-auto">
+          {status === "submitting" ? "Submitting…" : "Submit"}
+        </Button>
+      </Card>
     </form>
   );
 }

@@ -16,6 +16,9 @@ export type FormType =
 export interface NavItem {
   label: string;
   href: string;
+  /** Second-level items. Rendered as a desktop dropdown and an expanded
+   *  group in the mobile drawer. A parent href is always itself a real page. */
+  children?: NavItem[];
 }
 
 export interface OrganizationConfig {
@@ -23,7 +26,16 @@ export interface OrganizationConfig {
   id: string;
   name: string;
   domain: string;
+  /** Sending identity for transactional email. MUST stay on a domain verified
+   *  with the email provider — this is the Resend `from`, not a display value. */
   contactEmail: string;
+  /** Address shown to the public on the Contact page. May differ from the
+   *  sending identity (e.g. an org's existing inbox). */
+  publicEmail: string;
+  /** Where form submissions are delivered. CONTACT_FORWARD_TO overrides it
+   *  per environment; this is the fallback so a missing env var never drops
+   *  a submission on the floor. */
+  teamInbox: string;
   tagline: string;
   description: string;
 
@@ -40,7 +52,27 @@ export interface OrganizationConfig {
 
   fonts: { heading: string; ui: string; impact: string };
 
-  logos: { primary: string; secondary: string };
+  logos: {
+    primary: string;
+    secondary: string;
+    /** Dark-background variant sampled by the hero particle field. The GPU
+     *  shader reads RGB only, so a transparent/black-ink logo must be
+     *  pre-composited onto a dark background with light ink. */
+    particleSource: string;
+  };
+
+  /** Non-logo media assets. All optional — a deployment with none of these
+   *  simply renders without the section that uses it. */
+  media: {
+    /** Muted/looping promo clip shown on the homepage. */
+    featuredVideo?: string;
+    /** Vertical (9:16) clip that fills the hero's right column. Omit and the
+     *  hero renders as type on black — the layout does not depend on it. */
+    heroVideo?: string;
+    /** First-frame still. Paints as the LCP element so the hero isn't blank
+     *  while the video loads, and stands in wholesale under reduced motion. */
+    heroPoster?: string;
+  };
 
   nav: NavItem[];
   socials: NavItem[];
@@ -66,6 +98,8 @@ export const org: OrganizationConfig = {
   name: "Denver Spotlight",
   domain: "denverspotlight.org",
   contactEmail: "info@denverspotlight.org",
+  publicEmail: "dnvrspotlight@gmail.com",
+  teamInbox: "dnvrspotlight@gmail.com",
   tagline: "The Creative Pulse",
   description:
     "Illuminating the artists, innovators, and cultural leaders of Denver's vibrant community — recognition, events, culture, connection.",
@@ -79,26 +113,85 @@ export const org: OrganizationConfig = {
     heroGradient: "linear-gradient(135deg, #9B00FF 0%, #E000FF 50%, #FF4AF2 100%)",
   },
 
-  fonts: { heading: "Cinzel", ui: "Inter", impact: "Anton" },
+  fonts: { heading: "Baloo 2", ui: "Inter", impact: "Anton" },
 
   logos: {
     primary: "/LOGOS/denver-spotlight-logo.png",
-    secondary: "/LOGOS/spotlight-connects-logo.png",
+    secondary: "/LOGOS/spotlight-connects-logo-2.png",
+    particleSource: "/LOGOS/spotlight-connects-particle-strip.png",
   },
 
+  media: {
+    featuredVideo: "/videos/spotlight-connects-headliners.mp4",
+    // 6.6s seamless loop cut from the undated live footage in the three
+    // headliner promos. The full promos can't be used here: their middle and
+    // end sections are flyer cards with "THURSDAY JUNE 18 · CLUB VINYL
+    // ROOFTOP · RSVP NOW" burned in, which is both past and contradicts the
+    // next-show card sitting beside it.
+    heroVideo: "/videos/hero-loop.mp4",
+    heroPoster: "/videos/hero-poster.jpg",
+  },
+
+  // Drives the single site menu (components/site/SiteMenu.tsx, AGENTS.awards
+  // L3). Only routes that exist today. "Extras" parks pages that aren't sorted
+  // into the IA yet; its parent href is a real hub page (/extras) that lists
+  // the same children. Awards sub-links are added here as those routes ship.
   nav: [
-    { label: "Events", href: "/events" },
-    { label: "Awards", href: "/events/awards" },
-    { label: "Get Involved", href: "/get-involved" },
-    { label: "Support", href: "/support" },
     { label: "About", href: "/about" },
+    {
+      label: "Events",
+      href: "/events",
+      children: [
+        { label: "Denver Spotlight Awards", href: "/events/awards" },
+        { label: "Spotlight Connects", href: "/events/spotlight-connects" },
+      ],
+    },
+    {
+      label: "Get Involved",
+      href: "/get-involved",
+      children: [
+        { label: "Sponsors", href: "/get-involved/sponsors" },
+        { label: "Vendors", href: "/get-involved/vendors" },
+        { label: "Volunteers", href: "/get-involved/volunteers" },
+        { label: "Paparazzi", href: "/get-involved/paparazzi" },
+        { label: "Performers", href: "/get-involved/performers" },
+      ],
+    },
     { label: "Contact", href: "/contact" },
+    {
+      label: "Extras",
+      href: "/extras",
+      // Holding pen (L3): every page being brought in, unsorted. Pages that
+      // don't have a real route yet point at their /wf wireframe; swap the
+      // href (and move the item) as each one ships. Footer skips /wf links.
+      children: [
+        { label: "Spotlight Connects", href: "/events/spotlight-connects" },
+        { label: "Artist Fund", href: "/artist-fund" },
+        { label: "Awards Home", href: "/wf/home" },
+        { label: "Award Categories", href: "/wf/awards/categories" },
+        { label: "Choose Your Path", href: "/wf/awards/start" },
+        { label: "Submit a Category", href: "/wf/awards/suggest" },
+        { label: "Nominate", href: "/wf/awards/nominate" },
+        { label: "Submit to Perform", href: "/wf/get-involved/perform" },
+        { label: "Nominees", href: "/wf/awards/nominees" },
+        { label: "Vote", href: "/wf/awards/vote" },
+        { label: "Results", href: "/wf/awards/results" },
+        { label: "Check My Nomination", href: "/wf/lobby" },
+        { label: "Sponsor Packages", href: "/wf/get-involved/sponsors" },
+        { label: "Gallery", href: "/wf/gallery" },
+        { label: "Press", href: "/wf/press" },
+        { label: "FAQ", href: "/wf/faq" },
+        { label: "Voting Rules", href: "/wf/legal/voting-rules" },
+        { label: "Privacy", href: "/wf/legal/privacy" },
+        { label: "Backstage (Staff)", href: "/wf/backstage" },
+        { label: "All Wireframes", href: "/wf" },
+      ],
+    },
   ],
 
   socials: [
-    { label: "Instagram", href: "#" },
-    { label: "YouTube", href: "#" },
-    { label: "TikTok", href: "#" },
+    { label: "Instagram", href: "https://instagram.com/dnvrspotlight" },
+    { label: "Spotlight Connects", href: "https://instagram.com/spotlightconnects" },
   ],
 
   forms: ["sponsor", "vendor", "volunteer", "paparazzi", "performer", "contact", "artist-fund"],

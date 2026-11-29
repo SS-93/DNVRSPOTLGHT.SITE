@@ -28,7 +28,10 @@ export function validateInquiry(body: unknown): ValidationResult {
   if (!EMAIL_RE.test(email)) return { ok: false, error: "A valid email is required" };
   if (!interest_type) return { ok: false, error: "Interest type is required" };
 
-  const str = (v: unknown) => (v ? String(v).trim() : undefined);
+  // Length caps keep emails and DB rows sane; the receipt trims further.
+  const str = (v: unknown, max = 300) => (v ? String(v).trim().slice(0, max) || undefined : undefined);
+  if (name.length > 200) return { ok: false, error: "Name is too long" };
+  if (email.length > 254) return { ok: false, error: "Email is too long" };
 
   return {
     ok: true,
@@ -38,7 +41,7 @@ export function validateInquiry(body: unknown): ValidationResult {
       phone: str(b.phone),
       organization: str(b.organization),
       interest_type,
-      message: str(b.message),
+      message: str(b.message, 5000),
       source_page: str(b.source_page),
       consent_to_contact: Boolean(b.consent_to_contact),
     },
