@@ -36,6 +36,7 @@ export default function VoteFlow({
   const [email, setEmail] = useState(returning?.email ?? "");
   const [code, setCode] = useState("");
   const [masked, setMasked] = useState("");
+  const [devCode, setDevCode] = useState<string | null>(null);
   const [voted, setVoted] = useState<string[]>(returning?.votedCategoryIds ?? []);
   const [picks, setPicks] = useState<Record<string, string>>({});
   const [receipt, setReceipt] = useState<BallotReceipt | null>(null);
@@ -55,6 +56,15 @@ export default function VoteFlow({
       const res = await startVerificationAction({ channel: "email", purpose: "vote", target: email, company_website: "" });
       if (!res.ok) return setError(res.error);
       setMasked(res.masked);
+      if ("devCode" in res && res.devCode) {
+        setDevCode(res.devCode);
+        console.info(
+          `%c[Denver Spotlight Dev]%c Verification code for ${email}: %c${res.devCode}`,
+          "color: #f59e0b; font-weight: bold;",
+          "color: inherit;",
+          "color: #10b981; font-weight: bold; font-size: 14px;"
+        );
+      }
       setCode("");
       setStep("code");
     });
@@ -139,6 +149,7 @@ export default function VoteFlow({
       {step === "code" && (
         <form
           className="space-y-4 rounded-xl border border-neutral-800 bg-neutral-950/90 p-5"
+          data-dev-code={devCode ?? undefined}
           onSubmit={(e) => {
             e.preventDefault();
             confirmCode();
@@ -147,6 +158,18 @@ export default function VoteFlow({
           <p className="text-sm text-neutral-400">
             We sent a code to <span className="text-white">{masked || email}</span>. It expires in 10 minutes.
           </p>
+          {devCode ? (
+            <div className="flex items-center justify-between rounded border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs text-amber-300">
+              <span>Dev mode code: <strong className="font-mono text-sm tracking-widest text-amber-200">{devCode}</strong></span>
+              <button
+                type="button"
+                onClick={() => setCode(devCode)}
+                className="rounded bg-amber-500/20 px-2 py-0.5 text-xs font-medium text-amber-200 hover:bg-amber-500/30"
+              >
+                Auto-fill
+              </button>
+            </div>
+          ) : null}
           <label className="block space-y-1.5">
             <span className="text-sm text-neutral-300">6-digit code</span>
             <input

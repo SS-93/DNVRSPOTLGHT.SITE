@@ -229,3 +229,126 @@ export async function acceptInviteAction(_prev: InviteFormState, fd: FormData): 
   await audit("staff.invite_accepted", uid, fp.ipHash, { role: (accepted as { role?: string } | null)?.role ?? invite.role });
   redirect("/backstage");
 }
+
+// ── Self-service sign up ─────────────────────────────────────
+
+export async function signUpAction(_prev: AuthFormState, fd: FormData): Promise<AuthFormState> {
+  const name = str(fd, "name", 80);
+  const email = str(fd, "email").toLowerCase();
+  const password = typeof fd.get("password") === "string" ? (fd.get("password") as string) : "";
+  const confirm = typeof fd.get("confirm") === "string" ? (fd.get("confirm") as string) : "";
+
+  if (!name) return { error: "Enter your full name.", email };
+  if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return { error: "Enter a valid email address.", email };
+  const problem = passwordProblem(password);
+  if (problem) return { error: problem, email };
+  if (password !== confirm) return { error: "The passwords do not match.", email };
+
+  const fp = await getFingerprint();
+  const emailKey = hmac("email", normalizeEmail(email));
+  if (!(await hitRateLimit(LIMITS.staffLoginPerIp, fp.ipHash)) || !(await hitRateLimit(LIMITS.staffLoginPerEmail, emailKey))) {
+    return { error: "Too many sign-up attempts. Please wait a few minutes.", email };
+  }
+
+  const admin = getSupabaseAdmin();
+  const supabase = await getSupabaseUser();
+  if (!admin || !supabase) return { error: UNCONFIGURED, email };
+
+  const existing = await findAuthUserByEmail(email);
+  if (existing) {
+    return { error: "An account with this email already exists. Try signing in or resetting your password.", email };
+  }
+
+  const { data: newUser, error: createErr } = await admin.auth.admin.createUser({
+    email,
+    password,
+    email_confirm: true,
+    user_metadata: { display_name: name },
+  });
+  if (createErr || !newUser.user) {
+    console.error("[staff-auth] sign-up create user failed:", createErr?.message);
+    return { error: "Failed to create account. Please try again.", email };
+  }
+
+  await admin.from("profiles").update({ display_name: name }).eq("id", newUser.user.id);
+
+  const { data: invite } = await admin
+    .from("staff_invites")
+    .select("id, org_id, role, expires_at, accepted_at, revoked_at")
+    .eq("email", email)
+    .is("accepted_at", null)
+    .is("revoked_at", null)
+    .gt("expires_at", new Date().toISOString())
+    .order("created_at", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+
+  if (invite && isInviteUsable(invite)) {
+    await admin.from("profiles").update({ org_id: invite.org_id, role: invite.role }).eq("id", newUser.user.id);
+    await admin.from("staff_invites").update({ accepted_at: new Date().toISOString(), accepted_by: newUser.user.id }).eq("id", invite.id);
+    await audit("staff.signup_with_invite", newUser.user.id, fp.ipHash, { role: invite.role });
+
+    const { error: signErr } = await supabase.auth.signInWithPassword({ email, password });
+    if (!signErr) {
+      redirect("/backstage");
+    }
+  }
+
+  await audit("staff.signup_unassigned", newUser.user.id, fp.ipHash);
+
+  return {
+    step: "email",
+    email,
+    message: "Your account was created! An organization owner must assign your role before you can enter Backstage. Contact your team admin to activate your access.",
+  };
+}
+
+// ── In-app change password ───────────────────────────────────
+
+export interface ChangePasswordState {
+  error?: string;
+  message?: string;
+}
+
+export async function changePasswordAction(
+  _prev: ChangePasswordState,
+  fd: FormData
+): Promise<ChangePasswordState> {
+  const currentPassword = typeof fd.get("current_password") === "string" ? (fd.get("current_password") as string) : "";
+  const newPassword = typeof fd.get("new_password") === "string" ? (fd.get("new_password") as string) : "";
+  const confirmPassword = typeof fd.get("confirm_password") === "string" ? (fd.get("confirm_password") as string) : "";
+
+  if (!currentPassword) return { error: "Enter your current password." };
+  const problem = passwordProblem(newPassword);
+  if (problem) return { error: problem };
+  if (newPassword !== confirmPassword) return { error: "New passwords do not match." };
+  if (currentPassword === newPassword) return { error: "New password must be different from your current password." };
+
+  const supabase = await getSupabaseUser();
+  if (!supabase) return { error: UNCONFIGURED };
+
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user || !user.email) return { error: "You must be signed in to change your password." };
+
+  const { error: verifyErr } = await supabase.auth.signInWithPassword({
+    email: user.email,
+    password: currentPassword,
+  });
+  if (verifyErr) {
+    return { error: "Your current password is incorrect." };
+  }
+
+  const { error: updateErr } = await supabase.auth.updateUser({ password: newPassword });
+  if (updateErr) {
+    console.error("[staff-auth] change password failed:", updateErr.message);
+    return { error: "Failed to update password. Please try again." };
+  }
+
+  const fp = await getFingerprint();
+  await audit("staff.password_changed", user.id, fp.ipHash);
+
+  return { message: "Your password has been successfully updated!" };
+}
+

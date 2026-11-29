@@ -43,7 +43,7 @@ const CHECK_MESSAGES: Record<string, string> = {
 
 export async function startVerificationAction(
   input: StartVerificationInput,
-): Promise<{ ok: true; masked: string } | ActionError> {
+): Promise<{ ok: true; masked: string; devCode?: string } | ActionError> {
   const parsed = startVerificationSchema.safeParse(input);
   if (!parsed.success) return { ok: false, error: parsed.error.issues[0]?.message ?? "Invalid request." };
   const { channel, purpose, target: raw, turnstileToken, company_website } = parsed.data;

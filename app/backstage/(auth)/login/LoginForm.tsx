@@ -21,6 +21,11 @@ export default function LoginForm({ next, notice }: { next?: string; notice?: st
             Forgot password?
           </Link>
         </div>
+        <div className="border-t border-neutral-800 pt-3 text-center">
+          <Link href="/backstage/signup" className="text-sm text-neutral-400 hover:text-white">
+            Need an account? <span className="text-white underline underline-offset-4">Create account</span>
+          </Link>
+        </div>
       </form>
     </Card>
   );

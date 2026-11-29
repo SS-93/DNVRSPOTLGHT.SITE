@@ -142,7 +142,7 @@ export async function startVerification(
   target: Target,
   purpose: VerifyPurpose,
   ipHash: string | null,
-): Promise<{ ok: true; masked: string } | { ok: false; error: StartError }> {
+): Promise<{ ok: true; masked: string; devCode?: string } | { ok: false; error: StartError }> {
   if (target.channel === "sms") {
     const driver = getSmsDriver();
     if (driver.managesCodes) {
@@ -156,7 +156,7 @@ export async function startVerification(
     if (!(await storeCode(target, purpose, codeHash(target, purpose, code), ipHash))) return { ok: false, error: "unavailable" };
     const sent = await driver.send(target.value, code);
     if (!sent.ok) return { ok: false, error: sent.error === "sms-not-configured" ? "sms-not-configured" : "send-failed" };
-    return { ok: true, masked: target.masked };
+    return { ok: true, masked: target.masked, ...(isProd ? {} : { devCode: code }) };
   }
 
   const code = mintNumericCode();
@@ -170,7 +170,7 @@ export async function startVerification(
     console.error("[verify] email send failed:", e);
     return { ok: false, error: "send-failed" };
   }
-  return { ok: true, masked: target.masked };
+  return { ok: true, masked: target.masked, ...(isProd ? {} : { devCode: code }) };
 }
 
 export async function checkVerification(

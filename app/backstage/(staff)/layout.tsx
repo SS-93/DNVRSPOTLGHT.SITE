@@ -33,9 +33,20 @@ export default async function BackstageStaffLayout({ children }: { children: Rea
             ))}
           </nav>
           <div className="ml-auto flex items-center gap-3 text-sm">
-            <span className="text-neutral-400">
-              {staff.displayName ?? staff.email} · <span className="uppercase tracking-wide text-neutral-500">{staff.role}</span>
-            </span>
+            <Link
+              href="/backstage/account"
+              className="text-neutral-300 hover:text-white"
+              title="Account settings & change password"
+            >
+              {staff.displayName ?? staff.email} ·{" "}
+              <span className="uppercase tracking-wide text-neutral-500">{staff.role}</span>
+            </Link>
+            <Link
+              href="/backstage/account"
+              className="rounded-md border border-neutral-700 px-2.5 py-1 text-xs text-neutral-300 hover:bg-neutral-800"
+            >
+              Account
+            </Link>
             <form action={signOutAction}>
               <button type="submit" className="rounded-md border border-neutral-700 px-3 py-1 text-neutral-300 hover:bg-neutral-800">
                 Sign out
