@@ -6,12 +6,13 @@ import { getSupabaseUser } from "@/lib/server/supabase-user";
 import { getSupabaseAdmin } from "@/lib/server/supabase-admin";
 import { getOrgId } from "@/lib/server/org";
 import { getFingerprint } from "@/lib/server/request";
-import { normalizeEmail, hmac } from "@/lib/server/crypto";
+import { normalizeEmail, hmac, mintToken } from "@/lib/server/crypto";
 
 export interface NominationActionState {
   error?: string;
   message?: string;
   nominationId?: string;
+  token?: string;
 }
 
 function slugify(text: string): string {
@@ -176,10 +177,26 @@ export async function submitPublicNominationAction(
     p_ip_hash: fp.ipHash,
   });
 
+  // 8. Mint unique status tracking token
+  const rawToken = mintToken(24);
+  const tokenHash = hmac("status-token", rawToken);
+
+  try {
+    await admin.from("status_tokens").insert({
+      id: crypto.randomUUID(),
+      org_id: orgId,
+      nomination_id: nominationId,
+      token_hash: tokenHash,
+    });
+  } catch (tokenErr) {
+    console.warn("[nomination] status token insert error:", tokenErr);
+  }
+
   revalidatePath("/backstage/nominations");
   return {
     message: `Nomination for "${candidateName}" submitted successfully! It is now queued for backstage review.`,
     nominationId,
+    token: rawToken,
   };
 }
 

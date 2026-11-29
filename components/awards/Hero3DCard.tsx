@@ -107,13 +107,51 @@ export default function Hero3DCard({
             <span className="flex items-center justify-between gap-3 font-mono text-eyebrow uppercase text-[#fb923c]">
               <span>{eyebrow}</span>
               {live && (
-                <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/40 bg-emerald-950/60 px-2.5 py-0.5 font-mono text-[10px] font-medium tracking-wider text-emerald-300 shadow-[0_0_12px_rgba(16,185,129,0.3)]">
-                  <span className="relative flex h-1.5 w-1.5">
-                    <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75" />
-                    <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-emerald-400" />
+                <>
+                  <style jsx>{`
+                    @keyframes subtleRingCycle {
+                      0%, 100% {
+                        border-color: rgba(52, 211, 153, 0.45);
+                        box-shadow: 0 0 10px -2px rgba(52, 211, 153, 0.22);
+                        color: rgba(167, 243, 208, 0.9);
+                      }
+                      33% {
+                        border-color: rgba(255, 255, 255, 0.5);
+                        box-shadow: 0 0 12px -2px rgba(255, 255, 255, 0.22);
+                        color: rgba(255, 255, 255, 0.95);
+                      }
+                      66% {
+                        border-color: rgba(161, 161, 170, 0.4);
+                        box-shadow: 0 0 10px -2px rgba(161, 161, 170, 0.18);
+                        color: rgba(212, 212, 216, 0.85);
+                      }
+                    }
+                    @keyframes subtleDotCycle {
+                      0%, 100% {
+                        background-color: rgb(52, 211, 153);
+                      }
+                      33% {
+                        background-color: rgb(255, 255, 255);
+                      }
+                      66% {
+                        background-color: rgb(212, 212, 216);
+                      }
+                    }
+                    .subtle-live-ring {
+                      animation: subtleRingCycle 7s ease-in-out infinite;
+                    }
+                    .subtle-live-dot {
+                      animation: subtleDotCycle 7s ease-in-out infinite;
+                    }
+                  `}</style>
+                  <span className="subtle-live-ring inline-flex items-center gap-1.5 rounded-full border bg-black/50 px-2.5 py-0.5 font-mono text-[10px] font-medium tracking-wider backdrop-blur-sm transition-colors">
+                    <span className="relative flex h-1.5 w-1.5">
+                      <span className="subtle-live-dot absolute inline-flex h-full w-full animate-ping rounded-full opacity-50" />
+                      <span className="subtle-live-dot relative inline-flex h-1.5 w-1.5 rounded-full" />
+                    </span>
+                    NOW OPEN
                   </span>
-                  NOW OPEN
-                </span>
+                </>
               )}
             </span>
 

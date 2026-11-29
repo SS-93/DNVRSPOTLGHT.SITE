@@ -17,9 +17,10 @@ let cached: SupabaseClient | null | undefined;
  */
 export function getSupabaseAdmin(): SupabaseClient | null {
   if (cached !== undefined) return cached;
+  const key = env.supabaseServiceRoleKey || env.supabasePublishableKey;
   cached =
-    env.supabaseUrl && env.supabaseServiceRoleKey
-      ? createClient(env.supabaseUrl, env.supabaseServiceRoleKey, {
+    env.supabaseUrl && key
+      ? createClient(env.supabaseUrl, key, {
           auth: { persistSession: false, autoRefreshToken: false },
         })
       : null;

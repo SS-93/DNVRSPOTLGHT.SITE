@@ -74,6 +74,7 @@ export default function NominateForm({ categories }: { categories: CategoryOptio
         <DenverSpotlightReceipt
           currentTransaction={transaction}
           recipientEmail={formDataSnapshot.nominatorEmail}
+          token={state.token}
         />
 
         <div className="mt-10 flex flex-wrap justify-center gap-4 border-t border-white/10 pt-6">

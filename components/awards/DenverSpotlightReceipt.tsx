@@ -18,6 +18,7 @@ export interface LedgerTransaction {
 interface DenverSpotlightReceiptProps {
   currentTransaction: LedgerTransaction;
   recipientEmail?: string;
+  token?: string;
   className?: string;
 }
 
@@ -26,6 +27,7 @@ const STORAGE_KEY = "ds_awards_session_ledger";
 export default function DenverSpotlightReceipt({
   currentTransaction,
   recipientEmail = "",
+  token,
   className = "",
 }: DenverSpotlightReceiptProps) {
   const [ledger] = useState<LedgerTransaction[]>(() => {
@@ -249,6 +251,29 @@ export default function DenverSpotlightReceipt({
           curl={0.4}
         />
       </div>
+
+      {/* Private Ledger & Status Access Link */}
+      {token && (
+        <div className="w-full max-w-md rounded-card border border-white/20 bg-black/70 p-5 text-center backdrop-blur-md shadow-[0_0_20px_rgba(255,255,255,0.05)]">
+          <span className="block font-mono text-[10px] uppercase tracking-wider text-zinc-400">
+            Private Status Tracking Link &amp; Code
+          </span>
+          <span className="mt-1 block font-mono text-xs font-bold text-white tracking-wider break-all bg-zinc-900/80 px-3 py-1.5 rounded border border-white/10">
+            {token}
+          </span>
+          <p className="mt-2 text-xs text-zinc-400">
+            Bookmark this unique link or code to return and track your nomination review status anytime.
+          </p>
+          <div className="mt-3">
+            <Link
+              href={`/awards/status/${token}`}
+              className="inline-flex items-center gap-1.5 rounded-button border border-[#fb923c] bg-[#fb923c]/15 px-4 py-2 font-mono text-xs font-semibold uppercase tracking-wider text-[#fb923c] transition-all hover:bg-[#fb923c]/25"
+            >
+              View Live Review Ledger →
+            </Link>
+          </div>
+        </div>
+      )}
 
       {/* Categories Ledger Alert */}
       {categoriesRemaining > 0 ? (
