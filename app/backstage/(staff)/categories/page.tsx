@@ -1,0 +1,54 @@
+import type { Metadata } from "next";
+import { requireStaff } from "@/lib/server/auth";
+import { getSupabaseUser } from "@/lib/server/supabase-user";
+import CategoryManager, { type CategoryItem } from "./CategoryManager";
+
+export const metadata: Metadata = {
+  title: "Categories · Denver Spotlight Backstage",
+};
+
+export default async function BackstageCategoriesPage() {
+  const staff = await requireStaff("season");
+  const supabase = await getSupabaseUser();
+
+  if (!supabase) {
+    return <div className="text-neutral-400">Database unavailable.</div>;
+  }
+
+  // Get current season
+  const { data: season } = await supabase
+    .from("seasons")
+    .select("id, name, year")
+    .eq("org_id", staff.orgId)
+    .order("created_at", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+
+  const seasonName = season?.name ?? "2027 Season";
+  const seasonId = season?.id;
+
+  let categories: CategoryItem[] = [];
+
+  if (seasonId) {
+    const { data: catRows } = await supabase
+      .from("award_categories")
+      .select("id, name, slug, description, eligibility, sort_order, is_open")
+      .eq("season_id", seasonId)
+      .eq("org_id", staff.orgId)
+      .order("sort_order", { ascending: true });
+
+    if (catRows) {
+      categories = catRows.map((c) => ({
+        id: c.id,
+        name: c.name,
+        slug: c.slug,
+        description: c.description,
+        eligibility: c.eligibility,
+        sort_order: c.sort_order,
+        is_open: c.is_open,
+      }));
+    }
+  }
+
+  return <CategoryManager seasonName={seasonName} categories={categories} />;
+}

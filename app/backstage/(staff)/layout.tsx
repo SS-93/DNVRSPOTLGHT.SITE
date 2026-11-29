@@ -11,6 +11,8 @@ export const metadata: Metadata = {
 
 const NAV: { href: string; label: string; area: BackstageArea }[] = [
   { href: "/backstage", label: "Dashboard", area: "overview" },
+  { href: "/backstage/categories", label: "Categories", area: "season" },
+  { href: "/backstage/nominations", label: "Nominees", area: "nominations" },
   { href: "/backstage/team", label: "Team", area: "team" },
 ];
 
