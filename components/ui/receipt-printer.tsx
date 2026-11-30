@@ -437,16 +437,10 @@ const ReceiptPrinter = forwardRef<ReceiptPrinterHandle, ReceiptPrinterProps>(fun
             );
             ledRef.current?.animate(
               [
-                { opacity: 0.18, offset: 0 },
-                { opacity: 0.18, offset: 0.3 },
-                { opacity: 1, offset: 0.32 },
-                { opacity: 1, offset: 0.52 },
-                { opacity: 0.18, offset: 0.54 },
-                { opacity: 0.18, offset: 0.72 },
-                { opacity: 1, offset: 0.74 },
-                { opacity: 1, offset: 1 },
+                { opacity: 0.4 },
+                { opacity: 1 },
               ],
-              { duration: 720, delay: 260, fill: "backwards" },
+              { duration: 600, easing: "ease-out", fill: "forwards" },
             );
           }
           setEntered(true);

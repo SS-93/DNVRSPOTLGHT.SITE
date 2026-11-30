@@ -240,15 +240,20 @@ export default function DenverSpotlightReceipt({
   return (
     <div className={`flex flex-col items-center gap-8 ${className}`}>
       {/* Animated Interactive Receipt Printer */}
-      <div className="flex justify-center">
+      <div className="relative flex justify-center py-2">
+        {/* Soft harmonious ambient spotlight behind receipt */}
+        <div
+          className="pointer-events-none absolute -inset-4 rounded-3xl bg-gradient-to-b from-[#fb923c]/15 via-[#e000ff]/10 to-transparent blur-2xl opacity-60"
+          aria-hidden="true"
+        />
         <ReceiptPrinter
           lines={lines}
           width={300}
           paperColor="#fcfbf8"
           inkColor="#18181b"
           printerColor="#1f1f23"
-          hold={3500}
-          curl={0.4}
+          autoplay={false}
+          curl={0.15}
         />
       </div>
 
