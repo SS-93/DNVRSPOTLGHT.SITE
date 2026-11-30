@@ -173,7 +173,7 @@ export const awardsSeason = {
   venue: null as string | null,
   city: "Denver, CO",
   /** Short line under the date about the nominations stage. */
-  nominationsStatus: "Nominations open soon",
+  nominationsStatus: "Nominations open now",
 };
 
 export const awardsBody =
