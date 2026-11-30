@@ -55,7 +55,7 @@ export async function submitPublicNominationAction(
   const orgId = await getOrgId();
   const admin = getSupabaseAdmin();
   if (!admin || !orgId) {
-    return { error: "Submission service is temporarily unavailable. Please try again." };
+    return { error: "Submission service is temporarily unavailable (Database client not initialized). Please check environment configuration." };
   }
 
   // 1. Fetch current active season

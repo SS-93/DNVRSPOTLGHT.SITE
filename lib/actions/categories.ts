@@ -47,7 +47,9 @@ export async function submitCategorySuggestionAction(
 
   const admin = getSupabaseAdmin();
   const orgId = await getOrgId();
-  if (!admin) return { error: "Submission service temporarily unavailable." };
+  if (!admin) {
+    return { error: "Submission service temporarily unavailable (Database client not initialized). Please check environment configuration." };
+  }
 
   const message = `[CATEGORY SUGGESTION]
 Title: ${name}

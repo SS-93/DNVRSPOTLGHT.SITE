@@ -14,12 +14,22 @@ export const isProd = process.env.NODE_ENV === "production";
 export const env = {
   siteUrl: process.env.SITE_URL || process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000",
 
-  supabaseUrl: process.env.NEXT_PUBLIC_SUPABASE_URL,
+  supabaseUrl:
+    process.env.NEXT_PUBLIC_SUPABASE_URL ||
+    process.env.SUPABASE_URL ||
+    "https://ouhqiyosgljryivhmquv.supabase.co",
   /** Browser-safe key used by the per-user (cookie/JWT) client. Older projects
    *  call this the "anon" key; newer ones the "publishable" key. */
   supabasePublishableKey:
-    process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY,
-  supabaseServiceRoleKey: process.env.SUPABASE_SERVICE_ROLE_KEY,
+    process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ||
+    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY ||
+    process.env.SUPABASE_ANON_KEY ||
+    process.env.SUPABASE_API_KEY ||
+    "sb_publishable_JpBNLs5IBxvPojFBYtASgw_ZhkVMplG",
+  supabaseServiceRoleKey:
+    process.env.SUPABASE_SERVICE_ROLE_KEY ||
+    process.env.SUPABASE_SERVICE_KEY ||
+    process.env.SUPABASE_SECRET_KEY,
 
   resendApiKey: process.env.RESEND_API_KEY,
   contactFrom: process.env.CONTACT_FROM_EMAIL,
