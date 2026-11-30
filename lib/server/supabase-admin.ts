@@ -2,7 +2,7 @@ import "server-only";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { env } from "@/lib/server/env";
 
-let cached: SupabaseClient | null | undefined;
+let cached: SupabaseClient | null = null;
 
 /**
  * Service-role Supabase client — bypasses RLS. SERVER ONLY.
@@ -16,14 +16,8 @@ let cached: SupabaseClient | null | undefined;
  * Returns null when not configured so callers can degrade in local dev.
  */
 export function getSupabaseAdmin(): SupabaseClient | null {
-  if (cached !== undefined) return cached;
+  if (cached) return cached;
   const key = env.supabaseServiceRoleKey || env.supabasePublishableKey;
-  // TEMP DIAGNOSTIC — remove after the "Submission service unavailable" bug is found.
-  console.error(
-    "[supabase-admin] init: url=" + (env.supabaseUrl ? env.supabaseUrl : "MISSING") +
-    " serviceKeyLen=" + (env.supabaseServiceRoleKey?.length ?? 0) +
-    " publishableKeyLen=" + (env.supabasePublishableKey?.length ?? 0),
-  );
   cached =
     env.supabaseUrl && key
       ? createClient(env.supabaseUrl, key, {

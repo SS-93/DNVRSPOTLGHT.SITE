@@ -97,9 +97,10 @@ export async function submitPublicNominationAction(
   const baseSlug = slugify(candidateName);
   const slug = `${baseSlug}-${nomineeProfileId.slice(0, 8)}`;
 
-  const links: Record<string, string> = {};
-  if (website) links.website = website;
-  if (instagram) links.instagram = instagram;
+  const links = [
+    website && { label: "Website", url: website },
+    instagram && { label: "Instagram", url: instagram },
+  ].filter((link): link is { label: string; url: string } => Boolean(link));
 
   const { error: profileErr } = await admin.from("nominee_profiles").insert({
     id: nomineeProfileId,
