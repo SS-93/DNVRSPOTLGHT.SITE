@@ -1,20 +1,22 @@
 import Link from "next/link";
-import { org, visibleNav } from "@/config/organization";
+import { org } from "@/config/organization";
+
+const FOOTER_LINKS = [
+  { label: "About", href: "/about" },
+  { label: "Events", href: "/events" },
+  { label: "Get Involved", href: "/get-involved" },
+  { label: "Contact", href: "/contact" },
+  { label: "Extras", href: "/extras" },
+  { label: "Gallery", href: "/gallery" },
+] as const;
 
 export default function Footer() {
-  // Extras deliberately repeats links that also live elsewhere in the tree,
-  // so flatten then dedupe by href. visibleNav() already drops preview-only
-  // pages outside local dev.
-  const links = visibleNav(org.nav)
-    .flatMap((item) => [item, ...(item.children ?? [])])
-    .filter((n, i, all) => all.findIndex((m) => m.href === n.href) === i);
-
   return (
     <footer className="mt-auto border-t border-line bg-[#050505] px-6 py-10 text-center">
       <div className="mx-auto flex max-w-6xl flex-col items-center gap-4">
         <span className="font-heading text-base text-ink">{org.name}</span>
-        <nav className="flex flex-wrap justify-center gap-x-4 gap-y-2">
-          {links.map((n) => (
+        <nav className="flex flex-wrap justify-center gap-x-4 gap-y-2" aria-label="Footer navigation">
+          {FOOTER_LINKS.map((n) => (
             <Link
               key={n.href}
               href={n.href}

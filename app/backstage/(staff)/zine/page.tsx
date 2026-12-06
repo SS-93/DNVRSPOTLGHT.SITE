@@ -21,9 +21,9 @@ export default async function BackstageZinePage() {
       .eq("id", staff.orgId)
       .maybeSingle();
 
-    const overrides = (orgData?.config_overrides as Record<string, any>) ?? {};
+    const overrides = (orgData?.config_overrides as Record<string, unknown>) ?? {};
     if (Array.isArray(overrides.zines)) {
-      issues = overrides.zines;
+      issues = overrides.zines as ZineIssue[];
     }
   }
 

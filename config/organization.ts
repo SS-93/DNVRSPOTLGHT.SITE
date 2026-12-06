@@ -161,8 +161,17 @@ export const org: OrganizationConfig = {
       label: "Events",
       href: "/events",
       children: [
-        { label: "Denver Spotlight Awards", href: "/events/awards" },
         { label: "Spotlight Connects", href: "/events/spotlight-connects" },
+      ],
+    },
+    {
+      label: "Awards",
+      href: "/events/awards",
+      children: [
+        { label: "Submit a Category", href: "/awards/suggest" },
+        { label: "Nominate", href: "/awards/nominate" },
+        { label: "Vote", href: "/vote" },
+        { label: "Check My Nomination", href: "/awards/status" },
       ],
     },
     {
@@ -186,20 +195,15 @@ export const org: OrganizationConfig = {
       // drops it from every deployed build until its real page exists. Move
       // the item out of here (and drop `preview`) the day it ships.
       children: [
-        { label: "Spotlight Connects", href: "/events/spotlight-connects" },
         { label: "Hall of Fame", href: "/awards/hall-of-fame" },
         { label: "Cultural Zine", href: "/zine" },
         { label: "Artist Fund", href: "/artist-fund" },
-        { label: "Submit a Category", href: "/awards/suggest" },
-        { label: "Nominate", href: "/awards/nominate" },
-        { label: "Vote", href: "/vote" },
-        { label: "Check My Nomination", href: "/awards/status" },
+        { label: "Gallery", href: "/gallery" },
         { label: "Awards Home", href: "/wf/home", preview: true },
         { label: "Award Categories", href: "/wf/awards/categories", preview: true },
         { label: "Choose Your Path", href: "/wf/awards/start", preview: true },
         { label: "Nominees", href: "/wf/awards/nominees", preview: true },
         { label: "Results", href: "/wf/awards/results", preview: true },
-        { label: "Gallery", href: "/gallery" },
         { label: "Press", href: "/wf/press", preview: true },
         { label: "FAQ", href: "/wf/faq", preview: true },
         { label: "Voting Rules", href: "/wf/legal/voting-rules", preview: true },
@@ -212,7 +216,7 @@ export const org: OrganizationConfig = {
 
   socials: [
     { label: "Instagram", href: "https://instagram.com/dnvrspotlight" },
-    { label: "Spotlight Connects", href: "https://instagram.com/spotlightconnects" },
+    { label: "LinkedIn", href: "https://www.linkedin.com/company/denver-spotlight/" },
   ],
 
   forms: ["sponsor", "vendor", "volunteer", "paparazzi", "performer", "contact", "artist-fund"],

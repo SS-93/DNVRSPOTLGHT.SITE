@@ -1,16 +1,34 @@
 "use client";
 
-import { useActionState, useEffect, useState } from "react";
+import { useActionState, useEffect, useOptimistic, useRef, useState, useTransition } from "react";
 import { AnimatePresence, motion } from "motion/react";
+import {
+  ArrowDown,
+  ArrowUp,
+  Check,
+  CheckCircle2,
+  GripVertical,
+  Tag,
+  ToggleLeft,
+  ToggleRight,
+  Trash2,
+  XCircle,
+} from "lucide-react";
 import {
   createCategoryAction,
   updateCategoryAction,
   deleteCategoryAction,
+  approveSuggestionAction,
+  rejectSuggestionAction,
   archiveSuggestionAction,
+  deleteSuggestionAction,
+  toggleCategorySubmissionsAction,
+  reorderCategoriesAction,
   bulkCreateCategoriesAction,
   loadStandardCategoriesAction,
   type CategoryFormState,
 } from "@/lib/actions/categories";
+import { AWARD_GROUP_TAGS } from "@/lib/awards-tags";
 import { Alert, Card, Field, Submit } from "@/components/backstage/ui";
 
 export interface CategoryItem {
@@ -19,6 +37,7 @@ export interface CategoryItem {
   slug: string;
   description: string | null;
   eligibility: string | null;
+  group_tag: string | null;
   sort_order: number;
   is_open: boolean;
   finalist_count?: number;
@@ -35,6 +54,19 @@ export interface CategorySuggestionItem {
   discipline: string;
   why: string;
   example: string;
+}
+
+type SuggestionFilter = "pending" | "approved" | "closed" | "all";
+type ReorderStatus = "idle" | "saving" | "saved" | "error";
+
+const UNTAGGED_FILTER = "__UNTAGGED__";
+
+function isPendingStatus(status: string): boolean {
+  return status === "new" || status === "pending";
+}
+
+function isClosedStatus(status: string): boolean {
+  return status === "rejected" || status === "archived";
 }
 
 function fmtDate(iso: string) {
@@ -55,60 +87,194 @@ export default function CategoryManager({
   seasonName,
   categories,
   suggestions = [],
+  categorySubmissionsEnabled = true,
 }: {
   seasonName: string;
   categories: CategoryItem[];
   suggestions?: CategorySuggestionItem[];
+  categorySubmissionsEnabled?: boolean;
 }) {
-  const [createState, createAction, createPending] = useActionState<CategoryFormState, FormData>(createCategoryAction, {});
-  const [bulkState, bulkAction, bulkPending] = useActionState<CategoryFormState, FormData>(bulkCreateCategoriesAction, {});
-  const [stdState, stdAction, stdPending] = useActionState<CategoryFormState, FormData>(loadStandardCategoriesAction, {});
-  const [editingId, setEditingId] = useState<string | null>(null);
-
-  // Tab: default to suggestions if categories is empty but suggestions exist
-  const [tab, setTab] = useState<"official" | "suggestions">(
-    categories.length === 0 && suggestions.length > 0 ? "suggestions" : "official"
-  );
-
-  // Pre-fill state for adding a category from a suggestion
-  const [prefillName, setPrefillName] = useState("");
-  const [prefillDesc, setPrefillDesc] = useState("");
-  const [prefillElig, setPrefillElig] = useState("");
-
   // Slide-over "Add Category" panel: one-at-a-time wizard (single/multi) or bulk paste.
   const [panelOpen, setPanelOpen] = useState(false);
   const [panelMode, setPanelMode] = useState<"single" | "multi" | "bulk">("single");
 
-  // Bulk-paste still closes itself on success — it's a one-shot action, not
-  // a wizard with its own "done" step.
+  const [bulkState, bulkAction, bulkPending] = useActionState<CategoryFormState, FormData>(
+    async (prev, fd) => {
+      const res = await bulkCreateCategoriesAction(prev, fd);
+      if (res.message) setPanelOpen(false);
+      return res;
+    },
+    {}
+  );
+  const [stdState, stdAction, stdPending] = useActionState<CategoryFormState, FormData>(loadStandardCategoriesAction, {});
+  const [editingId, setEditingId] = useState<string | null>(null);
+
+  // Public category submissions on/off toggle state
+  const [submissionsEnabled, setOptimisticSubmissionsEnabled] = useOptimistic(categorySubmissionsEnabled);
+  const [togglePending, startToggleTransition] = useTransition();
+
+  const handleToggleSubmissions = () => {
+    const nextValue = !submissionsEnabled;
+    const fd = new FormData();
+    fd.set("enabled", nextValue ? "true" : "false");
+    startToggleTransition(async () => {
+      setOptimisticSubmissionsEnabled(nextValue);
+      await toggleCategorySubmissionsAction(fd);
+    });
+  };
+
+  // Ordered categories state for optimistic drag-to-reorder
+  const [prevCategoriesProp, setPrevCategoriesProp] = useState<CategoryItem[]>(categories);
+  const [orderedCategories, setOrderedCategories] = useState<CategoryItem[]>(categories);
+  if (prevCategoriesProp !== categories) {
+    setPrevCategoriesProp(categories);
+    setOrderedCategories(categories);
+  }
+  const [draggingId, setDraggingId] = useState<string | null>(null);
+  const [dragOverId, setDragOverId] = useState<string | null>(null);
+  const [reorderStatus, setReorderStatus] = useState<ReorderStatus>("idle");
+  const [reorderError, setReorderError] = useState<string | null>(null);
+  const savedTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
   useEffect(() => {
-    if (bulkState.message) setPanelOpen(false);
-  }, [bulkState.message]);
+    return () => {
+      if (savedTimerRef.current) clearTimeout(savedTimerRef.current);
+    };
+  }, []);
+
+  // Group tag filter for Active Categories
+  const [tagFilter, setTagFilter] = useState<string>("ALL");
+
+  // Pending approval queue sub-filter
+  const [suggestionFilter, setSuggestionFilter] = useState<SuggestionFilter>("pending");
+
+  const pendingSuggestionsCount = suggestions.filter((s) => isPendingStatus(s.status)).length;
+  const approvedSuggestionsCount = suggestions.filter((s) => s.status === "approved").length;
+  const closedSuggestionsCount = suggestions.filter((s) => isClosedStatus(s.status)).length;
+
+  // Tab: default to suggestions if categories is empty but pending suggestions exist
+  const [tab, setTab] = useState<"official" | "suggestions">(
+    categories.length === 0 && pendingSuggestionsCount > 0 ? "suggestions" : "official"
+  );
 
   const openAddPanel = (mode: "single" | "multi" | "bulk" = "single") => {
     setPanelMode(mode);
     setPanelOpen(true);
   };
 
-  const handleAdopt = (s: CategorySuggestionItem) => {
-    setPrefillName(s.title);
-    setPrefillDesc(s.why);
-    setPrefillElig(s.discipline);
-    setTab("official");
-    openAddPanel("single");
-    window.scrollTo({ top: 0, behavior: "smooth" });
+  // Filtered categories for display
+  const visibleCategories = orderedCategories.filter((c) => {
+    if (tagFilter === "ALL") return true;
+    if (tagFilter === UNTAGGED_FILTER) return !c.group_tag?.trim();
+    return c.group_tag?.trim() === tagFilter;
+  });
+
+  // Persist a reorder of the visible list while preserving relative slots of
+  // categories outside the current group-tag filter.
+  const applyReorder = async (fromVisibleIdx: number, toVisibleIdx: number) => {
+    if (fromVisibleIdx === toVisibleIdx) return;
+    if (
+      fromVisibleIdx < 0 ||
+      toVisibleIdx < 0 ||
+      fromVisibleIdx >= visibleCategories.length ||
+      toVisibleIdx >= visibleCategories.length
+    ) {
+      return;
+    }
+
+    const previousOrder = orderedCategories;
+    let nextFullOrder: CategoryItem[];
+
+    if (tagFilter === "ALL") {
+      nextFullOrder = [...orderedCategories];
+      const [moved] = nextFullOrder.splice(fromVisibleIdx, 1);
+      if (!moved) return;
+      nextFullOrder.splice(toVisibleIdx, 0, moved);
+    } else {
+      const visibleIds = new Set(visibleCategories.map((c) => c.id));
+      const subsetIndices: number[] = [];
+      const subsetItems: CategoryItem[] = [];
+      orderedCategories.forEach((item, idx) => {
+        if (visibleIds.has(item.id)) {
+          subsetIndices.push(idx);
+          subsetItems.push(item);
+        }
+      });
+
+      const [moved] = subsetItems.splice(fromVisibleIdx, 1);
+      if (!moved) return;
+      subsetItems.splice(toVisibleIdx, 0, moved);
+
+      nextFullOrder = [...orderedCategories];
+      subsetIndices.forEach((slotIdx, i) => {
+        const replacement = subsetItems[i];
+        if (replacement) nextFullOrder[slotIdx] = replacement;
+      });
+    }
+
+    const withUpdatedSort = nextFullOrder.map((cat, idx) => ({
+      ...cat,
+      sort_order: idx + 1,
+    }));
+
+    setOrderedCategories(withUpdatedSort);
+    setReorderStatus("saving");
+    setReorderError(null);
+    if (savedTimerRef.current) clearTimeout(savedTimerRef.current);
+
+    try {
+      const res = await reorderCategoriesAction(withUpdatedSort.map((c) => c.id));
+      if (res.error) {
+        setOrderedCategories(previousOrder);
+        setReorderStatus("error");
+        setReorderError(res.error);
+      } else {
+        setReorderStatus("saved");
+        savedTimerRef.current = setTimeout(() => {
+          setReorderStatus("idle");
+        }, 2500);
+      }
+    } catch {
+      setOrderedCategories(previousOrder);
+      setReorderStatus("error");
+      setReorderError("Failed to save new category order. Reverted.");
+    }
   };
 
-  // Categories missing a description or eligibility rule — the stuff staff
-  // forget to fill in when they're in a hurry (e.g. after a bulk add).
-  const pendingEdits = categories.filter((c) => !c.description?.trim() || !c.eligibility?.trim());
-  // Created but not yet open to the public — a separate, real distinction
-  // (`is_open`), not just a missing-field heuristic.
-  const pendingPublishing = categories.filter((c) => !c.is_open);
+  const handleDropOnCategory = (targetId: string) => {
+    const sourceId = draggingId;
+    setDraggingId(null);
+    setDragOverId(null);
+    if (!sourceId || sourceId === targetId) return;
+
+    const fromIdx = visibleCategories.findIndex((c) => c.id === sourceId);
+    const toIdx = visibleCategories.findIndex((c) => c.id === targetId);
+    if (fromIdx === -1 || toIdx === -1) return;
+
+    void applyReorder(fromIdx, toIdx);
+  };
+
+  // Filtered suggestions for Pending Approval Queue
+  const filteredSuggestions = suggestions.filter((s) => {
+    if (suggestionFilter === "pending") return isPendingStatus(s.status);
+    if (suggestionFilter === "approved") return s.status === "approved";
+    if (suggestionFilter === "closed") return isClosedStatus(s.status);
+    return true;
+  });
+
+  // Categories missing a description or eligibility rule
+  const pendingEdits = orderedCategories.filter((c) => !c.description?.trim() || !c.eligibility?.trim());
+  // Created but not yet open to the public
+  const pendingPublishing = orderedCategories.filter((c) => !c.is_open);
+
+  const untaggedCount = orderedCategories.filter((c) => !c.group_tag?.trim()).length;
 
   const focusCategory = (id: string) => {
+    setTagFilter("ALL");
     setEditingId(id);
-    document.getElementById(`category-${id}`)?.scrollIntoView({ behavior: "smooth", block: "center" });
+    setTimeout(() => {
+      document.getElementById(`category-${id}`)?.scrollIntoView({ behavior: "smooth", block: "center" });
+    }, 50);
   };
 
   return (
@@ -117,20 +283,74 @@ export default function CategoryManager({
         <div>
           <h1 className="text-2xl font-bold tracking-tight text-white">Categories</h1>
           <p className="text-sm text-neutral-400">
-            Manage award categories and review community suggestions for <strong className="text-white">{seasonName}</strong>.
+            Manage award categories, group tags, display order, and community approval queue for{" "}
+            <strong className="text-white">{seasonName}</strong>.
           </p>
         </div>
         <div className="flex items-center gap-6 text-right">
           <div>
             <span className="font-mono text-xs uppercase tracking-wider text-neutral-400">Official Categories</span>
-            <p className="font-mono text-2xl font-bold text-white">{categories.length}</p>
+            <p className="font-mono text-2xl font-bold text-white">{orderedCategories.length}</p>
           </div>
           <div className="border-l border-neutral-800 pl-6">
-            <span className="font-mono text-xs uppercase tracking-wider text-purple-400">Community Suggestions</span>
-            <p className="font-mono text-2xl font-bold text-purple-400">{suggestions.length}</p>
+            <span className="font-mono text-xs uppercase tracking-wider text-[#d8b4fe]">Pending Queue</span>
+            <p className="font-mono text-2xl font-bold text-[#a855f7]">{pendingSuggestionsCount}</p>
           </div>
         </div>
       </div>
+
+      {/* Category Submissions On/Off Toggle Card */}
+      <Card className="border-[#a855f7]/25 bg-neutral-950/90">
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <div className="space-y-1">
+            <div className="flex flex-wrap items-center gap-2.5">
+              <h2 className="text-sm font-semibold text-white">Public Category Submissions</h2>
+              <span
+                className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 font-mono text-[11px] font-semibold uppercase tracking-wider ${
+                  submissionsEnabled
+                    ? "border-emerald-500/40 bg-emerald-950/60 text-emerald-300"
+                    : "border-neutral-700 bg-neutral-900 text-neutral-400"
+                }`}
+              >
+                <span
+                  className={`h-1.5 w-1.5 rounded-full ${
+                    submissionsEnabled ? "bg-emerald-400" : "bg-neutral-500"
+                  }`}
+                />
+                {submissionsEnabled ? "Open" : "Closed"}
+              </span>
+            </div>
+            <p className="text-xs text-neutral-400">
+              {submissionsEnabled
+                ? "Public visitors can submit category suggestions on /awards/suggest and see the homepage Submit a Category card. All submissions enter the Pending Approval Queue below."
+                : "Category submissions are paused. The homepage Submit a Category card is hidden and /awards/suggest shows a closed notice."}
+            </p>
+          </div>
+
+          <button
+            type="button"
+            disabled={togglePending}
+            onClick={handleToggleSubmissions}
+            className={`inline-flex shrink-0 items-center gap-2 rounded-lg border px-4 py-2 text-xs font-semibold transition disabled:opacity-50 ${
+              submissionsEnabled
+                ? "border-neutral-700 bg-neutral-900 text-neutral-200 hover:border-[#a855f7]/60 hover:bg-neutral-800 hover:text-white"
+                : "border-[#a855f7] bg-[#9333ea] text-white shadow-[0_0_20px_rgba(168,85,247,0.3)] hover:bg-[#a855f7]"
+            }`}
+          >
+            {submissionsEnabled ? (
+              <>
+                <ToggleRight className="h-4 w-4 text-[#d8b4fe]" />
+                {togglePending ? "Updating…" : "Close Submissions"}
+              </>
+            ) : (
+              <>
+                <ToggleLeft className="h-4 w-4 text-white" />
+                {togglePending ? "Updating…" : "Open Submissions"}
+              </>
+            )}
+          </button>
+        </div>
+      </Card>
 
       {/* Tabs */}
       <div className="flex border-b border-neutral-800">
@@ -139,97 +359,83 @@ export default function CategoryManager({
           onClick={() => setTab("official")}
           className={`border-b-2 px-4 py-2.5 text-sm font-medium transition ${
             tab === "official"
-              ? "border-purple-500 text-white"
+              ? "border-[#a855f7] text-white"
               : "border-transparent text-neutral-400 hover:text-white"
           }`}
         >
-          Official Categories ({categories.length})
+          Official Categories ({orderedCategories.length})
         </button>
         <button
           type="button"
           onClick={() => setTab("suggestions")}
-          className={`border-b-2 px-4 py-2.5 text-sm font-medium transition ${
+          className={`inline-flex items-center gap-2 border-b-2 px-4 py-2.5 text-sm font-medium transition ${
             tab === "suggestions"
-              ? "border-purple-500 text-white"
+              ? "border-[#a855f7] text-white"
               : "border-transparent text-neutral-400 hover:text-white"
           }`}
         >
-          Community Suggestions ({suggestions.length})
+          <span>Pending Approval Queue</span>
+          <span
+            className={`rounded-full px-2 py-0.5 font-mono text-[11px] ${
+              pendingSuggestionsCount > 0
+                ? "bg-[#9333ea]/30 text-[#d8b4fe] border border-[#a855f7]/40"
+                : "bg-neutral-900 text-neutral-400"
+            }`}
+          >
+            {pendingSuggestionsCount}
+          </span>
         </button>
       </div>
 
       {tab === "suggestions" ? (
         <div className="space-y-4">
-          <div className="flex items-center justify-between">
-            <h2 className="text-sm font-semibold uppercase tracking-wider text-neutral-400">
-              Community Category Suggestions
-            </h2>
-            <span className="text-xs text-neutral-500">
-              Submissions received from the public /awards/suggest page
-            </span>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 className="text-sm font-semibold uppercase tracking-wider text-neutral-300">
+                Community Category Approval Queue
+              </h2>
+              <p className="text-xs text-neutral-500">
+                Public suggestions never go live automatically — review, assign a group tag, and approve to publish.
+              </p>
+            </div>
+            {/* Sub-filter pills */}
+            <div className="flex flex-wrap items-center gap-1.5">
+              {(
+                [
+                  { id: "pending", label: "Pending", count: pendingSuggestionsCount },
+                  { id: "approved", label: "Approved", count: approvedSuggestionsCount },
+                  { id: "closed", label: "Rejected / Archived", count: closedSuggestionsCount },
+                  { id: "all", label: "All", count: suggestions.length },
+                ] as const
+              ).map((f) => (
+                <button
+                  key={f.id}
+                  type="button"
+                  onClick={() => setSuggestionFilter(f.id)}
+                  className={`rounded-full border px-3 py-1 font-mono text-[11px] uppercase tracking-wider transition ${
+                    suggestionFilter === f.id
+                      ? "border-[#a855f7] bg-[#a855f7]/20 text-white"
+                      : "border-neutral-800 bg-neutral-950 text-neutral-400 hover:border-neutral-700 hover:text-neutral-200"
+                  }`}
+                >
+                  {f.label} ({f.count})
+                </button>
+              ))}
+            </div>
           </div>
 
-          {suggestions.length === 0 ? (
+          {filteredSuggestions.length === 0 ? (
             <Card>
               <div className="py-8 text-center text-neutral-400">
-                No community category suggestions have been submitted yet.
+                {suggestionFilter === "pending"
+                  ? "No pending community category suggestions right now."
+                  : `No suggestions in "${suggestionFilter}" filter.`}
               </div>
             </Card>
           ) : (
             <div className="grid gap-4">
-              {suggestions.map((s) => (
-                <Card key={s.id} className="border-neutral-800/80">
-                  <div className="flex flex-wrap items-start justify-between gap-4">
-                    <div className="space-y-2">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <h3 className="text-lg font-bold text-white">{s.title}</h3>
-                        <span className="rounded bg-purple-950/80 px-2 py-0.5 font-mono text-[11px] font-semibold text-purple-300 border border-purple-800/60">
-                          {s.discipline}
-                        </span>
-                        {s.status === "archived" ? (
-                          <span className="rounded bg-neutral-900 px-2 py-0.5 text-[10px] text-neutral-500 uppercase">
-                            Archived
-                          </span>
-                        ) : null}
-                      </div>
-
-                      <div className="text-sm text-neutral-300">
-                        <strong className="text-xs font-mono uppercase tracking-wider text-neutral-500 block mb-0.5">Rationale:</strong>
-                        <p className="whitespace-pre-wrap">{s.why}</p>
-                      </div>
-
-                      {s.example && s.example !== "None provided" ? (
-                        <div className="text-xs text-neutral-400">
-                          <strong className="font-mono uppercase tracking-wider text-neutral-500">Example Nominee: </strong>
-                          <span className="text-white">{s.example}</span>
-                        </div>
-                      ) : null}
-
-                      <div className="pt-1 text-xs text-neutral-500">
-                        Suggested by <strong className="text-neutral-300">{s.name}</strong> ({s.email}) · {fmtDate(s.createdAt)}
-                      </div>
-                    </div>
-
-                    <div className="flex items-center gap-2">
-                      <button
-                        type="button"
-                        onClick={() => handleAdopt(s)}
-                        className="rounded bg-purple-600 px-3 py-1.5 text-xs font-semibold text-white shadow hover:bg-purple-500"
-                      >
-                        Adopt Category
-                      </button>
-                      <form action={archiveSuggestionAction}>
-                        <input type="hidden" name="id" value={s.id} />
-                        <button
-                          type="submit"
-                          className="rounded border border-neutral-800 px-2.5 py-1.5 text-xs text-neutral-500 hover:text-neutral-300"
-                        >
-                          Archive
-                        </button>
-                      </form>
-                    </div>
-                  </div>
-                </Card>
+              {filteredSuggestions.map((s) => (
+                <SuggestionCard key={s.id} suggestion={s} />
               ))}
             </div>
           )}
@@ -238,8 +444,21 @@ export default function CategoryManager({
         <div className="grid gap-8 lg:grid-cols-[1fr_360px]">
           {/* Existing Categories List */}
           <div className="space-y-4">
-            <div className="flex items-center justify-between gap-4">
-              <h2 className="text-sm font-semibold uppercase tracking-wider text-neutral-400">Active Categories</h2>
+            <div className="flex flex-wrap items-center justify-between gap-4">
+              <div className="flex flex-wrap items-center gap-3">
+                <h2 className="text-sm font-semibold uppercase tracking-wider text-neutral-400">Active Categories</h2>
+                {reorderStatus === "saving" ? (
+                  <span className="inline-flex items-center gap-1.5 rounded-full border border-[#a855f7]/40 bg-[#a855f7]/15 px-2.5 py-0.5 font-mono text-[11px] text-[#d8b4fe]">
+                    <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-[#D50AE7]" />
+                    Saving order…
+                  </span>
+                ) : reorderStatus === "saved" ? (
+                  <span className="inline-flex items-center gap-1 rounded-full border border-emerald-500/40 bg-emerald-950/60 px-2.5 py-0.5 font-mono text-[11px] text-emerald-300">
+                    <Check className="h-3 w-3" />
+                    Order saved
+                  </span>
+                ) : null}
+              </div>
               <div className="flex gap-2">
                 <button
                   type="button"
@@ -251,43 +470,164 @@ export default function CategoryManager({
                 <button
                   type="button"
                   onClick={() => openAddPanel("single")}
-                  className="rounded bg-purple-600 px-3 py-1.5 text-xs font-semibold text-white shadow hover:bg-purple-500"
+                  className="rounded bg-[#9333ea] px-3 py-1.5 text-xs font-semibold text-white shadow hover:bg-[#a855f7]"
                 >
                   + Add category
                 </button>
               </div>
             </div>
 
-            {categories.length === 0 ? (
+            {/* Group Tag Filter Pill Bar */}
+            {orderedCategories.length > 0 ? (
+              <div className="flex flex-wrap items-center gap-1.5 rounded-lg border border-neutral-800/80 bg-neutral-950/60 p-2.5">
+                <span className="mr-1 inline-flex items-center gap-1 font-mono text-[10px] uppercase tracking-wider text-neutral-500">
+                  <Tag className="h-3 w-3 text-[#a855f7]" />
+                  Group:
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setTagFilter("ALL")}
+                  className={`rounded-full border px-2.5 py-0.5 font-mono text-[10px] uppercase tracking-wider transition ${
+                    tagFilter === "ALL"
+                      ? "border-[#a855f7] bg-[#a855f7]/25 text-white"
+                      : "border-neutral-800 bg-neutral-900 text-neutral-400 hover:border-neutral-700 hover:text-neutral-200"
+                  }`}
+                >
+                  All ({orderedCategories.length})
+                </button>
+                {AWARD_GROUP_TAGS.map((tag) => {
+                  const count = orderedCategories.filter((c) => c.group_tag?.trim() === tag).length;
+                  return (
+                    <button
+                      key={tag}
+                      type="button"
+                      onClick={() => setTagFilter(tag)}
+                      className={`rounded-full border px-2.5 py-0.5 font-mono text-[10px] uppercase tracking-wider transition ${
+                        tagFilter === tag
+                          ? "border-[#a855f7] bg-[#a855f7]/25 text-white"
+                          : count > 0
+                            ? "border-neutral-800 bg-neutral-900 text-neutral-300 hover:border-[#a855f7]/50 hover:text-white"
+                            : "border-neutral-900 bg-neutral-950 text-neutral-600 hover:border-neutral-800 hover:text-neutral-400"
+                      }`}
+                    >
+                      {tag} ({count})
+                    </button>
+                  );
+                })}
+                {untaggedCount > 0 ? (
+                  <button
+                    type="button"
+                    onClick={() => setTagFilter(UNTAGGED_FILTER)}
+                    className={`rounded-full border px-2.5 py-0.5 font-mono text-[10px] uppercase tracking-wider transition ${
+                      tagFilter === UNTAGGED_FILTER
+                        ? "border-[#a855f7] bg-[#a855f7]/25 text-white"
+                        : "border-neutral-800 bg-neutral-900 text-neutral-400 hover:border-neutral-700 hover:text-neutral-200"
+                    }`}
+                  >
+                    Untagged ({untaggedCount})
+                  </button>
+                ) : null}
+              </div>
+            ) : null}
+
+            {reorderError ? <Alert>{reorderError}</Alert> : null}
+
+            {orderedCategories.length > 1 ? (
+              <p className="text-xs text-neutral-500">
+                Drag any award card by its grip handle — or use the up/down arrows — to change its public display order.
+              </p>
+            ) : null}
+
+            {orderedCategories.length === 0 ? (
               <Card>
                 <div className="py-8 text-center">
                   <p className="text-neutral-400">No official categories have been created yet.</p>
                   <p className="mt-1 text-xs text-neutral-500">
-                    Use "+ Add category" above, or adopt one from the Community Suggestions tab.
+                    Use &ldquo;+ Add category&rdquo; above, or approve one from the Pending Approval Queue tab.
                   </p>
                 </div>
               </Card>
-            ) : (
-              categories.map((c) => (
-                <div key={c.id} id={`category-${c.id}`}>
-                  <CategoryRow
-                    category={c}
-                    isEditing={editingId === c.id}
-                    onToggleEdit={() => setEditingId(editingId === c.id ? null : c.id)}
-                  />
+            ) : visibleCategories.length === 0 ? (
+              <Card>
+                <div className="py-8 text-center">
+                  <p className="text-neutral-400">No categories assigned to this group tag yet.</p>
+                  <button
+                    type="button"
+                    onClick={() => setTagFilter("ALL")}
+                    className="mt-2 font-mono text-xs uppercase tracking-wider text-[#a855f7] hover:underline"
+                  >
+                    Show all categories
+                  </button>
                 </div>
-              ))
+              </Card>
+            ) : (
+              <div className="space-y-3">
+                {visibleCategories.map((c, visibleIdx) => {
+                  const isEditing = editingId === c.id;
+                  const isDragging = draggingId === c.id;
+                  const isDragOver = dragOverId === c.id && draggingId !== null && draggingId !== c.id;
+
+                  return (
+                    <div
+                      key={c.id}
+                      id={`category-${c.id}`}
+                      draggable={!isEditing}
+                      onDragStart={(e) => {
+                        if (isEditing) return;
+                        setDraggingId(c.id);
+                        e.dataTransfer.effectAllowed = "move";
+                        e.dataTransfer.setData("text/plain", c.id);
+                      }}
+                      onDragOver={(e) => {
+                        if (!draggingId || draggingId === c.id) return;
+                        e.preventDefault();
+                        e.dataTransfer.dropEffect = "move";
+                        if (dragOverId !== c.id) setDragOverId(c.id);
+                      }}
+                      onDragLeave={() => {
+                        if (dragOverId === c.id) setDragOverId(null);
+                      }}
+                      onDrop={(e) => {
+                        e.preventDefault();
+                        handleDropOnCategory(c.id);
+                      }}
+                      onDragEnd={() => {
+                        setDraggingId(null);
+                        setDragOverId(null);
+                      }}
+                      className={`rounded-xl transition-all ${
+                        isDragging ? "opacity-45 scale-[0.99]" : ""
+                      } ${
+                        isDragOver
+                          ? "ring-2 ring-[#a855f7] shadow-[0_0_24px_rgba(168,85,247,0.3)]"
+                          : ""
+                      }`}
+                    >
+                      {isDragOver ? (
+                        <div className="mb-1.5 h-0.5 w-full rounded-full bg-gradient-to-r from-transparent via-[#a855f7] to-transparent" />
+                      ) : null}
+                      <CategoryRow
+                        category={c}
+                        isEditing={isEditing}
+                        onToggleEdit={() => setEditingId(isEditing ? null : c.id)}
+                        canMoveUp={visibleIdx > 0}
+                        canMoveDown={visibleIdx < visibleCategories.length - 1}
+                        onMoveUp={() => void applyReorder(visibleIdx, visibleIdx - 1)}
+                        onMoveDown={() => void applyReorder(visibleIdx, visibleIdx + 1)}
+                      />
+                    </div>
+                  );
+                })}
+              </div>
             )}
           </div>
 
-          {/* Monitoring — lives where the Add form used to sit, now that
-              Add is a slide-over panel. Two real, separate states: missing
-              detail vs. created-but-not-open-to-the-public. */}
+          {/* Monitoring sidebar */}
           <div className="space-y-6">
             <Card title="Pending Edits">
               {pendingEdits.length === 0 ? (
                 <p className="text-sm text-neutral-400">
-                  {categories.length === 0
+                  {orderedCategories.length === 0
                     ? "Nothing to check yet — add a category to get started."
                     : "Every category has a description and eligibility rule. Nice."}
                 </p>
@@ -299,7 +639,10 @@ export default function CategoryManager({
                       !c.eligibility?.trim() && "eligibility",
                     ].filter(Boolean) as string[];
                     return (
-                      <li key={c.id} className="flex items-start justify-between gap-3 border-b border-neutral-800/80 pb-3 last:border-0 last:pb-0">
+                      <li
+                        key={c.id}
+                        className="flex items-start justify-between gap-3 border-b border-neutral-800/80 pb-3 last:border-0 last:pb-0"
+                      >
                         <div>
                           <p className="text-sm font-medium text-white">{c.name}</p>
                           <p className="font-mono text-[11px] text-neutral-500">
@@ -323,17 +666,22 @@ export default function CategoryManager({
             <Card title="Pending Publishing">
               {pendingPublishing.length === 0 ? (
                 <p className="text-sm text-neutral-400">
-                  {categories.length === 0
+                  {orderedCategories.length === 0
                     ? "Nothing to check yet."
                     : "Every category is open to the public."}
                 </p>
               ) : (
                 <ul className="space-y-3">
                   {pendingPublishing.map((c) => (
-                    <li key={c.id} className="flex items-center justify-between gap-3 border-b border-neutral-800/80 pb-3 last:border-0 last:pb-0">
+                    <li
+                      key={c.id}
+                      className="flex items-center justify-between gap-3 border-b border-neutral-800/80 pb-3 last:border-0 last:pb-0"
+                    >
                       <div>
                         <p className="text-sm font-medium text-white">{c.name}</p>
-                        <p className="font-mono text-[11px] text-neutral-500">Created, not yet accepting submissions</p>
+                        <p className="font-mono text-[11px] text-neutral-500">
+                          Created, not yet accepting submissions
+                        </p>
                       </div>
                       <PublishButton category={c} />
                     </li>
@@ -350,65 +698,256 @@ export default function CategoryManager({
         mode={panelMode}
         onModeChange={setPanelMode}
         onClose={() => setPanelOpen(false)}
-        createAction={createAction}
-        createState={createState}
-        createPending={createPending}
         bulkAction={bulkAction}
         bulkState={bulkState}
         bulkPending={bulkPending}
         stdAction={stdAction}
         stdState={stdState}
         stdPending={stdPending}
-        prefillName={prefillName}
-        prefillDesc={prefillDesc}
-        prefillElig={prefillElig}
-        nextSortOrder={categories.length + 1}
+        nextSortOrder={orderedCategories.length + 1}
       />
     </div>
   );
 }
 
 /**
- * Slide-over panel (right → left entrance) replacing the old always-visible
- * "Add New Category" column. Holds both the single-category form and the
- * bulk-paste form behind a small mode switch, so there's one place to add
- * categories instead of two separate UIs.
+ * Community suggestion card with inline Approve & Add to Awards form,
+ * Reject action, and Archive action.
+ */
+function SuggestionCard({ suggestion: s }: { suggestion: CategorySuggestionItem }) {
+  const [approving, setApproving] = useState(false);
+  const [isOpen, setIsOpen] = useState(true);
+  const [approveState, approveAction, approvePending] = useActionState<CategoryFormState, FormData>(
+    async (prev, fd) => {
+      const res = await approveSuggestionAction(prev, fd);
+      if (res.message) setApproving(false);
+      return res;
+    },
+    {}
+  );
+
+  const pending = isPendingStatus(s.status);
+  const approved = s.status === "approved";
+  const rejected = s.status === "rejected";
+  const archived = s.status === "archived";
+
+  return (
+    <Card className="border-neutral-800/80">
+      <div className="space-y-4">
+        <div className="flex flex-wrap items-start justify-between gap-4">
+          <div className="space-y-2">
+            <div className="flex flex-wrap items-center gap-2">
+              <h3 className="text-lg font-bold text-white">{s.title}</h3>
+              <span className="rounded border border-purple-800/60 bg-purple-950/80 px-2 py-0.5 font-mono text-[11px] font-semibold text-purple-300">
+                {s.discipline}
+              </span>
+              {pending ? (
+                <span className="rounded-full border border-[#a855f7]/40 bg-[#a855f7]/15 px-2.5 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-wider text-[#d8b4fe]">
+                  Pending Review
+                </span>
+              ) : approved ? (
+                <span className="rounded-full border border-emerald-500/40 bg-emerald-950/60 px-2.5 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-wider text-emerald-300">
+                  Approved
+                </span>
+              ) : rejected ? (
+                <span className="rounded-full border border-red-900/70 bg-red-950/50 px-2.5 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-wider text-red-300">
+                  Rejected
+                </span>
+              ) : archived ? (
+                <span className="rounded-full border border-neutral-800 bg-neutral-900 px-2.5 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-wider text-neutral-400">
+                  Archived
+                </span>
+              ) : null}
+            </div>
+
+            <div className="text-sm text-neutral-300">
+              <strong className="mb-0.5 block font-mono text-xs uppercase tracking-wider text-neutral-500">
+                Rationale:
+              </strong>
+              <p className="whitespace-pre-wrap">{s.why}</p>
+            </div>
+
+            {s.example && s.example !== "None provided" ? (
+              <div className="text-xs text-neutral-400">
+                <strong className="font-mono uppercase tracking-wider text-neutral-500">Example Nominee: </strong>
+                <span className="text-white">{s.example}</span>
+              </div>
+            ) : null}
+
+            <div className="pt-1 text-xs text-neutral-500">
+              Suggested by <strong className="text-neutral-300">{s.name}</strong> ({s.email}) · {fmtDate(s.createdAt)}
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            {!approved ? (
+              <>
+                <button
+                  type="button"
+                  onClick={() => setApproving((prev) => !prev)}
+                  className="inline-flex items-center gap-1.5 rounded bg-[#9333ea] px-3 py-1.5 text-xs font-semibold text-white shadow hover:bg-[#a855f7]"
+                >
+                  <CheckCircle2 className="h-3.5 w-3.5" />
+                  {approving ? "Close Approval Form" : "Approve & Add to Awards"}
+                </button>
+                {!rejected ? (
+                  <form action={rejectSuggestionAction}>
+                    <input type="hidden" name="id" value={s.id} />
+                    <button
+                      type="submit"
+                      className="inline-flex items-center gap-1 rounded border border-red-900/70 px-2.5 py-1.5 text-xs text-red-300 hover:bg-red-950/60"
+                    >
+                      <XCircle className="h-3.5 w-3.5" />
+                      Reject
+                    </button>
+                  </form>
+                ) : null}
+                {!archived ? (
+                  <form action={archiveSuggestionAction}>
+                    <input type="hidden" name="id" value={s.id} />
+                    <button
+                      type="submit"
+                      className="rounded border border-neutral-800 px-2.5 py-1.5 text-xs text-neutral-400 hover:border-neutral-700 hover:text-neutral-200"
+                    >
+                      Archive
+                    </button>
+                  </form>
+                ) : null}
+              </>
+            ) : null}
+            <form action={deleteSuggestionAction}>
+              <input type="hidden" name="id" value={s.id} />
+              <button
+                type="submit"
+                onClick={(e) => {
+                  if (
+                    !confirm(
+                      `Permanently delete category suggestion "${s.title}"? This cannot be undone.`
+                    )
+                  ) {
+                    e.preventDefault();
+                  }
+                }}
+                className="inline-flex items-center gap-1 rounded border border-red-900/80 bg-red-950/30 px-2.5 py-1.5 text-xs font-medium text-red-400 hover:border-red-700 hover:bg-red-950/70 hover:text-red-200"
+              >
+                <Trash2 className="h-3.5 w-3.5" />
+                Delete
+              </button>
+            </form>
+          </div>
+        </div>
+
+        {approveState.message ? <Alert tone="success">{approveState.message}</Alert> : null}
+        {approveState.error ? <Alert>{approveState.error}</Alert> : null}
+
+        {approving ? (
+          <form
+            action={approveAction}
+            className="space-y-4 rounded-lg border border-[#a855f7]/35 bg-black/70 p-4"
+          >
+            <div className="flex items-center justify-between border-b border-neutral-800 pb-2.5">
+              <span className="font-mono text-xs uppercase tracking-wider text-[#d8b4fe]">
+                Approve &amp; Add to Official Awards
+              </span>
+              <span className="text-[11px] text-neutral-500">
+                Creates an official award category and marks this suggestion Approved
+              </span>
+            </div>
+
+            <input type="hidden" name="suggestion_id" value={s.id} />
+            <input type="hidden" name="is_open" value={isOpen ? "true" : "false"} />
+
+            <div className="grid gap-4 sm:grid-cols-2">
+              <Field label="Official Category Title" name="name" defaultValue={s.title} required />
+
+              <label className="block space-y-1.5">
+                <span className="text-sm text-neutral-300">Award Group Tag</span>
+                <select
+                  name="group_tag"
+                  defaultValue=""
+                  className="w-full rounded-md border border-neutral-700 bg-neutral-900 px-3 py-2 text-sm text-white outline-none focus:border-[#a855f7]"
+                >
+                  <option value="">— Unassigned —</option>
+                  {AWARD_GROUP_TAGS.map((tag) => (
+                    <option key={tag} value={tag}>
+                      {tag}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            </div>
+
+            <label className="block space-y-1.5">
+              <span className="text-sm text-neutral-300">Description / Blurb</span>
+              <textarea
+                name="description"
+                rows={3}
+                defaultValue={s.why}
+                className="w-full rounded-md border border-neutral-700 bg-neutral-900 px-3 py-2 text-sm text-white outline-none placeholder:text-neutral-500 focus:border-[#a855f7]"
+              />
+            </label>
+
+            <Field
+              label="Eligibility Rules"
+              name="eligibility"
+              required={false}
+              defaultValue={s.discipline !== "General" ? s.discipline : ""}
+              placeholder="Who is eligible to be nominated for this award?"
+            />
+
+            <label className="flex items-center gap-2 text-sm text-neutral-200">
+              <input
+                type="checkbox"
+                checked={isOpen}
+                onChange={(e) => setIsOpen(e.target.checked)}
+                className="rounded border-neutral-700 bg-neutral-900 accent-[#a855f7]"
+              />
+              Open immediately for public nominations
+            </label>
+
+            <div className="flex items-center justify-end gap-2 pt-1">
+              <button
+                type="button"
+                onClick={() => setApproving(false)}
+                className="rounded border border-neutral-700 px-3 py-2 text-xs text-neutral-300 hover:bg-neutral-800 hover:text-white"
+              >
+                Cancel
+              </button>
+              <Submit pending={approvePending}>Approve &amp; Publish Category</Submit>
+            </div>
+          </form>
+        ) : null}
+      </div>
+    </Card>
+  );
+}
+
+/**
+ * Slide-over panel (right -> left entrance) for adding Single, Multi, or Bulk categories.
  */
 function AddCategoryPanel({
   open,
   mode,
   onModeChange,
   onClose,
-  createAction,
-  createState,
-  createPending,
   bulkAction,
   bulkState,
   bulkPending,
   stdAction,
   stdState,
   stdPending,
-  prefillName,
-  prefillDesc,
-  prefillElig,
   nextSortOrder,
 }: {
   open: boolean;
   mode: "single" | "multi" | "bulk";
   onModeChange: (m: "single" | "multi" | "bulk") => void;
   onClose: () => void;
-  createAction: (payload: FormData) => void;
-  createState: CategoryFormState;
-  createPending: boolean;
   bulkAction: (payload: FormData) => void;
   bulkState: CategoryFormState;
   bulkPending: boolean;
   stdAction: (payload: FormData) => void;
   stdState: CategoryFormState;
   stdPending: boolean;
-  prefillName: string;
-  prefillDesc: string;
-  prefillElig: string;
   nextSortOrder: number;
 }) {
   useEffect(() => {
@@ -472,13 +1011,7 @@ function AddCategoryPanel({
               <CategoryWizard
                 key={mode}
                 mode={mode}
-                action={createAction}
-                pending={createPending}
-                formState={createState}
                 onDone={onClose}
-                prefillName={prefillName}
-                prefillDesc={prefillDesc}
-                prefillElig={prefillElig}
                 nextSortOrder={nextSortOrder}
               />
             ) : (
@@ -488,17 +1021,36 @@ function AddCategoryPanel({
                   {bulkState.error ? <Alert>{bulkState.error}</Alert> : null}
 
                   <label className="block space-y-1.5">
+                    <span className="text-sm text-neutral-300">Default Award Group Tag (optional)</span>
+                    <select
+                      name="group_tag"
+                      defaultValue=""
+                      className="w-full rounded-md border border-neutral-700 bg-neutral-900 px-3 py-2 text-sm text-white outline-none focus:border-[#a855f7]"
+                    >
+                      <option value="">— No default group tag —</option>
+                      {AWARD_GROUP_TAGS.map((tag) => (
+                        <option key={tag} value={tag}>
+                          {tag}
+                        </option>
+                      ))}
+                    </select>
+                    <span className="block text-xs text-neutral-500">
+                      Applied to every pasted category below. You can change tags individually later.
+                    </span>
+                  </label>
+
+                  <label className="block space-y-1.5">
                     <span className="text-sm text-neutral-300">Category names</span>
                     <textarea
                       name="raw_names"
                       rows={8}
                       required
                       placeholder={"One per line (or comma-separated), e.g.\nBest Live Performance\nBreakout Act\nDJ of the Year"}
-                      className="w-full rounded-md border border-neutral-700 bg-neutral-900 px-3 py-2 text-sm text-white outline-none placeholder:text-neutral-500 focus:border-neutral-400"
+                      className="w-full rounded-md border border-neutral-700 bg-neutral-900 px-3 py-2 text-sm text-white outline-none placeholder:text-neutral-500 focus:border-[#a855f7]"
                     />
                     <span className="block text-xs text-neutral-500">
                       Slugs auto-generate from each name. Description and eligibility are left blank — fill them in
-                      from the Needs Attention list after.
+                      from the Pending Edits list after.
                     </span>
                   </label>
 
@@ -507,7 +1059,7 @@ function AddCategoryPanel({
 
                 <div className="border-t border-neutral-800 pt-4">
                   <p className="text-xs text-neutral-500">
-                    Starting fresh? Load Denver Spotlight's 8 standard season categories in one click.
+                    Starting fresh? Load Denver Spotlight&apos;s 8 standard season categories in one click.
                   </p>
                   {stdState.message ? <Alert tone="success">{stdState.message}</Alert> : null}
                   {stdState.error ? <Alert>{stdState.error}</Alert> : null}
@@ -528,6 +1080,7 @@ function AddCategoryPanel({
 
 interface CategoryDraft {
   name: string;
+  group_tag: string;
   slug: string;
   description: string;
   eligibility: string;
@@ -538,12 +1091,22 @@ interface Question {
   label: string;
   placeholder: string;
   required: boolean;
-  type: "text" | "textarea";
+  type: "text" | "textarea" | "select";
+  options?: readonly string[];
   hint?: string;
 }
 
 const QUESTIONS: Question[] = [
   { key: "name", label: "Category Name", placeholder: "e.g. Best Live Performance", required: true, type: "text" },
+  {
+    key: "group_tag",
+    label: "Award Group Tag",
+    placeholder: "Select a group tag",
+    required: false,
+    type: "select",
+    options: AWARD_GROUP_TAGS,
+    hint: "Groups this award cleanly on /events/awards and the nomination form.",
+  },
   {
     key: "slug",
     label: "URL",
@@ -552,55 +1115,59 @@ const QUESTIONS: Question[] = [
     type: "text",
     hint: "Leave blank to auto-generate from the name.",
   },
-  { key: "description", label: "Description / Blurb", placeholder: "What does this award celebrate?", required: false, type: "textarea" },
-  { key: "eligibility", label: "Eligibility Rules", placeholder: "Who is eligible to be nominated?", required: false, type: "textarea" },
+  {
+    key: "description",
+    label: "Description / Blurb",
+    placeholder: "What does this award celebrate?",
+    required: false,
+    type: "textarea",
+  },
+  {
+    key: "eligibility",
+    label: "Eligibility Rules",
+    placeholder: "Who is eligible to be nominated?",
+    required: false,
+    type: "textarea",
+  },
 ];
 
-/**
- * One question per screen, sliding in from the right as you advance — the
- * same form as before, just asked a step at a time instead of all at once.
- * "Single" ends the flow (and closes the panel) after one category; "Multi"
- * loops back to a blank step 1 so staff can keep adding without reopening
- * the panel each time.
- */
 function CategoryWizard({
   mode,
-  action,
-  pending,
-  formState,
   onDone,
-  prefillName,
-  prefillDesc,
-  prefillElig,
   nextSortOrder,
 }: {
   mode: "single" | "multi";
-  action: (payload: FormData) => void;
-  pending: boolean;
-  formState: CategoryFormState;
   onDone: () => void;
-  prefillName: string;
-  prefillDesc: string;
-  prefillElig: string;
   nextSortOrder: number;
 }) {
-  const blankDraft = (): CategoryDraft => ({ name: prefillName, slug: "", description: prefillDesc, eligibility: prefillElig });
+  const blankDraft = (): CategoryDraft => ({
+    name: "",
+    group_tag: "",
+    slug: "",
+    description: "",
+    eligibility: "",
+  });
   const [draft, setDraft] = useState<CategoryDraft>(blankDraft);
   const [step, setStep] = useState(0);
   const [addedNames, setAddedNames] = useState<string[]>([]);
 
-  useEffect(() => {
-    if (!formState.message) return;
-    if (mode === "multi") {
-      setAddedNames((prev) => [...prev, draft.name]);
-      setDraft(blankDraft());
-      setStep(0);
-    } else {
-      onDone();
-    }
-    // Only re-run when a new success message arrives from the server action.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [formState.message]);
+  const [formState, action, pending] = useActionState<CategoryFormState, FormData>(
+    async (prev, fd) => {
+      const res = await createCategoryAction(prev, fd);
+      if (res.message) {
+        const createdName = String(fd.get("name") ?? "").trim();
+        if (mode === "multi") {
+          setAddedNames((list) => [...list, createdName]);
+          setDraft(blankDraft());
+          setStep(0);
+        } else {
+          onDone();
+        }
+      }
+      return res;
+    },
+    {}
+  );
 
   const q = QUESTIONS[step]!;
   const isLast = step === QUESTIONS.length - 1;
@@ -613,8 +1180,7 @@ function CategoryWizard({
         <Alert tone="success">Added so far: {addedNames.join(", ")}</Alert>
       ) : null}
 
-      {/* Every field except the one on screen rides along as a hidden input,
-          so the final submit always carries the full draft. */}
+      {/* Carry every field not on screen as a hidden input */}
       {QUESTIONS.filter((item) => item.key !== q.key).map((item) => (
         <input key={item.key} type="hidden" name={item.key} value={draft[item.key]} />
       ))}
@@ -626,7 +1192,7 @@ function CategoryWizard({
         </span>
         <div className="mt-1.5 h-1 w-full overflow-hidden rounded-full bg-neutral-800">
           <div
-            className="h-full bg-purple-500 transition-[width] duration-300"
+            className="h-full bg-[#a855f7] transition-[width] duration-300"
             style={{ width: `${((step + 1) / QUESTIONS.length) * 100}%` }}
           />
         </div>
@@ -645,7 +1211,22 @@ function CategoryWizard({
             <span className="text-sm text-neutral-300">
               {q.label} {!q.required ? <span className="text-neutral-500">(optional)</span> : null}
             </span>
-            {q.type === "textarea" ? (
+            {q.type === "select" ? (
+              <select
+                name={q.key}
+                autoFocus
+                value={current}
+                onChange={(e) => setDraft((d) => ({ ...d, [q.key]: e.target.value }))}
+                className="w-full rounded-md border border-neutral-700 bg-neutral-900 px-3 py-2 text-sm text-white outline-none focus:border-[#a855f7]"
+              >
+                <option value="">— Unassigned —</option>
+                {(q.options ?? []).map((opt) => (
+                  <option key={opt} value={opt}>
+                    {opt}
+                  </option>
+                ))}
+              </select>
+            ) : q.type === "textarea" ? (
               <textarea
                 name={q.key}
                 rows={4}
@@ -654,7 +1235,7 @@ function CategoryWizard({
                 value={current}
                 onChange={(e) => setDraft((d) => ({ ...d, [q.key]: e.target.value }))}
                 placeholder={q.placeholder}
-                className="w-full rounded-md border border-neutral-700 bg-neutral-900 px-3 py-2 text-sm text-white outline-none placeholder:text-neutral-500 focus:border-neutral-400"
+                className="w-full rounded-md border border-neutral-700 bg-neutral-900 px-3 py-2 text-sm text-white outline-none placeholder:text-neutral-500 focus:border-[#a855f7]"
               />
             ) : (
               <input
@@ -664,7 +1245,7 @@ function CategoryWizard({
                 value={current}
                 onChange={(e) => setDraft((d) => ({ ...d, [q.key]: e.target.value }))}
                 placeholder={q.placeholder}
-                className="w-full rounded-md border border-neutral-700 bg-neutral-900 px-3 py-2 text-white outline-none placeholder:text-neutral-500 focus:border-neutral-400"
+                className="w-full rounded-md border border-neutral-700 bg-neutral-900 px-3 py-2 text-white outline-none placeholder:text-neutral-500 focus:border-[#a855f7]"
               />
             )}
             {q.hint ? <span className="block text-xs text-neutral-500">{q.hint}</span> : null}
@@ -688,7 +1269,7 @@ function CategoryWizard({
             type="button"
             onClick={() => setStep((s) => Math.min(QUESTIONS.length - 1, s + 1))}
             disabled={q.required && !current.trim()}
-            className="rounded bg-purple-600 px-4 py-2 text-sm font-semibold text-white disabled:opacity-40 hover:bg-purple-500"
+            className="rounded bg-[#9333ea] px-4 py-2 text-sm font-semibold text-white disabled:opacity-40 hover:bg-[#a855f7]"
           >
             Next
           </button>
@@ -710,8 +1291,7 @@ function CategoryWizard({
   );
 }
 
-/** One-click publish for the "Pending Publishing" list — resubmits the
- *  category's current fields with `is_open` flipped on, no full edit form. */
+/** One-click publish for the "Pending Publishing" list — preserves group_tag and all current fields. */
 function PublishButton({ category }: { category: CategoryItem }) {
   const [, action, pending] = useActionState<CategoryFormState, FormData>(updateCategoryAction, {});
   return (
@@ -720,6 +1300,7 @@ function PublishButton({ category }: { category: CategoryItem }) {
       <input type="hidden" name="name" value={category.name} />
       <input type="hidden" name="description" value={category.description ?? ""} />
       <input type="hidden" name="eligibility" value={category.eligibility ?? ""} />
+      <input type="hidden" name="group_tag" value={category.group_tag ?? ""} />
       <input type="hidden" name="sort_order" value={category.sort_order} />
       <input type="hidden" name="is_open" value="on" />
       <Submit pending={pending} variant="ghost">
@@ -733,43 +1314,99 @@ function CategoryRow({
   category,
   isEditing,
   onToggleEdit,
+  canMoveUp,
+  canMoveDown,
+  onMoveUp,
+  onMoveDown,
 }: {
   category: CategoryItem;
   isEditing: boolean;
   onToggleEdit: () => void;
+  canMoveUp: boolean;
+  canMoveDown: boolean;
+  onMoveUp: () => void;
+  onMoveDown: () => void;
 }) {
   const [updateState, updateAction, updatePending] = useActionState<CategoryFormState, FormData>(updateCategoryAction, {});
   const [deleteState, deleteAction, deletePending] = useActionState<CategoryFormState, FormData>(deleteCategoryAction, {});
 
   return (
-    <Card>
+    <Card className="transition-colors hover:border-neutral-700">
       {!isEditing ? (
-        <div className="flex flex-wrap items-start justify-between gap-4">
-          <div className="space-y-1">
-            <div className="flex items-center gap-2">
-              <span className="font-mono text-xs text-neutral-500">#{category.sort_order}</span>
-              <h3 className="font-semibold text-white">{category.name}</h3>
+        <div className="flex items-start justify-between gap-3">
+          <div className="flex min-w-0 items-start gap-3">
+            {/* Drag grip + keyboard/touch reorder controls */}
+            <div className="flex shrink-0 flex-col items-center gap-1 pt-0.5">
               <span
-                className={`rounded px-1.5 py-0.5 font-mono text-[10px] uppercase font-semibold tracking-wider ${
-                  category.is_open ? "bg-emerald-950 text-emerald-400 border border-emerald-800" : "bg-neutral-800 text-neutral-400"
-                }`}
+                title="Drag to reorder"
+                aria-hidden="true"
+                className="cursor-grab rounded p-1 text-neutral-500 transition hover:bg-neutral-800 hover:text-[#d8b4fe] active:cursor-grabbing"
               >
-                {category.is_open ? "Open" : "Closed"}
+                <GripVertical className="h-4 w-4" />
               </span>
+              <div className="flex flex-col gap-0.5">
+                <button
+                  type="button"
+                  onClick={onMoveUp}
+                  disabled={!canMoveUp}
+                  aria-label={`Move ${category.name} up`}
+                  title="Move up"
+                  className="rounded p-0.5 text-neutral-500 transition hover:bg-neutral-800 hover:text-white disabled:opacity-25 disabled:hover:bg-transparent"
+                >
+                  <ArrowUp className="h-3 w-3" />
+                </button>
+                <button
+                  type="button"
+                  onClick={onMoveDown}
+                  disabled={!canMoveDown}
+                  aria-label={`Move ${category.name} down`}
+                  title="Move down"
+                  className="rounded p-0.5 text-neutral-500 transition hover:bg-neutral-800 hover:text-white disabled:opacity-25 disabled:hover:bg-transparent"
+                >
+                  <ArrowDown className="h-3 w-3" />
+                </button>
+              </div>
             </div>
-            {category.description ? <p className="text-sm text-neutral-300">{category.description}</p> : null}
-            {category.eligibility ? (
-              <p className="font-mono text-xs text-neutral-500">Eligibility: {category.eligibility}</p>
-            ) : null}
-            <div className="font-mono text-[11px] text-neutral-500">
-              Slug: <span className="text-neutral-400">{category.slug}</span>
-              {typeof category.finalist_count === "number" ? ` · Finalists: ${category.finalist_count}` : ""}
+
+            <div className="min-w-0 space-y-1.5">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="font-mono text-xs text-neutral-500">#{category.sort_order}</span>
+                <h3 className="font-semibold text-white">{category.name}</h3>
+                <span
+                  className={`rounded px-1.5 py-0.5 font-mono text-[10px] font-semibold uppercase tracking-wider ${
+                    category.is_open
+                      ? "border border-emerald-800 bg-emerald-950 text-emerald-400"
+                      : "bg-neutral-800 text-neutral-400"
+                  }`}
+                >
+                  {category.is_open ? "Open" : "Closed"}
+                </span>
+                {category.group_tag ? (
+                  <span className="inline-flex items-center gap-1 rounded border border-[#a855f7]/40 bg-[#9333ea]/20 px-2 py-0.5 font-mono text-[10px] font-medium uppercase tracking-wider text-[#d8b4fe]">
+                    <Tag className="h-2.5 w-2.5 text-[#a855f7]" />
+                    {category.group_tag}
+                  </span>
+                ) : (
+                  <span className="rounded border border-neutral-800 bg-neutral-900/70 px-1.5 py-0.5 font-mono text-[10px] uppercase tracking-wider text-neutral-500">
+                    Untagged
+                  </span>
+                )}
+              </div>
+              {category.description ? <p className="text-sm text-neutral-300">{category.description}</p> : null}
+              {category.eligibility ? (
+                <p className="font-mono text-xs text-neutral-500">Eligibility: {category.eligibility}</p>
+              ) : null}
+              <div className="font-mono text-[11px] text-neutral-500">
+                Slug: <span className="text-neutral-400">{category.slug}</span>
+                {typeof category.finalist_count === "number" ? ` · Finalists: ${category.finalist_count}` : ""}
+              </div>
             </div>
           </div>
+
           <button
             type="button"
             onClick={onToggleEdit}
-            className="rounded border border-neutral-700 px-3 py-1 text-xs text-neutral-300 hover:bg-neutral-800 hover:text-white"
+            className="shrink-0 rounded border border-neutral-700 px-3 py-1 text-xs text-neutral-300 hover:bg-neutral-800 hover:text-white"
           >
             Edit
           </button>
@@ -782,8 +1419,35 @@ function CategoryRow({
 
           <input type="hidden" name="id" value={category.id} />
           <Field label="Category Name" name="name" defaultValue={category.name} required />
-          <Field label="Description" name="description" defaultValue={category.description ?? ""} />
-          <Field label="Eligibility" name="eligibility" defaultValue={category.eligibility ?? ""} />
+
+          <label className="block space-y-1.5">
+            <span className="text-sm text-neutral-300">Award Group Tag</span>
+            <select
+              name="group_tag"
+              defaultValue={category.group_tag ?? ""}
+              className="w-full rounded-md border border-neutral-700 bg-neutral-900 px-3 py-2 text-sm text-white outline-none focus:border-[#a855f7]"
+            >
+              <option value="">— Unassigned —</option>
+              {AWARD_GROUP_TAGS.map((tag) => (
+                <option key={tag} value={tag}>
+                  {tag}
+                </option>
+              ))}
+            </select>
+          </label>
+
+          <Field
+            label="Description"
+            name="description"
+            required={false}
+            defaultValue={category.description ?? ""}
+          />
+          <Field
+            label="Eligibility"
+            name="eligibility"
+            required={false}
+            defaultValue={category.eligibility ?? ""}
+          />
           <div className="grid grid-cols-2 gap-4">
             <Field label="Display Order" name="sort_order" type="number" defaultValue={category.sort_order} />
             <div className="space-y-1.5">
@@ -793,7 +1457,7 @@ function CategoryRow({
                   type="checkbox"
                   name="is_open"
                   defaultChecked={category.is_open}
-                  className="rounded border-neutral-700 bg-neutral-900"
+                  className="rounded border-neutral-700 bg-neutral-900 accent-[#a855f7]"
                 />
                 Accepting Submissions
               </label>

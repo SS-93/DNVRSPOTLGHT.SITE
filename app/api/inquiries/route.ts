@@ -5,7 +5,7 @@ import { sendInquiryEmails } from "@/lib/email";
 import { allow, clientIp, isHoneypotTripped, LIMITS } from "@/lib/formGuard";
 
 /**
- * Public inquiry endpoint (Contact, Get Involved tracks, Artist Fund).
+ * Public inquiry endpoint (Contact, Get Involved tracks, Performer Interest, Artist Fund).
  *
  * Delivery order matters: the team email is the record that must not be lost,
  * so it goes out FIRST. Saving to Supabase is best-effort — a database outage

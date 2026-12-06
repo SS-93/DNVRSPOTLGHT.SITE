@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { requireStaff } from "@/lib/server/auth";
 import { getSupabaseAdmin } from "@/lib/server/supabase-admin";
+import type { GalleryAlbum } from "@/lib/actions/media";
 import MediaManager, { type MediaAssetItem } from "./MediaManager";
 
 export const metadata: Metadata = {
@@ -12,13 +13,24 @@ export default async function BackstageMediaPage() {
   const admin = getSupabaseAdmin();
 
   let assets: MediaAssetItem[] = [];
+  let albums: GalleryAlbum[] = [];
 
   if (admin) {
-    const { data: rows } = await admin
-      .from("media_assets")
-      .select("id, bucket, storage_path, kind, mime, bytes, credit, alt_text, caption, tags, created_at, uploaded_by")
-      .eq("org_id", staff.orgId)
-      .order("created_at", { ascending: false });
+    const [{ data: rows }, { data: albumRows }] = await Promise.all([
+      admin
+        .from("media_assets")
+        .select(
+          "id, bucket, storage_path, kind, mime, bytes, credit, location, alt_text, caption, tags, created_at, uploaded_by"
+        )
+        .eq("org_id", staff.orgId)
+        .order("created_at", { ascending: false }),
+      admin
+        .from("gallery_albums")
+        .select("id, slug, title, description, sort_order")
+        .eq("org_id", staff.orgId)
+        .order("sort_order", { ascending: true })
+        .order("created_at", { ascending: true }),
+    ]);
 
     if (rows) {
       assets = rows.map((r) => {
@@ -32,6 +44,7 @@ export default async function BackstageMediaPage() {
           mime: r.mime,
           bytes: r.bytes,
           credit: r.credit ?? "Staff",
+          location: r.location ?? "",
           altText: r.alt_text ?? "",
           caption: r.caption ?? "",
           tags: r.tags ?? [],
@@ -40,7 +53,17 @@ export default async function BackstageMediaPage() {
         };
       });
     }
+
+    if (albumRows) {
+      albums = albumRows.map((a) => ({
+        id: a.id,
+        slug: a.slug,
+        title: a.title,
+        description: a.description ?? "",
+        sortOrder: a.sort_order ?? 0,
+      }));
+    }
   }
 
-  return <MediaManager assets={assets} role={staff.role} />;
+  return <MediaManager assets={assets} albums={albums} role={staff.role} />;
 }

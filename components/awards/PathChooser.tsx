@@ -3,7 +3,7 @@ import Hero3DCard from "./Hero3DCard";
 
 /**
  * The awards funnel's first fork, on the homepage hero:
- *   left  · Submit a Category  (suggest a category for the show)
+ *   left  · Submit a Category  (suggest a category for the show — hidden when paused)
  *   right · Nominate            (yourself or someone else, treated the same)
  *   below · Submit to Perform   (separate performer flow)
  *
@@ -40,24 +40,37 @@ const PERFORM = {
   live: false,
 };
 
-export default function PathChooser({ className }: { className?: string }) {
+export default function PathChooser({
+  className,
+  categorySubmissionsEnabled = true,
+}: {
+  className?: string;
+  categorySubmissionsEnabled?: boolean;
+}) {
+  const visiblePaths = categorySubmissionsEnabled
+    ? PATHS
+    : PATHS.filter((p) => p.key !== "suggest");
+  const singleTopCard = visiblePaths.length === 1;
+
   return (
     <nav aria-label="Take part in the Awards" className={cn("w-full", className)}>
       <div className="grid gap-4 sm:grid-cols-2">
-        {PATHS.map((p) => (
+        {visiblePaths.map((p) => (
           <Hero3DCard
             key={p.key}
-            eyebrow={p.eyebrow}
+            eyebrow={singleTopCard ? "01 · Nominations" : p.eyebrow}
             title={p.title}
             body={p.body}
             cta={p.cta}
             href={p.href}
             live={p.live}
+            horizontal={singleTopCard}
+            className={singleTopCard ? "sm:col-span-2" : undefined}
           />
         ))}
 
         <Hero3DCard
-          eyebrow={PERFORM.eyebrow}
+          eyebrow={singleTopCard ? "02 · On stage" : PERFORM.eyebrow}
           title={PERFORM.title}
           body={PERFORM.body}
           cta={PERFORM.cta}

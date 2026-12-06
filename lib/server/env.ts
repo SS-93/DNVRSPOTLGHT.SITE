@@ -34,6 +34,12 @@ export const env = {
   resendApiKey: process.env.RESEND_API_KEY,
   contactFrom: process.env.CONTACT_FROM_EMAIL,
   contactForwardTo: process.env.CONTACT_FORWARD_TO,
+  devInboxEmail: process.env.DEV_INBOX_EMAIL || "dmstest49@gmail.com",
+  /** Comma-separated allowlist of Buckets DIA operator emails allowed to access /dia/* and Chorus training exports. */
+  diaAdminEmails: (process.env.DIA_ADMIN_EMAILS || "dmstest49@gmail.com")
+    .split(",")
+    .map((e) => e.trim().toLowerCase())
+    .filter(Boolean),
 
   turnstileSecret: process.env.TURNSTILE_SECRET_KEY,
   turnstileSiteKey: process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY,
@@ -43,6 +49,7 @@ export const env = {
   twilioAuthToken: process.env.TWILIO_AUTH_TOKEN,
   twilioVerifyServiceSid: process.env.TWILIO_VERIFY_SERVICE_SID,
   geminiApiKey: process.env.GEMINI_API_KEY,
+  geminiModel: process.env.GEMINI_MODEL || "gemini-2.5-flash",
 } as const;
 
 const DEV_HASH_SECRET = "dev-only-insecure-hash-secret-do-not-use-in-production";

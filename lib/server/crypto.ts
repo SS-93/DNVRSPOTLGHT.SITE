@@ -12,7 +12,7 @@ import { hashSecret } from "@/lib/server/env";
  * produces the same digest.
  */
 
-export type HashPurpose = "ip" | "ua" | "email" | "phone" | "code" | "status-token" | "device";
+export type HashPurpose = "ip" | "ua" | "email" | "phone" | "code" | "status-token" | "device" | "user";
 
 export function hmac(purpose: HashPurpose, value: string): string {
   return createHmac("sha256", hashSecret()).update(`${purpose}:${value}`).digest("hex");

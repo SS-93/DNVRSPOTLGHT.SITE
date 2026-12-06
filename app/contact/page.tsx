@@ -4,11 +4,9 @@ import SiteMenu from "@/components/site/SiteMenu";
 import Footer from "@/components/site/Footer";
 import Section from "@/components/ui/Section";
 import PageHeader from "@/components/ui/PageHeader";
-import Eyebrow from "@/components/ui/Eyebrow";
 import InquiryForm from "@/components/forms/InquiryForm";
-import FaqAccordion from "@/components/ui/FaqAccordion";
 import { org } from "@/config/organization";
-import { contactInquiryTypes, faq } from "@/config/content";
+import { contactInquiryTypes } from "@/config/content";
 
 export const metadata: Metadata = {
   title: "Contact",
@@ -51,11 +49,6 @@ export default function ContactPage() {
               ))}
             </div>
           </div>
-        </Section>
-
-        <Section size="narrow" className="pt-0">
-          <Eyebrow className="mb-4 justify-center">FAQ</Eyebrow>
-          <FaqAccordion items={faq} />
         </Section>
       </main>
       <Footer />

@@ -169,7 +169,7 @@ export const awardsSeason = {
   edition: "4th Annual",
   title: "Denver Spotlight Awards",
   /** Display string for the show date. */
-  when: "Late February 2027",
+  when: "Coming February 2027",
   venue: null as string | null,
   city: "Denver, CO",
   /** Short line under the date about the nominations stage. */

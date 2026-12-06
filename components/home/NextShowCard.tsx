@@ -42,9 +42,9 @@ export default function NextShowCard({
     ? "The season wrapped. Add your email below and we'll tell you when the next run of dates is announced."
     : `${time}. Free to attend. Open mic sign-ups happen in person.`;
   const action = betweenSeasons ? "See the season" : "RSVP";
-  // Between seasons there's nothing to RSVP to: every link goes to the season
-  // recap instead of the (past) Partiful event.
-  const linkHref = betweenSeasons ? "/events/spotlight-connects" : PARTIFUL_URL;
+  // Between seasons there's nothing to RSVP to: point visitors to the
+  // Awards season page instead of the (past) Partiful event.
+  const linkHref = betweenSeasons ? "/events/awards" : PARTIFUL_URL;
   const external = betweenSeasons ? {} : { target: "_blank", rel: "noopener noreferrer" };
 
   return (

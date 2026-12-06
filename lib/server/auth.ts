@@ -2,6 +2,7 @@ import "server-only";
 import { cache } from "react";
 import { redirect } from "next/navigation";
 import { getSupabaseUser } from "@/lib/server/supabase-user";
+import { env } from "@/lib/server/env";
 
 /**
  * Server-side staff authorization for Backstage. This is the REAL gate.
@@ -86,3 +87,28 @@ export async function assertStaff(area: BackstageArea): Promise<StaffUser> {
   }
   return staff;
 }
+
+export interface DiaOperator {
+  userId: string;
+  email: string;
+}
+
+/**
+ * Buckets DIA platform operator check — strictly sequestered by email allowlist
+ * (`env.diaAdminEmails`, default `dmstest49@gmail.com`). Completely separate
+ * from org Backstage roles so client org owners/staff cannot access DIA
+ * longitudinal Chorus training archives.
+ */
+export const getDiaOperator = cache(async (): Promise<DiaOperator | null> => {
+  const supabase = await getSupabaseUser();
+  if (!supabase) return null;
+
+  const { data: claimsData } = await supabase.auth.getClaims();
+  const claims = claimsData?.claims;
+  const sub = claims?.sub;
+  const email = typeof claims?.email === "string" ? claims.email.trim().toLowerCase() : null;
+  if (!sub || !email) return null;
+
+  if (!env.diaAdminEmails.includes(email)) return null;
+  return { userId: sub, email };
+});

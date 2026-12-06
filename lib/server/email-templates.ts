@@ -363,3 +363,69 @@ ${button(loginUrl, "Sign in to Backstage")}`,
   );
   return { subject, text, html };
 }
+
+export interface DevRequestPlanEmailData {
+  title: string;
+  priority: string;
+  category: string;
+  requesterName: string;
+  requesterEmail: string | null;
+  requesterRole: string;
+  screenName: string;
+  pathname: string;
+  rawRequest: string;
+  markdownPlan: string;
+}
+
+const DEV_REQUEST_CATEGORY_LABELS: Record<string, string> = {
+  bug: "Bug Fix",
+  content: "Copy / Content",
+  feature: "Feature / Update",
+};
+
+export function devRequestPlanEmail(data: DevRequestPlanEmailData): RenderedEmail {
+  const categoryLabel = DEV_REQUEST_CATEGORY_LABELS[data.category] || data.category || "Feature / Update";
+  const subject = `[Dev Request · ${categoryLabel}] ${data.title} — ${org.name}`;
+  const requesterLine = `${data.requesterName} (${data.requesterRole}${data.requesterEmail ? ` · ${data.requesterEmail}` : ""})`;
+
+  const rows: [string, string][] = [
+    ["Title", data.title],
+    ["Priority", data.priority],
+    ["Category", categoryLabel],
+    ["Requested By", requesterLine],
+    ["Screen / Route", `${data.screenName} (${data.pathname})`],
+    ["Original Request", data.rawRequest],
+  ];
+
+  const rowHtml = rows
+    .map(
+      ([k, v]) => `
+      <tr>
+        <td style="padding:8px 12px 8px 0;color:#a1a1aa;font-size:13px;width:130px;vertical-align:top">${escapeHtml(k)}</td>
+        <td style="padding:8px 0;color:#fff;font-size:14px;white-space:pre-wrap;word-break:break-word">${escapeHtml(v)}</td>
+      </tr>`,
+    )
+    .join("");
+
+  const text =
+    `${org.name} — Chorus Dev Update Request\n` +
+    `========================================\n\n` +
+    rows.map(([k, v]) => `${k}: ${v}`).join("\n") +
+    `\n\n--- AGENT-READY UPDATE PLAN (COPY / PASTE) ---\n\n` +
+    `${data.markdownPlan}\n`;
+
+  const html = layout(
+    `Dev Update Request: ${data.title}`,
+    `<p style="margin-top:0">A team member submitted a site update request through <strong style="color:#d8b4fe">Chorus</strong> in Backstage. Reply directly to this email to follow up with ${escapeHtml(data.requesterName)}.</p>
+<p style="margin:12px 0">
+  <span style="display:inline-block;padding:4px 10px;border-radius:999px;background:rgba(168,85,247,0.18);border:1px solid rgba(168,85,247,0.5);color:#d8b4fe;font-family:'Courier New',monospace;font-size:11px;letter-spacing:.08em;text-transform:uppercase;margin-right:6px">${escapeHtml(categoryLabel)}</span>
+  <span style="display:inline-block;padding:4px 10px;border-radius:999px;background:rgba(213,10,231,0.16);border:1px solid rgba(213,10,231,0.45);color:#f0abfc;font-family:'Courier New',monospace;font-size:11px;letter-spacing:.08em;text-transform:uppercase">${escapeHtml(data.priority)}</span>
+</p>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:16px 0;border-top:1px solid #27272a;border-bottom:1px solid #27272a;padding:8px 0">${rowHtml}</table>
+<p style="margin:20px 0 8px;font-family:'Courier New',monospace;font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:#a855f7">Agent-Ready Update Plan (Copy &amp; Paste)</p>
+<pre style="margin:0;padding:16px;border-radius:10px;background:#0a0612;border:1px solid rgba(168,85,247,0.35);color:#f4f4f5;font-family:'Courier New',monospace;font-size:12px;line-height:1.55;white-space:pre-wrap;word-break:break-word;overflow-x:auto">${escapeHtml(data.markdownPlan)}</pre>
+<p style="margin-top:16px;font-size:12px;color:#a1a1aa">Logged in Supabase (<code>inquiries</code> · <code>interest_type: dev_request</code>) and audited under <code>chorus.dev_request_sent</code>.</p>`,
+  );
+
+  return { subject, text, html };
+}

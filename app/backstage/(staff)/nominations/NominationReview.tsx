@@ -1,7 +1,11 @@
 "use client";
 
 import { useActionState, useState } from "react";
-import { updateNominationStatusAction, type NominationActionState } from "@/lib/actions/nominations";
+import {
+  deleteNominationAction,
+  updateNominationStatusAction,
+  type NominationActionState,
+} from "@/lib/actions/nominations";
 import { Alert, Card, Submit } from "@/components/backstage/ui";
 
 export interface NominationItem {
@@ -19,8 +23,8 @@ export interface NominationItem {
 
 const STATUS_PILLS: Record<string, { label: string; style: string }> = {
   submitted: { label: "Submitted", style: "bg-blue-950 text-blue-300 border-blue-800" },
-  under_review: { label: "Under Review", style: "bg-amber-950 text-amber-300 border-amber-800" },
-  needs_info: { label: "Needs Info", style: "bg-purple-950 text-purple-300 border-purple-800" },
+  under_review: { label: "Under Review", style: "bg-violet-950 text-violet-300 border-violet-700" },
+  needs_info: { label: "Needs Info", style: "bg-fuchsia-950 text-fuchsia-300 border-fuchsia-800" },
   finalist: { label: "Finalist", style: "bg-emerald-950 text-emerald-300 border-emerald-800" },
   rejected: { label: "Not Selected", style: "bg-neutral-900 text-neutral-400 border-neutral-700" },
   withdrawn: { label: "Withdrawn", style: "bg-neutral-900 text-neutral-500 border-neutral-800" },
@@ -34,20 +38,9 @@ export default function NominationReview({
   const [filterStatus, setFilterStatus] = useState<string>("all");
   const [activeItem, setActiveItem] = useState<NominationItem | null>(null);
 
-  const performerCount = nominations.filter((n) =>
-    (n.links ?? []).some((l) => l.label === "Performance Request" && l.url === "yes") ||
-    n.public_note?.includes("[PERFORMANCE REQUESTED]")
-  ).length;
-
   const filtered =
     filterStatus === "all"
       ? nominations
-      : filterStatus === "performers"
-      ? nominations.filter(
-          (n) =>
-            (n.links ?? []).some((l) => l.label === "Performance Request" && l.url === "yes") ||
-            n.public_note?.includes("[PERFORMANCE REQUESTED]")
-        )
       : nominations.filter((n) => n.status === filterStatus);
 
   return (
@@ -64,17 +57,6 @@ export default function NominationReview({
 
       {/* Filter Tabs */}
       <div className="flex flex-wrap gap-2 border-b border-neutral-800 pb-3">
-        <button
-            type="button"
-            onClick={() => setFilterStatus("performers")}
-            className={`rounded-md px-3 py-1.5 text-xs font-medium uppercase tracking-wider transition ${
-              filterStatus === "performers"
-                ? "bg-purple-600 text-white font-bold"
-                : "border border-purple-500/40 bg-purple-950/40 text-purple-300 hover:bg-purple-900/50"
-            }`}
-          >
-            🎵 Performance Requests ({performerCount})
-          </button>
         {["all", "submitted", "under_review", "finalist", "rejected"].map((st) => (
           <button
             key={st}
@@ -127,7 +109,17 @@ function NominationCard({
   onToggle: () => void;
 }) {
   const [state, action, pending] = useActionState<NominationActionState, FormData>(updateNominationStatusAction, {});
+  const [deleteState, deleteAction, deletePending] = useActionState<NominationActionState, FormData>(
+    deleteNominationAction,
+    {}
+  );
   const pill = STATUS_PILLS[nomination.status] ?? { label: nomination.status, style: "bg-neutral-800 text-neutral-300" };
+
+  const confirmDelete = (e: React.FormEvent<HTMLFormElement>) => {
+    if (!window.confirm("Permanently delete this nomination submission? This cannot be undone.")) {
+      e.preventDefault();
+    }
+  };
 
   return (
     <Card>
@@ -135,12 +127,6 @@ function NominationCard({
         <div>
           <div className="flex items-center gap-3">
             <h3 className="font-semibold text-white">{nomination.candidate_name}</h3>
-            {(nomination.links ?? []).some((l) => l.label === "Performance Request" && l.url === "yes") ||
-            nomination.public_note?.includes("[PERFORMANCE REQUESTED]") ? (
-              <span className="rounded bg-purple-950 px-2 py-0.5 font-mono text-[10px] font-semibold text-purple-300 border border-purple-800">
-                🎵 Performer Candidate
-              </span>
-            ) : null}
             <span className={`rounded border px-2 py-0.5 font-mono text-[10px] uppercase font-semibold ${pill.style}`}>
               {pill.label}
             </span>
@@ -166,14 +152,32 @@ function NominationCard({
           </div>
         </div>
 
-        <button
-          type="button"
-          onClick={onToggle}
-          className="rounded border border-neutral-700 px-3 py-1 text-xs text-neutral-300 hover:bg-neutral-800 hover:text-white"
-        >
-          {isOpen ? "Close" : "Review"}
-        </button>
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={onToggle}
+            className="rounded border border-neutral-700 px-3 py-1 text-xs text-neutral-300 hover:bg-neutral-800 hover:text-white"
+          >
+            {isOpen ? "Close" : "Review"}
+          </button>
+          <form action={deleteAction} onSubmit={confirmDelete}>
+            <input type="hidden" name="nomination_id" value={nomination.id} />
+            <button
+              type="submit"
+              disabled={deletePending}
+              className="rounded border border-red-800/70 bg-red-950/40 px-3 py-1 text-xs font-medium text-red-300 transition hover:border-red-600 hover:bg-red-900/60 hover:text-red-100 disabled:opacity-50"
+            >
+              {deletePending ? "Deleting…" : "Delete"}
+            </button>
+          </form>
+        </div>
       </div>
+
+      {deleteState.error && !isOpen ? (
+        <div className="mt-3">
+          <Alert>{deleteState.error}</Alert>
+        </div>
+      ) : null}
 
       {isOpen && (
         <div className="mt-4 border-t border-neutral-800 pt-4">
@@ -206,6 +210,7 @@ function NominationCard({
           <form action={action} className="space-y-4 rounded-lg bg-neutral-900/60 p-4">
             {state.message ? <Alert tone="success">{state.message}</Alert> : null}
             {state.error ? <Alert>{state.error}</Alert> : null}
+            {deleteState.error ? <Alert>{deleteState.error}</Alert> : null}
 
             <input type="hidden" name="id" value={nomination.id} />
 
@@ -255,10 +260,26 @@ function NominationCard({
               />
             </div>
 
-            <div className="flex justify-end pt-1">
+            <div className="flex flex-wrap items-center justify-end gap-2 pt-1">
               <Submit pending={pending}>Save decision</Submit>
             </div>
           </form>
+
+          <div className="mt-3 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-red-900/40 bg-red-950/20 px-4 py-3">
+            <p className="text-xs text-neutral-400">
+              Need to remove a test, spam, or duplicate entry instead of marking it rejected?
+            </p>
+            <form action={deleteAction} onSubmit={confirmDelete}>
+              <input type="hidden" name="nomination_id" value={nomination.id} />
+              <button
+                type="submit"
+                disabled={deletePending}
+                className="rounded-md border border-red-700/80 bg-red-950/70 px-3.5 py-1.5 text-xs font-semibold text-red-200 transition hover:border-red-500 hover:bg-red-900 hover:text-white disabled:opacity-50"
+              >
+                {deletePending ? "Deleting…" : "Delete Permanently"}
+              </button>
+            </form>
+          </div>
         </div>
       )}
     </Card>

@@ -2,7 +2,6 @@
 
 import { revalidatePath } from "next/cache";
 import { assertStaff } from "@/lib/server/auth";
-import { getSupabaseUser } from "@/lib/server/supabase-user";
 import { getSupabaseAdmin } from "@/lib/server/supabase-admin";
 import { getOrgId } from "@/lib/server/org";
 import { getFingerprint } from "@/lib/server/request";
@@ -41,16 +40,24 @@ export async function submitPublicNominationAction(
   const candidateName = String(fd.get("candidate_name") ?? "").trim();
   const discipline = String(fd.get("discipline") ?? "").trim();
   const bio = String(fd.get("bio") ?? "").trim();
-  const city = String(fd.get("city") ?? "").trim() || "Denver";
+  const city = String(fd.get("city") ?? "").trim();
   const website = String(fd.get("website") ?? "").trim();
   const instagram = String(fd.get("instagram") ?? "").trim();
+  const musicVideo = String(fd.get("music_video") ?? "").trim();
+  const epk = String(fd.get("epk") ?? "").trim();
   const publicNote = String(fd.get("public_note") ?? "").trim();
   const nominatorName = String(fd.get("nominator_name") ?? "").trim();
   const nominatorEmail = String(fd.get("nominator_email") ?? "").trim();
   const categoryIds = fd.getAll("category_ids").map(String).filter(Boolean);
 
-  if (!candidateName) return { error: "Please enter the artist or nominee's name." };
-  if (!discipline) return { error: "Please select a discipline/category." };
+  if (!candidateName) return { error: "Please enter the artist, creator, or project's name." };
+  if (!discipline) return { error: "Please select a primary discipline." };
+  if (!city) return { error: "Please enter the nominee's city or neighborhood." };
+  if (!website) return { error: 'Please enter a website or portfolio link (or "N/A" if not applicable).' };
+  if (!instagram) return { error: "Please enter the nominee's Instagram handle." };
+  if (!musicVideo) return { error: 'Please enter a music video or live reel link (or "N/A" if not applicable).' };
+  if (!epk) return { error: 'Please enter an EPK or press kit link (or "N/A" if not applicable).' };
+  if (!bio) return { error: "Please enter the artist bio and background." };
   if (!nominatorEmail || !nominatorEmail.includes("@")) {
     return { error: "Please provide a valid email address for submission confirmation." };
   }
@@ -100,21 +107,17 @@ export async function submitPublicNominationAction(
   const baseSlug = slugify(candidateName);
   const slug = `${baseSlug}-${nomineeProfileId.slice(0, 8)}`;
 
-  const musicVideo = String(fd.get("music_video") ?? "").trim();
-  const epk = String(fd.get("epk") ?? "").trim();
-  const wantsToPerform = fd.get("wants_to_perform") === "on";
+  const isProvidedLink = (value: string) => {
+    const normalizedLink = value.trim().toLowerCase();
+    return Boolean(normalizedLink) && normalizedLink !== "n/a" && normalizedLink !== "na" && normalizedLink !== "none";
+  };
 
   const links = [
-    website && { label: "Website", url: website },
-    instagram && { label: "Instagram", url: instagram },
-    musicVideo && { label: "Music Video", url: musicVideo },
-    epk && { label: "EPK", url: epk },
-    wantsToPerform && { label: "Performance Request", url: "yes" },
+    isProvidedLink(website) && { label: "Website", url: website },
+    isProvidedLink(instagram) && { label: "Instagram", url: instagram },
+    isProvidedLink(musicVideo) && { label: "Music Video", url: musicVideo },
+    isProvidedLink(epk) && { label: "EPK", url: epk },
   ].filter((link): link is { label: string; url: string } => Boolean(link));
-
-  const finalPublicNote = wantsToPerform
-    ? `[PERFORMANCE REQUESTED] ${publicNote}`.trim()
-    : publicNote;
 
   const { error: profileErr } = await admin.from("nominee_profiles").insert({
     id: nomineeProfileId,
@@ -284,7 +287,9 @@ export async function submitPublicNominationAction(
 }
 
 /**
- * Backstage Staff Action: update status of a nomination
+ * Backstage Staff Action: update status of a nomination via the
+ * `transition_nomination` RPC (required by Postgres `nominations_guard_columns`
+ * trigger — direct table status updates raise `use_transition_rpc`).
  */
 export async function updateNominationStatusAction(
   _prev: NominationActionState,
@@ -297,56 +302,139 @@ export async function updateNominationStatusAction(
   const publicNote = String(fd.get("public_note") ?? "").trim();
 
   const VALID_STATUSES = ["submitted", "under_review", "needs_info", "finalist", "rejected", "withdrawn"];
-  if (!id || !VALID_STATUSES.includes(status)) {
+  if (!id || !UUID_RE.test(id) || !VALID_STATUSES.includes(status)) {
     return { error: "Valid nomination ID and status required." };
   }
 
-  const supabase = await getSupabaseUser();
-  if (!supabase) return { error: "Database unavailable." };
+  const admin = getSupabaseAdmin();
+  if (!admin) return { error: "Database unavailable." };
 
-  const { error } = await supabase
+  // Verify the nomination belongs to the staff member's org before transitioning
+  const { data: owned, error: ownedErr } = await admin
     .from("nominations")
-    .update({
-      status,
-      staff_notes: staffNotes || null,
-      public_note: publicNote || null,
-      reviewed_by: staff.userId,
-      reviewed_at: new Date().toISOString(),
-      updated_at: new Date().toISOString(),
-    })
+    .select("id")
     .eq("id", id)
-    .eq("org_id", staff.orgId);
+    .eq("org_id", staff.orgId)
+    .maybeSingle();
+
+  if (ownedErr || !owned) {
+    return { error: "Nomination not found." };
+  }
+
+  const { error } = await admin.rpc("transition_nomination", {
+    p_nomination: id,
+    p_to: status,
+    p_actor: staff.userId,
+    p_public_note: publicNote || null,
+    p_staff_note: staffNotes || null,
+  });
 
   if (error) {
-    console.error("[nominations] update failed:", error.message);
+    console.error("[nominations] transition_nomination failed:", error.message);
+    if (error.message.includes("owner_only")) {
+      return { error: "Only an Owner can reject or withdraw a nomination already marked as a Finalist." };
+    }
+    if (error.message.includes("illegal_transition")) {
+      return { error: `Cannot change nomination status to "${status}" from its current state.` };
+    }
     return { error: "Failed to update nomination: " + error.message };
   }
 
-  // Create timeline event
-  await supabase.from("nomination_events").insert({
-    org_id: staff.orgId,
-    nomination_id: id,
-    to_status: status,
-    public_note: publicNote || null,
-    actor_type: "staff",
-  });
+  revalidatePath("/backstage/nominations");
+  revalidatePath("/backstage");
+  return { message: "Nomination status updated to " + status.replace(/_/g, " ") };
+}
 
-  const fp = await getFingerprint();
-  const admin = getSupabaseAdmin();
-  if (admin) {
-    await admin.rpc("write_audit", {
-      p_org: staff.orgId,
-      p_actor_type: "staff",
-      p_actor_id: staff.userId,
-      p_action: "nomination.status_changed",
-      p_entity: "nominations",
-      p_entity_id: id,
-      p_before: null,
-      p_after: { status, staffNotes },
-      p_ip_hash: fp.ipHash,
-    });
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/**
+ * Backstage Staff Action: permanently delete a nomination submission
+ * (e.g. test, spam, or duplicate entries rather than marking rejected).
+ */
+export async function deleteNominationAction(
+  _prev: NominationActionState,
+  fd: FormData
+): Promise<NominationActionState> {
+  const staff = await assertStaff("nominations");
+  const id = String(fd.get("nomination_id") ?? fd.get("id") ?? "").trim();
+
+  if (!id || !UUID_RE.test(id)) {
+    return { error: "Valid nomination ID is required." };
   }
 
+  const admin = getSupabaseAdmin();
+  if (!admin) return { error: "Database unavailable." };
+
+  const { data: existing, error: fetchErr } = await admin
+    .from("nominations")
+    .select("id, status, nominee_profile_id, season_id")
+    .eq("id", id)
+    .eq("org_id", staff.orgId)
+    .maybeSingle();
+
+  if (fetchErr) {
+    console.error("[nominations] delete lookup failed:", fetchErr.message);
+    return { error: "Could not locate nomination: " + fetchErr.message };
+  }
+  if (!existing) {
+    return { error: "Nomination not found." };
+  }
+
+  // Delete dependent rows explicitly first so FK constraints never block removal.
+  const { error: catErr } = await admin
+    .from("nomination_categories")
+    .delete()
+    .eq("nomination_id", id);
+  if (catErr) {
+    console.error("[nominations] delete categories failed:", catErr.message);
+    return { error: "Failed to clean up nomination categories: " + catErr.message };
+  }
+
+  const { error: eventErr } = await admin
+    .from("nomination_events")
+    .delete()
+    .eq("nomination_id", id)
+    .eq("org_id", staff.orgId);
+  if (eventErr) {
+    console.error("[nominations] delete events failed:", eventErr.message);
+    return { error: "Failed to clean up nomination history: " + eventErr.message };
+  }
+
+  const { error: tokenErr } = await admin
+    .from("status_tokens")
+    .delete()
+    .eq("nomination_id", id)
+    .eq("org_id", staff.orgId);
+  if (tokenErr) {
+    console.error("[nominations] delete status tokens failed:", tokenErr.message);
+    return { error: "Failed to clean up status tokens: " + tokenErr.message };
+  }
+
+  const { error: delErr } = await admin
+    .from("nominations")
+    .delete()
+    .eq("id", id)
+    .eq("org_id", staff.orgId);
+
+  if (delErr) {
+    console.error("[nominations] delete failed:", delErr.message);
+    return { error: "Failed to delete nomination: " + delErr.message };
+  }
+
+  const fp = await getFingerprint();
+  await admin.rpc("write_audit", {
+    p_org: staff.orgId,
+    p_actor_type: "staff",
+    p_actor_id: staff.userId,
+    p_action: "nomination.deleted",
+    p_entity: "nominations",
+    p_entity_id: id,
+    p_before: existing,
+    p_after: null,
+    p_ip_hash: fp.ipHash,
+  });
+
   revalidatePath("/backstage/nominations");
-  return { message: "Nomination status updated to " + status };
+  revalidatePath("/backstage");
+  return { message: "Nomination permanently deleted." };
 }

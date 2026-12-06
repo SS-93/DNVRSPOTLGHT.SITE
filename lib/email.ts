@@ -72,7 +72,7 @@ function shell(heading: string, intro: string, rows: [string, string][], outro: 
     .map(
       ([k, v]) => `
         <tr>
-          <td style="padding:10px 0;border-top:1px solid #eee;color:#777;font-size:13px;width:140px;vertical-align:top">${escapeHtml(k)}</td>
+          <td style="padding:10px 12px 10px 0;border-top:1px solid #eee;color:#777;font-size:13px;width:170px;vertical-align:top">${escapeHtml(k)}</td>
           <td style="padding:10px 0;border-top:1px solid #eee;color:#111;font-size:14px;white-space:pre-wrap;word-break:break-word">${escapeHtml(v)}</td>
         </tr>`,
     )
@@ -99,6 +99,29 @@ function shell(heading: string, intro: string, rows: [string, string][], outro: 
 }
 
 function detailRows(inq: InquiryInput, messageCap?: number): [string, string][] {
+  if (inq.performer_details) {
+    const p = inq.performer_details;
+    const capVal = (s: string) => (messageCap ? cap(s, messageCap) : s);
+    const rows: [string, string][] = [
+      ["Submission", "Performer Interest"],
+      ["Artist / Stage / Team Name", p.artist_name],
+      ["Full Contact Name", inq.name],
+      ["Email Address", inq.email],
+    ];
+    if (inq.phone) rows.push(["Phone Number", inq.phone]);
+    rows.push(["Instagram Handle", p.instagram]);
+    rows.push(["Type of Performer", p.performer_type]);
+    rows.push(["Clean Music", p.music_clean]);
+    rows.push(["Performance Video", p.performance_video]);
+    rows.push(["EPK Link / Artist Bio", capVal(p.epk_bio)]);
+    if (p.additional_info) {
+      rows.push(["Additional Links / Info", capVal(p.additional_info)]);
+    }
+    rows.push(["Consent to contact", inq.consent_to_contact ? "Yes" : "No"]);
+    rows.push(["Submitted", denverTime()]);
+    return rows;
+  }
+
   const rows: [string, string][] = [
     ["Submission", formLabel(inq.interest_type)],
     ["Name", inq.name],
@@ -171,12 +194,16 @@ export async function sendInquiryEmails(inq: InquiryInput): Promise<{ sent: bool
   const teamRows = detailRows(inq);
   if (inq.source_page) teamRows.splice(teamRows.length - 1, 0, ["Source page", inq.source_page]);
 
+  const subjectName = inq.performer_details
+    ? `${inq.performer_details.artist_name} (${inq.name})`
+    : inq.name;
+
   // 1) Team notification — always, regardless of receipt limits.
   await send(resend, {
     from,
     to: teamInbox,
     replyTo: inq.email,
-    subject: `New ${label} submission — ${inq.name}`,
+    subject: `New ${label} submission — ${subjectName}`,
     text: asText(teamRows),
     html: shell(
       `New ${label} submission`,

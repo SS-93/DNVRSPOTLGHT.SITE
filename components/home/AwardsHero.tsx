@@ -4,6 +4,7 @@ import PathChooser from "@/components/awards/PathChooser";
 import SubscribeForm from "@/components/forms/SubscribeForm";
 import { awardsBody, awardsSeason } from "@/config/content";
 import { org } from "@/config/organization";
+import { getCategorySubmissionsEnabled } from "@/lib/actions/categories";
 
 /**
  * Homepage hero for awards season — a stage, not a slideshow.
@@ -14,9 +15,10 @@ import { org } from "@/config/organization";
  * in its final state. All copy comes from `awardsSeason` in config/content.ts,
  * so confirming the date/venue is a one-line edit there.
  */
-export default function AwardsHero() {
+export default async function AwardsHero() {
   const { edition, title, when, venue, city, nominationsStatus } = awardsSeason;
   const place = venue ? `${venue} · ${city}` : `${city} · Venue announced soon`;
+  const categorySubmissionsEnabled = await getCategorySubmissionsEnabled();
 
   return (
     <section className="relative isolate overflow-hidden px-6 pb-20 pt-16 sm:pt-24 md:pb-28">
@@ -81,7 +83,7 @@ export default function AwardsHero() {
         </p>
 
         <div className="ds-rise mt-10 w-full max-w-3xl" style={{ animationDelay: "950ms" }}>
-          <PathChooser />
+          <PathChooser categorySubmissionsEnabled={categorySubmissionsEnabled} />
         </div>
 
         <div

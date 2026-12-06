@@ -4,6 +4,8 @@ import AwardsHero from "@/components/home/AwardsHero";
 import ArrivalIntro from "@/components/home/ArrivalIntro";
 import GlyphStream from "@/components/ui/glyph-stream";
 
+export const dynamic = "force-dynamic";
+
 /**
  * Awards-season homepage. The Spotlight Connects summer homepage (Facade +
  * SeasonBill) now lives at /connects.

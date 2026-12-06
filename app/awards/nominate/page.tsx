@@ -17,12 +17,12 @@ export default async function NominatePage() {
   const admin = getSupabaseAdmin();
   const orgId = await getOrgId();
 
-  let categories: { id: string; name: string; description: string | null }[] = [];
+  let categories: { id: string; name: string; description: string | null; group_tag: string | null }[] = [];
 
   if (admin && orgId) {
     const { data } = await admin
       .from("award_categories")
-      .select("id, name, description")
+      .select("id, name, description, group_tag")
       .eq("org_id", orgId)
       .eq("is_open", true)
       .order("sort_order", { ascending: true });

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { requireStaff } from "@/lib/server/auth";
 import { getSupabaseUser } from "@/lib/server/supabase-user";
+import { getSupabaseAdmin } from "@/lib/server/supabase-admin";
 import CategoryManager, { type CategoryItem, type CategorySuggestionItem } from "./CategoryManager";
 
 export const metadata: Metadata = {
@@ -15,10 +16,10 @@ export default async function BackstageCategoriesPage() {
     return <div className="text-neutral-400">Database unavailable.</div>;
   }
 
-  // Get current season
+  // Get current season (including rules JSONB for category_submissions_enabled)
   const { data: season } = await supabase
     .from("seasons")
-    .select("id, name, year")
+    .select("id, name, year, rules")
     .eq("org_id", staff.orgId)
     .order("created_at", { ascending: false })
     .limit(1)
@@ -27,12 +28,19 @@ export default async function BackstageCategoriesPage() {
   const seasonName = season?.name ?? "2027 Season";
   const seasonId = season?.id;
 
+  const rules =
+    season?.rules && typeof season.rules === "object" && !Array.isArray(season.rules)
+      ? (season.rules as Record<string, unknown>)
+      : {};
+  const categorySubmissionsEnabled =
+    typeof rules.category_submissions_enabled === "boolean" ? rules.category_submissions_enabled : true;
+
   let categories: CategoryItem[] = [];
 
   if (seasonId) {
     const { data: catRows } = await supabase
       .from("award_categories")
-      .select("id, name, slug, description, eligibility, sort_order, is_open")
+      .select("id, name, slug, description, eligibility, group_tag, sort_order, is_open")
       .eq("season_id", seasonId)
       .eq("org_id", staff.orgId)
       .order("sort_order", { ascending: true });
@@ -44,6 +52,7 @@ export default async function BackstageCategoriesPage() {
         slug: c.slug,
         description: c.description,
         eligibility: c.eligibility,
+        group_tag: c.group_tag ?? null,
         sort_order: c.sort_order,
         is_open: c.is_open,
       }));
@@ -51,7 +60,8 @@ export default async function BackstageCategoriesPage() {
   }
 
   // Fetch community category suggestions from inquiries
-  const { data: inqRows } = await supabase
+  const inqClient = getSupabaseAdmin() ?? supabase;
+  const { data: inqRows } = await inqClient
     .from("inquiries")
     .select("id, name, email, message, created_at, status")
     .eq("interest_type", "category_suggestion")
@@ -70,7 +80,7 @@ export default async function BackstageCategoriesPage() {
       email: inq.email || "",
       message: msg,
       createdAt: inq.created_at,
-      status: inq.status || "new",
+      status: inq.status || "pending",
       title: titleMatch ? titleMatch[1].trim() : inq.name,
       discipline: discMatch ? discMatch[1].trim() : "General",
       why: whyMatch ? whyMatch[1].trim() : msg,
@@ -78,5 +88,12 @@ export default async function BackstageCategoriesPage() {
     };
   });
 
-  return <CategoryManager seasonName={seasonName} categories={categories} suggestions={suggestions} />;
+  return (
+    <CategoryManager
+      seasonName={seasonName}
+      categories={categories}
+      suggestions={suggestions}
+      categorySubmissionsEnabled={categorySubmissionsEnabled}
+    />
+  );
 }

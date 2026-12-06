@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import SiteMenu from "@/components/site/SiteMenu";
 import Footer from "@/components/site/Footer";
 import InquiryForm from "@/components/forms/InquiryForm";
+import PerformerInterestForm from "@/components/forms/PerformerInterestForm";
 import Section from "@/components/ui/Section";
 import PageHeader from "@/components/ui/PageHeader";
 import FormSection from "@/components/ui/FormSection";
@@ -44,7 +45,11 @@ export default async function InvolvementTrackPage({ params }: Params) {
         </Section>
 
         <FormSection eyebrow={track.cta}>
-          <InquiryForm defaultInterest={track.form} sourcePage={`/get-involved/${track.slug}`} />
+          {track.slug === "performers" ? (
+            <PerformerInterestForm sourcePage="/get-involved/performers" />
+          ) : (
+            <InquiryForm defaultInterest={track.form} sourcePage={`/get-involved/${track.slug}`} />
+          )}
         </FormSection>
       </main>
       <Footer />

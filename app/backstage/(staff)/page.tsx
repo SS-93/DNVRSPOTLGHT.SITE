@@ -98,7 +98,7 @@ export default async function BackstageDashboard({ searchParams }: { searchParam
     supabase.from("verification_codes").select("id", { count: "exact", head: true }).eq("purpose", "vote").not("consumed_at", "is", null),
     supabase.from("award_tallies").select("category_id, category_name, category_sort_order, finalist_id, display_name, subtitle, votes, valid_votes").eq("season_id", season.id),
     supabase.from("participants").select("id, email, display_name, flags").neq("flags", "{}").limit(50),
-    supabase.from("nominations").select("id", { count: "exact", head: true }).like("public_note", "%[PERFORMANCE REQUESTED]%"),
+    supabase.from("inquiries").select("id", { count: "exact", head: true }).eq("interest_type", "performer"),
   ]);
 
   const ballots = ballotsRes.data ?? [];
