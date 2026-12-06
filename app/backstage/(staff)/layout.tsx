@@ -16,6 +16,7 @@ const NAV: { href: string; label: string; area: BackstageArea }[] = [
   { href: "/backstage/nominations", label: "Nominees", area: "nominations" },
   { href: "/backstage/media", label: "Media Library", area: "media" },
   { href: "/backstage/zine", label: "Zine", area: "content" },
+  { href: "/backstage/about", label: "About & FAQ", area: "content" },
   { href: "/backstage/hall-of-fame", label: "Hall of Fame", area: "season" },
   { href: "/backstage/team", label: "Team", area: "team" },
 ];

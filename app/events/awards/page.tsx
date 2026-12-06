@@ -10,7 +10,7 @@ import { org } from "@/config/organization";
 import { awardsBody, awardsSeason } from "@/config/content";
 import { getSupabaseAdmin } from "@/lib/server/supabase-admin";
 import { getOrgId } from "@/lib/server/org";
-import { getCategorySubmissionsEnabled } from "@/lib/actions/categories";
+import { getAwardGroupTags, getCategorySubmissionsEnabled } from "@/lib/actions/categories";
 import { groupCategoriesByTag } from "@/lib/awards-tags";
 
 export const dynamic = "force-dynamic";
@@ -33,7 +33,10 @@ interface PublicAwardCategory {
 export default async function AwardsPage() {
   const admin = getSupabaseAdmin();
   const orgId = await getOrgId();
-  const categorySubmissionsEnabled = await getCategorySubmissionsEnabled();
+  const [categorySubmissionsEnabled, groupTags] = await Promise.all([
+    getCategorySubmissionsEnabled(),
+    getAwardGroupTags(),
+  ]);
 
   let categories: PublicAwardCategory[] = [];
 
@@ -50,7 +53,7 @@ export default async function AwardsPage() {
     }
   }
 
-  const groupedCategories = groupCategoriesByTag(categories);
+  const groupedCategories = groupCategoriesByTag(categories, groupTags);
 
   return (
     <>

@@ -8,6 +8,8 @@ import {
   Check,
   CheckCircle2,
   GripVertical,
+  Pencil,
+  Plus,
   Tag,
   ToggleLeft,
   ToggleRight,
@@ -26,6 +28,10 @@ import {
   reorderCategoriesAction,
   bulkCreateCategoriesAction,
   loadStandardCategoriesAction,
+  addAwardGroupTagAction,
+  renameAwardGroupTagAction,
+  deleteAwardGroupTagAction,
+  reorderAwardGroupTagsAction,
   type CategoryFormState,
 } from "@/lib/actions/categories";
 import { AWARD_GROUP_TAGS } from "@/lib/awards-tags";
@@ -88,11 +94,13 @@ export default function CategoryManager({
   categories,
   suggestions = [],
   categorySubmissionsEnabled = true,
+  groupTags = [...AWARD_GROUP_TAGS],
 }: {
   seasonName: string;
   categories: CategoryItem[];
   suggestions?: CategorySuggestionItem[];
   categorySubmissionsEnabled?: boolean;
+  groupTags?: string[];
 }) {
   // Slide-over "Add Category" panel: one-at-a-time wizard (single/multi) or bulk paste.
   const [panelOpen, setPanelOpen] = useState(false);
@@ -136,9 +144,21 @@ export default function CategoryManager({
   const [reorderError, setReorderError] = useState<string | null>(null);
   const savedTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
+  // Managed group tags state (synced from server prop for optimistic reordering)
+  const [prevGroupTagsProp, setPrevGroupTagsProp] = useState<string[]>(groupTags);
+  const [managedTags, setManagedTags] = useState<string[]>(groupTags);
+  if (prevGroupTagsProp !== groupTags) {
+    setPrevGroupTagsProp(groupTags);
+    setManagedTags(groupTags);
+  }
+  const [tagReorderStatus, setTagReorderStatus] = useState<ReorderStatus>("idle");
+  const [tagReorderError, setTagReorderError] = useState<string | null>(null);
+  const tagSavedTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
   useEffect(() => {
     return () => {
       if (savedTimerRef.current) clearTimeout(savedTimerRef.current);
+      if (tagSavedTimerRef.current) clearTimeout(tagSavedTimerRef.current);
     };
   }, []);
 
@@ -153,9 +173,61 @@ export default function CategoryManager({
   const closedSuggestionsCount = suggestions.filter((s) => isClosedStatus(s.status)).length;
 
   // Tab: default to suggestions if categories is empty but pending suggestions exist
-  const [tab, setTab] = useState<"official" | "suggestions">(
+  const [tab, setTab] = useState<"official" | "suggestions" | "tags">(
     categories.length === 0 && pendingSuggestionsCount > 0 ? "suggestions" : "official"
   );
+
+  // Any unrecognized non-empty tags currently used by existing categories
+  const customUsedTags = Array.from(
+    new Set(
+      orderedCategories
+        .map((c) => c.group_tag?.trim())
+        .filter((t): t is string => Boolean(t && !managedTags.includes(t)))
+    )
+  );
+
+  const effectiveTagFilter =
+    tagFilter === "ALL" ||
+    tagFilter === UNTAGGED_FILTER ||
+    managedTags.includes(tagFilter) ||
+    customUsedTags.includes(tagFilter)
+      ? tagFilter
+      : "ALL";
+
+  const handleMoveTag = async (fromIdx: number, toIdx: number) => {
+    if (fromIdx === toIdx || fromIdx < 0 || toIdx < 0 || fromIdx >= managedTags.length || toIdx >= managedTags.length) {
+      return;
+    }
+
+    const previousTags = managedTags;
+    const nextTags = [...managedTags];
+    const [moved] = nextTags.splice(fromIdx, 1);
+    if (!moved) return;
+    nextTags.splice(toIdx, 0, moved);
+
+    setManagedTags(nextTags);
+    setTagReorderStatus("saving");
+    setTagReorderError(null);
+    if (tagSavedTimerRef.current) clearTimeout(tagSavedTimerRef.current);
+
+    try {
+      const res = await reorderAwardGroupTagsAction(nextTags);
+      if (res.error) {
+        setManagedTags(previousTags);
+        setTagReorderStatus("error");
+        setTagReorderError(res.error);
+      } else {
+        setTagReorderStatus("saved");
+        tagSavedTimerRef.current = setTimeout(() => {
+          setTagReorderStatus("idle");
+        }, 2500);
+      }
+    } catch {
+      setManagedTags(previousTags);
+      setTagReorderStatus("error");
+      setTagReorderError("Failed to save tag order. Reverted.");
+    }
+  };
 
   const openAddPanel = (mode: "single" | "multi" | "bulk" = "single") => {
     setPanelMode(mode);
@@ -164,9 +236,9 @@ export default function CategoryManager({
 
   // Filtered categories for display
   const visibleCategories = orderedCategories.filter((c) => {
-    if (tagFilter === "ALL") return true;
-    if (tagFilter === UNTAGGED_FILTER) return !c.group_tag?.trim();
-    return c.group_tag?.trim() === tagFilter;
+    if (effectiveTagFilter === "ALL") return true;
+    if (effectiveTagFilter === UNTAGGED_FILTER) return !c.group_tag?.trim();
+    return c.group_tag?.trim() === effectiveTagFilter;
   });
 
   // Persist a reorder of the visible list while preserving relative slots of
@@ -185,7 +257,7 @@ export default function CategoryManager({
     const previousOrder = orderedCategories;
     let nextFullOrder: CategoryItem[];
 
-    if (tagFilter === "ALL") {
+    if (effectiveTagFilter === "ALL") {
       nextFullOrder = [...orderedCategories];
       const [moved] = nextFullOrder.splice(fromVisibleIdx, 1);
       if (!moved) return;
@@ -353,7 +425,7 @@ export default function CategoryManager({
       </Card>
 
       {/* Tabs */}
-      <div className="flex border-b border-neutral-800">
+      <div className="flex flex-wrap border-b border-neutral-800">
         <button
           type="button"
           onClick={() => setTab("official")}
@@ -378,16 +450,41 @@ export default function CategoryManager({
           <span
             className={`rounded-full px-2 py-0.5 font-mono text-[11px] ${
               pendingSuggestionsCount > 0
-                ? "bg-[#9333ea]/30 text-[#d8b4fe] border border-[#a855f7]/40"
+                ? "border border-[#a855f7]/40 bg-[#9333ea]/30 text-[#d8b4fe]"
                 : "bg-neutral-900 text-neutral-400"
             }`}
           >
             {pendingSuggestionsCount}
           </span>
         </button>
+        <button
+          type="button"
+          onClick={() => setTab("tags")}
+          className={`inline-flex items-center gap-2 border-b-2 px-4 py-2.5 text-sm font-medium transition ${
+            tab === "tags"
+              ? "border-[#a855f7] text-white"
+              : "border-transparent text-neutral-400 hover:text-white"
+          }`}
+        >
+          <Tag className="h-3.5 w-3.5 text-[#a855f7]" />
+          <span>Manage Tags ({managedTags.length})</span>
+        </button>
       </div>
 
-      {tab === "suggestions" ? (
+      {tab === "tags" ? (
+        <TagManagerPanel
+          tags={managedTags}
+          customUsedTags={customUsedTags}
+          categories={orderedCategories}
+          reorderStatus={tagReorderStatus}
+          reorderError={tagReorderError}
+          onMoveTag={(from, to) => void handleMoveTag(from, to)}
+          onJumpToTagFilter={(tag) => {
+            setTagFilter(tag);
+            setTab("official");
+          }}
+        />
+      ) : tab === "suggestions" ? (
         <div className="space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
@@ -435,7 +532,7 @@ export default function CategoryManager({
           ) : (
             <div className="grid gap-4">
               {filteredSuggestions.map((s) => (
-                <SuggestionCard key={s.id} suggestion={s} />
+                <SuggestionCard key={s.id} suggestion={s} groupTags={managedTags} />
               ))}
             </div>
           )}
@@ -479,54 +576,82 @@ export default function CategoryManager({
 
             {/* Group Tag Filter Pill Bar */}
             {orderedCategories.length > 0 ? (
-              <div className="flex flex-wrap items-center gap-1.5 rounded-lg border border-neutral-800/80 bg-neutral-950/60 p-2.5">
-                <span className="mr-1 inline-flex items-center gap-1 font-mono text-[10px] uppercase tracking-wider text-neutral-500">
-                  <Tag className="h-3 w-3 text-[#a855f7]" />
-                  Group:
-                </span>
-                <button
-                  type="button"
-                  onClick={() => setTagFilter("ALL")}
-                  className={`rounded-full border px-2.5 py-0.5 font-mono text-[10px] uppercase tracking-wider transition ${
-                    tagFilter === "ALL"
-                      ? "border-[#a855f7] bg-[#a855f7]/25 text-white"
-                      : "border-neutral-800 bg-neutral-900 text-neutral-400 hover:border-neutral-700 hover:text-neutral-200"
-                  }`}
-                >
-                  All ({orderedCategories.length})
-                </button>
-                {AWARD_GROUP_TAGS.map((tag) => {
-                  const count = orderedCategories.filter((c) => c.group_tag?.trim() === tag).length;
-                  return (
-                    <button
-                      key={tag}
-                      type="button"
-                      onClick={() => setTagFilter(tag)}
-                      className={`rounded-full border px-2.5 py-0.5 font-mono text-[10px] uppercase tracking-wider transition ${
-                        tagFilter === tag
-                          ? "border-[#a855f7] bg-[#a855f7]/25 text-white"
-                          : count > 0
-                            ? "border-neutral-800 bg-neutral-900 text-neutral-300 hover:border-[#a855f7]/50 hover:text-white"
-                            : "border-neutral-900 bg-neutral-950 text-neutral-600 hover:border-neutral-800 hover:text-neutral-400"
-                      }`}
-                    >
-                      {tag} ({count})
-                    </button>
-                  );
-                })}
-                {untaggedCount > 0 ? (
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-neutral-800/80 bg-neutral-950/60 p-2.5">
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <span className="mr-1 inline-flex items-center gap-1 font-mono text-[10px] uppercase tracking-wider text-neutral-500">
+                    <Tag className="h-3 w-3 text-[#a855f7]" />
+                    Group:
+                  </span>
                   <button
                     type="button"
-                    onClick={() => setTagFilter(UNTAGGED_FILTER)}
+                    onClick={() => setTagFilter("ALL")}
                     className={`rounded-full border px-2.5 py-0.5 font-mono text-[10px] uppercase tracking-wider transition ${
-                      tagFilter === UNTAGGED_FILTER
+                      effectiveTagFilter === "ALL"
                         ? "border-[#a855f7] bg-[#a855f7]/25 text-white"
                         : "border-neutral-800 bg-neutral-900 text-neutral-400 hover:border-neutral-700 hover:text-neutral-200"
                     }`}
                   >
-                    Untagged ({untaggedCount})
+                    All ({orderedCategories.length})
                   </button>
-                ) : null}
+                  {managedTags.map((tag) => {
+                    const count = orderedCategories.filter((c) => c.group_tag?.trim() === tag).length;
+                    return (
+                      <button
+                        key={tag}
+                        type="button"
+                        onClick={() => setTagFilter(tag)}
+                        className={`rounded-full border px-2.5 py-0.5 font-mono text-[10px] uppercase tracking-wider transition ${
+                          effectiveTagFilter === tag
+                            ? "border-[#a855f7] bg-[#a855f7]/25 text-white"
+                            : count > 0
+                              ? "border-neutral-800 bg-neutral-900 text-neutral-300 hover:border-[#a855f7]/50 hover:text-white"
+                              : "border-neutral-900 bg-neutral-950 text-neutral-600 hover:border-neutral-800 hover:text-neutral-400"
+                        }`}
+                      >
+                        {tag} ({count})
+                      </button>
+                    );
+                  })}
+                  {customUsedTags.map((tag) => {
+                    const count = orderedCategories.filter((c) => c.group_tag?.trim() === tag).length;
+                    return (
+                      <button
+                        key={tag}
+                        type="button"
+                        onClick={() => setTagFilter(tag)}
+                        className={`rounded-full border px-2.5 py-0.5 font-mono text-[10px] uppercase tracking-wider transition ${
+                          effectiveTagFilter === tag
+                            ? "border-[#a855f7] bg-[#a855f7]/25 text-white"
+                            : "border-neutral-800 bg-neutral-900 text-neutral-400 hover:border-[#a855f7]/50 hover:text-white"
+                        }`}
+                      >
+                        {tag} ({count})
+                      </button>
+                    );
+                  })}
+                  {untaggedCount > 0 ? (
+                    <button
+                      type="button"
+                      onClick={() => setTagFilter(UNTAGGED_FILTER)}
+                      className={`rounded-full border px-2.5 py-0.5 font-mono text-[10px] uppercase tracking-wider transition ${
+                        effectiveTagFilter === UNTAGGED_FILTER
+                          ? "border-[#a855f7] bg-[#a855f7]/25 text-white"
+                          : "border-neutral-800 bg-neutral-900 text-neutral-400 hover:border-neutral-700 hover:text-neutral-200"
+                      }`}
+                    >
+                      Untagged ({untaggedCount})
+                    </button>
+                  ) : null}
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => setTab("tags")}
+                  className="inline-flex shrink-0 items-center gap-1.5 rounded-md border border-[#a855f7]/40 bg-[#9333ea]/15 px-2.5 py-1 font-mono text-[10px] font-semibold uppercase tracking-wider text-[#d8b4fe] transition hover:border-[#a855f7] hover:bg-[#9333ea]/30 hover:text-white"
+                >
+                  <Pencil className="h-3 w-3" />
+                  Edit Tags
+                </button>
               </div>
             ) : null}
 
@@ -608,6 +733,7 @@ export default function CategoryManager({
                       ) : null}
                       <CategoryRow
                         category={c}
+                        groupTags={managedTags}
                         isEditing={isEditing}
                         onToggleEdit={() => setEditingId(isEditing ? null : c.id)}
                         canMoveUp={visibleIdx > 0}
@@ -705,6 +831,7 @@ export default function CategoryManager({
         stdState={stdState}
         stdPending={stdPending}
         nextSortOrder={orderedCategories.length + 1}
+        groupTags={managedTags}
       />
     </div>
   );
@@ -714,7 +841,13 @@ export default function CategoryManager({
  * Community suggestion card with inline Approve & Add to Awards form,
  * Reject action, and Archive action.
  */
-function SuggestionCard({ suggestion: s }: { suggestion: CategorySuggestionItem }) {
+function SuggestionCard({
+  suggestion: s,
+  groupTags,
+}: {
+  suggestion: CategorySuggestionItem;
+  groupTags: string[];
+}) {
   const [approving, setApproving] = useState(false);
   const [isOpen, setIsOpen] = useState(true);
   const [approveState, approveAction, approvePending] = useActionState<CategoryFormState, FormData>(
@@ -868,7 +1001,7 @@ function SuggestionCard({ suggestion: s }: { suggestion: CategorySuggestionItem 
                   className="w-full rounded-md border border-neutral-700 bg-neutral-900 px-3 py-2 text-sm text-white outline-none focus:border-[#a855f7]"
                 >
                   <option value="">— Unassigned —</option>
-                  {AWARD_GROUP_TAGS.map((tag) => (
+                  {groupTags.map((tag) => (
                     <option key={tag} value={tag}>
                       {tag}
                     </option>
@@ -937,6 +1070,7 @@ function AddCategoryPanel({
   stdState,
   stdPending,
   nextSortOrder,
+  groupTags,
 }: {
   open: boolean;
   mode: "single" | "multi" | "bulk";
@@ -949,6 +1083,7 @@ function AddCategoryPanel({
   stdState: CategoryFormState;
   stdPending: boolean;
   nextSortOrder: number;
+  groupTags: string[];
 }) {
   useEffect(() => {
     if (!open) return;
@@ -1013,6 +1148,7 @@ function AddCategoryPanel({
                 mode={mode}
                 onDone={onClose}
                 nextSortOrder={nextSortOrder}
+                groupTags={groupTags}
               />
             ) : (
               <div className="mt-6 space-y-6">
@@ -1028,7 +1164,7 @@ function AddCategoryPanel({
                       className="w-full rounded-md border border-neutral-700 bg-neutral-900 px-3 py-2 text-sm text-white outline-none focus:border-[#a855f7]"
                     >
                       <option value="">— No default group tag —</option>
-                      {AWARD_GROUP_TAGS.map((tag) => (
+                      {groupTags.map((tag) => (
                         <option key={tag} value={tag}>
                           {tag}
                         </option>
@@ -1096,50 +1232,55 @@ interface Question {
   hint?: string;
 }
 
-const QUESTIONS: Question[] = [
-  { key: "name", label: "Category Name", placeholder: "e.g. Best Live Performance", required: true, type: "text" },
-  {
-    key: "group_tag",
-    label: "Award Group Tag",
-    placeholder: "Select a group tag",
-    required: false,
-    type: "select",
-    options: AWARD_GROUP_TAGS,
-    hint: "Groups this award cleanly on /events/awards and the nomination form.",
-  },
-  {
-    key: "slug",
-    label: "URL",
-    placeholder: "e.g. best-live-performance",
-    required: false,
-    type: "text",
-    hint: "Leave blank to auto-generate from the name.",
-  },
-  {
-    key: "description",
-    label: "Description / Blurb",
-    placeholder: "What does this award celebrate?",
-    required: false,
-    type: "textarea",
-  },
-  {
-    key: "eligibility",
-    label: "Eligibility Rules",
-    placeholder: "Who is eligible to be nominated?",
-    required: false,
-    type: "textarea",
-  },
-];
+function buildWizardQuestions(groupTags: readonly string[]): Question[] {
+  return [
+    { key: "name", label: "Category Name", placeholder: "e.g. Best Live Performance", required: true, type: "text" },
+    {
+      key: "group_tag",
+      label: "Award Group Tag",
+      placeholder: "Select a group tag",
+      required: false,
+      type: "select",
+      options: groupTags,
+      hint: "Groups this award cleanly on /events/awards and the nomination form.",
+    },
+    {
+      key: "slug",
+      label: "URL",
+      placeholder: "e.g. best-live-performance",
+      required: false,
+      type: "text",
+      hint: "Leave blank to auto-generate from the name.",
+    },
+    {
+      key: "description",
+      label: "Description / Blurb",
+      placeholder: "What does this award celebrate?",
+      required: false,
+      type: "textarea",
+    },
+    {
+      key: "eligibility",
+      label: "Eligibility Rules",
+      placeholder: "Who is eligible to be nominated?",
+      required: false,
+      type: "textarea",
+    },
+  ];
+}
 
 function CategoryWizard({
   mode,
   onDone,
   nextSortOrder,
+  groupTags,
 }: {
   mode: "single" | "multi";
   onDone: () => void;
   nextSortOrder: number;
+  groupTags: string[];
 }) {
+  const questions = buildWizardQuestions(groupTags);
   const blankDraft = (): CategoryDraft => ({
     name: "",
     group_tag: "",
@@ -1169,8 +1310,8 @@ function CategoryWizard({
     {}
   );
 
-  const q = QUESTIONS[step]!;
-  const isLast = step === QUESTIONS.length - 1;
+  const q = questions[step]!;
+  const isLast = step === questions.length - 1;
   const current = draft[q.key];
 
   return (
@@ -1181,19 +1322,19 @@ function CategoryWizard({
       ) : null}
 
       {/* Carry every field not on screen as a hidden input */}
-      {QUESTIONS.filter((item) => item.key !== q.key).map((item) => (
+      {questions.filter((item) => item.key !== q.key).map((item) => (
         <input key={item.key} type="hidden" name={item.key} value={draft[item.key]} />
       ))}
       <input type="hidden" name="sort_order" value={nextSortOrder} />
 
       <div className="mt-4">
         <span className="font-mono text-[11px] uppercase tracking-widest text-neutral-500">
-          Step {step + 1} / {QUESTIONS.length}
+          Step {step + 1} / {questions.length}
         </span>
         <div className="mt-1.5 h-1 w-full overflow-hidden rounded-full bg-neutral-800">
           <div
             className="h-full bg-[#a855f7] transition-[width] duration-300"
-            style={{ width: `${((step + 1) / QUESTIONS.length) * 100}%` }}
+            style={{ width: `${((step + 1) / questions.length) * 100}%` }}
           />
         </div>
       </div>
@@ -1267,7 +1408,7 @@ function CategoryWizard({
         ) : (
           <button
             type="button"
-            onClick={() => setStep((s) => Math.min(QUESTIONS.length - 1, s + 1))}
+            onClick={() => setStep((s) => Math.min(questions.length - 1, s + 1))}
             disabled={q.required && !current.trim()}
             className="rounded bg-[#9333ea] px-4 py-2 text-sm font-semibold text-white disabled:opacity-40 hover:bg-[#a855f7]"
           >
@@ -1312,6 +1453,7 @@ function PublishButton({ category }: { category: CategoryItem }) {
 
 function CategoryRow({
   category,
+  groupTags,
   isEditing,
   onToggleEdit,
   canMoveUp,
@@ -1320,6 +1462,7 @@ function CategoryRow({
   onMoveDown,
 }: {
   category: CategoryItem;
+  groupTags: string[];
   isEditing: boolean;
   onToggleEdit: () => void;
   canMoveUp: boolean;
@@ -1428,11 +1571,16 @@ function CategoryRow({
               className="w-full rounded-md border border-neutral-700 bg-neutral-900 px-3 py-2 text-sm text-white outline-none focus:border-[#a855f7]"
             >
               <option value="">— Unassigned —</option>
-              {AWARD_GROUP_TAGS.map((tag) => (
+              {groupTags.map((tag) => (
                 <option key={tag} value={tag}>
                   {tag}
                 </option>
               ))}
+              {category.group_tag?.trim() && !groupTags.includes(category.group_tag.trim()) ? (
+                <option value={category.group_tag.trim()}>
+                  {category.group_tag.trim()} (custom)
+                </option>
+              ) : null}
             </select>
           </label>
 
@@ -1488,6 +1636,429 @@ function CategoryRow({
           </div>
         </form>
       )}
+    </Card>
+  );
+}
+
+/**
+ * Staff tab for adding, renaming, reordering, and deleting award category group tags.
+ * Changes sync live to Backstage selectors, /events/awards, and /awards/nominate.
+ */
+function TagManagerPanel({
+  tags,
+  customUsedTags,
+  categories,
+  reorderStatus,
+  reorderError,
+  onMoveTag,
+  onJumpToTagFilter,
+}: {
+  tags: string[];
+  customUsedTags: string[];
+  categories: CategoryItem[];
+  reorderStatus: ReorderStatus;
+  reorderError: string | null;
+  onMoveTag: (fromIdx: number, toIdx: number) => void;
+  onJumpToTagFilter: (tag: string) => void;
+}) {
+  const [newTagInput, setNewTagInput] = useState("");
+  const [addState, addAction, addPending] = useActionState<CategoryFormState, FormData>(
+    async (prev, fd) => {
+      const res = await addAwardGroupTagAction(prev, fd);
+      if (res.message) setNewTagInput("");
+      return res;
+    },
+    {}
+  );
+
+  const untaggedCount = categories.filter((c) => !c.group_tag?.trim()).length;
+
+  return (
+    <div className="grid gap-8 lg:grid-cols-[1fr_360px]">
+      <div className="space-y-5">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="space-y-1">
+            <div className="flex flex-wrap items-center gap-3">
+              <h2 className="text-sm font-semibold uppercase tracking-wider text-neutral-300">
+                Award Category Group Tags ({tags.length})
+              </h2>
+              {reorderStatus === "saving" ? (
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-[#a855f7]/40 bg-[#a855f7]/15 px-2.5 py-0.5 font-mono text-[11px] text-[#d8b4fe]">
+                  <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-[#D50AE7]" />
+                  Saving order…
+                </span>
+              ) : reorderStatus === "saved" ? (
+                <span className="inline-flex items-center gap-1 rounded-full border border-emerald-500/40 bg-emerald-950/60 px-2.5 py-0.5 font-mono text-[11px] text-emerald-300">
+                  <Check className="h-3 w-3" />
+                  Order saved
+                </span>
+              ) : null}
+            </div>
+            <p className="text-xs text-neutral-500">
+              Tags control how awards are grouped and ordered across Backstage, /events/awards, and /awards/nominate.
+            </p>
+          </div>
+        </div>
+
+        {reorderError ? <Alert>{reorderError}</Alert> : null}
+
+        <div className="space-y-3">
+          {tags.map((tag, idx) => {
+            const awardCount = categories.filter((c) => c.group_tag?.trim() === tag).length;
+            const otherTags = tags.filter((t) => t !== tag);
+            return (
+              <TagRow
+                key={tag}
+                tag={tag}
+                index={idx}
+                totalTags={tags.length}
+                awardCount={awardCount}
+                otherTags={otherTags}
+                onMoveUp={() => onMoveTag(idx, idx - 1)}
+                onMoveDown={() => onMoveTag(idx, idx + 1)}
+                onJumpToTagFilter={() => onJumpToTagFilter(tag)}
+              />
+            );
+          })}
+        </div>
+
+        {customUsedTags.length > 0 ? (
+          <Card title="Unlisted Tags In Use" className="border-[#a855f7]/25">
+            <p className="mb-3 text-xs text-neutral-400">
+              These tags are currently assigned to awards but are not in your ordered tag list above. They appear after
+              the ordered list on public pages until added or reassigned.
+            </p>
+            <ul className="space-y-2">
+              {customUsedTags.map((tag) => {
+                const count = categories.filter((c) => c.group_tag?.trim() === tag).length;
+                return (
+                  <li
+                    key={tag}
+                    className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-neutral-800 bg-neutral-950/80 px-3 py-2"
+                  >
+                    <span className="font-mono text-xs uppercase tracking-wider text-[#d8b4fe]">{tag}</span>
+                    <button
+                      type="button"
+                      onClick={() => onJumpToTagFilter(tag)}
+                      className="font-mono text-[11px] text-neutral-400 underline-offset-4 hover:text-white hover:underline"
+                    >
+                      {count} {count === 1 ? "award" : "awards"} →
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+          </Card>
+        ) : null}
+      </div>
+
+      {/* Right Sidebar: Add New Tag & Sync Summary */}
+      <div className="space-y-6">
+        <Card title="Add New Tag" className="border-[#a855f7]/25 bg-neutral-950/90">
+          <form action={addAction} className="space-y-4">
+            {addState.message ? <Alert tone="success">{addState.message}</Alert> : null}
+            {addState.error ? <Alert>{addState.error}</Alert> : null}
+
+            <label className="block space-y-1.5">
+              <span className="text-sm text-neutral-300">Group Tag Name</span>
+              <input
+                type="text"
+                name="tag_name"
+                required
+                maxLength={100}
+                value={newTagInput}
+                onChange={(e) => setNewTagInput(e.target.value)}
+                placeholder="e.g. PODCASTS & AUDIO"
+                className="w-full rounded-md border border-neutral-700 bg-neutral-900 px-3 py-2 text-sm text-white outline-none placeholder:text-neutral-500 focus:border-[#a855f7]"
+              />
+              <span className="block text-xs text-neutral-500">
+                Appended to the bottom of the tag order. Use the up/down arrows to reposition it anytime.
+              </span>
+            </label>
+
+            <Submit pending={addPending}>
+              <span className="inline-flex items-center gap-1.5">
+                <Plus className="h-3.5 w-3.5" />
+                Add Tag
+              </span>
+            </Submit>
+          </form>
+        </Card>
+
+        <Card title="Live Sync Overview">
+          <div className="space-y-3 text-xs text-neutral-400">
+            <p>
+              Tag edits update immediately across all Backstage category forms,{" "}
+              <span className="font-mono text-[#d8b4fe]">/events/awards</span>, and{" "}
+              <span className="font-mono text-[#d8b4fe]">/awards/nominate</span>.
+            </p>
+            <div className="h-px w-full bg-gradient-to-r from-transparent via-[#a855f7]/30 to-transparent" />
+            <dl className="grid grid-cols-2 gap-3 font-mono">
+              <div>
+                <dt className="text-[10px] uppercase tracking-wider text-neutral-500">Active Tags</dt>
+                <dd className="mt-0.5 text-lg font-bold text-white">{tags.length}</dd>
+              </div>
+              <div>
+                <dt className="text-[10px] uppercase tracking-wider text-neutral-500">Untagged Awards</dt>
+                <dd className="mt-0.5 text-lg font-bold text-[#d8b4fe]">{untaggedCount}</dd>
+              </div>
+            </dl>
+            {untaggedCount > 0 ? (
+              <button
+                type="button"
+                onClick={() => onJumpToTagFilter(UNTAGGED_FILTER)}
+                className="font-mono text-[11px] uppercase tracking-wider text-[#a855f7] hover:underline"
+              >
+                View untagged awards →
+              </button>
+            ) : null}
+          </div>
+        </Card>
+      </div>
+    </div>
+  );
+}
+
+function TagRow({
+  tag,
+  index,
+  totalTags,
+  awardCount,
+  otherTags,
+  onMoveUp,
+  onMoveDown,
+  onJumpToTagFilter,
+}: {
+  tag: string;
+  index: number;
+  totalTags: number;
+  awardCount: number;
+  otherTags: string[];
+  onMoveUp: () => void;
+  onMoveDown: () => void;
+  onJumpToTagFilter: () => void;
+}) {
+  const [mode, setMode] = useState<"idle" | "rename" | "delete">("idle");
+  const [reassignTo, setReassignTo] = useState<string>("");
+
+  const [renameState, renameAction, renamePending] = useActionState<CategoryFormState, FormData>(
+    async (prev, fd) => {
+      const res = await renameAwardGroupTagAction(prev, fd);
+      if (res.message) setMode("idle");
+      return res;
+    },
+    {}
+  );
+
+  const [deleteState, deleteAction, deletePending] = useActionState<CategoryFormState, FormData>(
+    async (prev, fd) => {
+      const res = await deleteAwardGroupTagAction(prev, fd);
+      if (res.message) setMode("idle");
+      return res;
+    },
+    {}
+  );
+
+  const canDelete = totalTags > 1;
+
+  return (
+    <Card className="transition-colors hover:border-[#a855f7]/40">
+      <div className="space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex min-w-0 items-center gap-3">
+            {/* Move Up / Move Down buttons */}
+            <div className="flex shrink-0 flex-col gap-0.5">
+              <button
+                type="button"
+                onClick={onMoveUp}
+                disabled={index === 0}
+                aria-label={`Move ${tag} up`}
+                title="Move up"
+                className="rounded p-0.5 text-neutral-500 transition hover:bg-neutral-800 hover:text-white disabled:opacity-25 disabled:hover:bg-transparent"
+              >
+                <ArrowUp className="h-3.5 w-3.5" />
+              </button>
+              <button
+                type="button"
+                onClick={onMoveDown}
+                disabled={index === totalTags - 1}
+                aria-label={`Move ${tag} down`}
+                title="Move down"
+                className="rounded p-0.5 text-neutral-500 transition hover:bg-neutral-800 hover:text-white disabled:opacity-25 disabled:hover:bg-transparent"
+              >
+                <ArrowDown className="h-3.5 w-3.5" />
+              </button>
+            </div>
+
+            <div className="min-w-0 space-y-1">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="font-mono text-xs text-neutral-500">#{index + 1}</span>
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-[#a855f7]/40 bg-[#9333ea]/20 px-3 py-0.5 font-mono text-xs font-semibold uppercase tracking-wider text-[#d8b4fe]">
+                  <span className="h-1.5 w-1.5 rounded-full bg-[#D50AE7]" />
+                  {tag}
+                </span>
+                {awardCount > 0 ? (
+                  <button
+                    type="button"
+                    onClick={onJumpToTagFilter}
+                    className="rounded-full border border-neutral-800 bg-neutral-900 px-2.5 py-0.5 font-mono text-[11px] text-neutral-300 transition hover:border-[#a855f7]/50 hover:text-white"
+                    title="Filter official categories by this tag"
+                  >
+                    {awardCount} {awardCount === 1 ? "award" : "awards"}
+                  </button>
+                ) : (
+                  <span className="rounded-full border border-neutral-900 bg-neutral-950 px-2.5 py-0.5 font-mono text-[11px] text-neutral-500">
+                    0 awards
+                  </span>
+                )}
+              </div>
+            </div>
+          </div>
+
+          <div className="flex shrink-0 items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setMode((m) => (m === "rename" ? "idle" : "rename"))}
+              className={`inline-flex items-center gap-1 rounded border px-2.5 py-1 text-xs font-medium transition ${
+                mode === "rename"
+                  ? "border-[#a855f7] bg-[#a855f7]/20 text-white"
+                  : "border-neutral-700 text-neutral-300 hover:border-[#a855f7]/60 hover:bg-neutral-800 hover:text-white"
+              }`}
+            >
+              <Pencil className="h-3 w-3" />
+              Rename
+            </button>
+            <button
+              type="button"
+              disabled={!canDelete}
+              title={canDelete ? `Delete "${tag}"` : "At least one group tag must remain"}
+              onClick={() => {
+                setReassignTo("");
+                setMode((m) => (m === "delete" ? "idle" : "delete"));
+              }}
+              className={`inline-flex items-center gap-1 rounded border px-2.5 py-1 text-xs font-medium transition disabled:cursor-not-allowed disabled:opacity-35 ${
+                mode === "delete"
+                  ? "border-red-700 bg-red-950/70 text-red-200"
+                  : "border-red-900/70 bg-red-950/20 text-red-400 hover:border-red-700 hover:bg-red-950/60 hover:text-red-200"
+              }`}
+            >
+              <Trash2 className="h-3 w-3" />
+              Delete
+            </button>
+          </div>
+        </div>
+
+        {renameState.message ? <Alert tone="success">{renameState.message}</Alert> : null}
+        {renameState.error ? <Alert>{renameState.error}</Alert> : null}
+        {deleteState.error ? <Alert>{deleteState.error}</Alert> : null}
+
+        {mode === "rename" ? (
+          <form
+            action={renameAction}
+            className="space-y-3 rounded-lg border border-[#a855f7]/35 bg-black/70 p-4"
+          >
+            <input type="hidden" name="old_name" value={tag} />
+            <label className="block space-y-1.5">
+              <span className="font-mono text-xs uppercase tracking-wider text-[#d8b4fe]">
+                New Tag Name
+              </span>
+              <input
+                type="text"
+                name="new_name"
+                required
+                maxLength={100}
+                defaultValue={tag}
+                autoFocus
+                className="w-full rounded-md border border-neutral-700 bg-neutral-900 px-3 py-2 text-sm text-white outline-none focus:border-[#a855f7]"
+              />
+            </label>
+            <p className="text-xs text-neutral-400">
+              {awardCount > 0
+                ? `Renaming this tag will automatically update all ${awardCount} ${awardCount === 1 ? "award" : "awards"} currently using "${tag}".`
+                : `No awards currently use "${tag}".`}
+            </p>
+            <div className="flex items-center justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setMode("idle")}
+                className="rounded border border-neutral-700 px-3 py-1.5 text-xs text-neutral-300 hover:bg-neutral-800 hover:text-white"
+              >
+                Cancel
+              </button>
+              <Submit pending={renamePending}>Save Rename</Submit>
+            </div>
+          </form>
+        ) : null}
+
+        {mode === "delete" ? (
+          <form
+            action={deleteAction}
+            className="space-y-3 rounded-lg border border-red-900/70 bg-red-950/20 p-4"
+          >
+            <input type="hidden" name="tag_name" value={tag} />
+            {awardCount > 0 ? (
+              <>
+                <p className="text-xs text-neutral-200">
+                  <strong className="text-white">
+                    {awardCount} {awardCount === 1 ? "award" : "awards"}
+                  </strong>{" "}
+                  currently {awardCount === 1 ? "uses" : "use"}{" "}
+                  <span className="font-mono text-[#d8b4fe]">&ldquo;{tag}&rdquo;</span>. Choose whether to leave{" "}
+                  {awardCount === 1 ? "it" : "them"} untagged or reassign to another tag before deleting:
+                </p>
+                <label className="block space-y-1.5">
+                  <span className="font-mono text-[11px] uppercase tracking-wider text-neutral-400">
+                    Reassign Affected Awards
+                  </span>
+                  <select
+                    name="reassign_to"
+                    value={reassignTo}
+                    onChange={(e) => setReassignTo(e.target.value)}
+                    className="w-full rounded-md border border-neutral-700 bg-neutral-900 px-3 py-2 text-sm text-white outline-none focus:border-[#a855f7]"
+                  >
+                    <option value="">Leave untagged (move to Additional Categories)</option>
+                    {otherTags.map((other) => (
+                      <option key={other} value={other}>
+                        Reassign to: {other}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              </>
+            ) : (
+              <>
+                <input type="hidden" name="reassign_to" value="" />
+                <p className="text-xs text-neutral-300">
+                  Permanently remove unused group tag{" "}
+                  <span className="font-mono text-[#d8b4fe]">&ldquo;{tag}&rdquo;</span> from this season?
+                </p>
+              </>
+            )}
+
+            <div className="flex items-center justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setMode("idle")}
+                className="rounded border border-neutral-700 px-3 py-1.5 text-xs text-neutral-300 hover:bg-neutral-800 hover:text-white"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                disabled={deletePending}
+                className="inline-flex items-center gap-1.5 rounded bg-red-600 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-red-500 disabled:opacity-50"
+              >
+                <Trash2 className="h-3.5 w-3.5" />
+                {deletePending
+                  ? "Deleting…"
+                  : awardCount > 0 && reassignTo
+                    ? "Delete & Reassign"
+                    : "Confirm Delete"}
+              </button>
+            </div>
+          </form>
+        ) : null}
+      </div>
     </Card>
   );
 }

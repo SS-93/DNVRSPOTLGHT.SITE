@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { requireStaff } from "@/lib/server/auth";
 import { getSupabaseUser } from "@/lib/server/supabase-user";
 import { getSupabaseAdmin } from "@/lib/server/supabase-admin";
+import { normalizeAwardGroupTags } from "@/lib/awards-tags";
 import CategoryManager, { type CategoryItem, type CategorySuggestionItem } from "./CategoryManager";
 
 export const metadata: Metadata = {
@@ -34,6 +35,7 @@ export default async function BackstageCategoriesPage() {
       : {};
   const categorySubmissionsEnabled =
     typeof rules.category_submissions_enabled === "boolean" ? rules.category_submissions_enabled : true;
+  const groupTags = normalizeAwardGroupTags(rules.award_group_tags);
 
   let categories: CategoryItem[] = [];
 
@@ -94,6 +96,7 @@ export default async function BackstageCategoriesPage() {
       categories={categories}
       suggestions={suggestions}
       categorySubmissionsEnabled={categorySubmissionsEnabled}
+      groupTags={groupTags}
     />
   );
 }

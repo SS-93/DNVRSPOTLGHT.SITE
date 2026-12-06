@@ -9,6 +9,7 @@ import { getFingerprint } from "@/lib/server/request";
 import { sendEmail, teamInboxAddress } from "@/lib/server/mailer";
 import { categorySuggestionTeamEmail, categorySuggestionReceiptEmail } from "@/lib/server/email-templates";
 import { siteOrigin } from "@/lib/server/staff";
+import { AWARD_GROUP_TAGS, normalizeAwardGroupTags } from "@/lib/awards-tags";
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -32,6 +33,370 @@ export interface CategoryFormState {
   error?: string;
   message?: string;
   suggestionId?: string;
+}
+
+/**
+ * Reads the active season's custom award group tags from `seasons.rules.award_group_tags`.
+ * Falls back to the canonical `AWARD_GROUP_TAGS` when unset, empty, or DB unavailable.
+ */
+export async function getAwardGroupTags(): Promise<string[]> {
+  try {
+    const admin = getSupabaseAdmin();
+    const orgId = await getOrgId();
+    if (!admin || !orgId) return [...AWARD_GROUP_TAGS];
+
+    const { data: season, error } = await admin
+      .from("seasons")
+      .select("rules")
+      .eq("org_id", orgId)
+      .order("created_at", { ascending: false })
+      .limit(1)
+      .maybeSingle();
+
+    if (error || !season) return [...AWARD_GROUP_TAGS];
+
+    const rules =
+      season.rules && typeof season.rules === "object" && !Array.isArray(season.rules)
+        ? (season.rules as Record<string, unknown>)
+        : {};
+
+    return normalizeAwardGroupTags(rules.award_group_tags);
+  } catch (err) {
+    console.error("[categories] getAwardGroupTags error:", err);
+    return [...AWARD_GROUP_TAGS];
+  }
+}
+
+async function loadActiveSeasonRulesForTags(orgId: string) {
+  const admin = getSupabaseAdmin();
+  const client = admin ?? (await getSupabaseUser());
+  if (!client) {
+    return {
+      client: null,
+      admin,
+      season: null,
+      existingRules: {} as Record<string, unknown>,
+      currentTags: [...AWARD_GROUP_TAGS],
+    };
+  }
+
+  const { data: season } = await client
+    .from("seasons")
+    .select("id, rules")
+    .eq("org_id", orgId)
+    .order("created_at", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+
+  const existingRules =
+    season?.rules && typeof season.rules === "object" && !Array.isArray(season.rules)
+      ? (season.rules as Record<string, unknown>)
+      : {};
+
+  return {
+    client,
+    admin,
+    season,
+    existingRules,
+    currentTags: normalizeAwardGroupTags(existingRules.award_group_tags),
+  };
+}
+
+async function persistAwardGroupTags(params: {
+  orgId: string;
+  seasonId: string;
+  existingRules: Record<string, unknown>;
+  nextTags: string[];
+}): Promise<{ error?: string }> {
+  const admin = getSupabaseAdmin();
+  const client = admin ?? (await getSupabaseUser());
+  if (!client) return { error: "Database connection unavailable." };
+
+  const nextRules = {
+    ...params.existingRules,
+    award_group_tags: params.nextTags,
+  };
+
+  const { error } = await client
+    .from("seasons")
+    .update({ rules: nextRules })
+    .eq("id", params.seasonId)
+    .eq("org_id", params.orgId);
+
+  if (error) {
+    console.error("[categories] persist award_group_tags failed:", error.message);
+    return { error: "Could not save group tags: " + error.message };
+  }
+
+  return {};
+}
+
+function revalidateTagConsumers() {
+  revalidatePath("/backstage/categories");
+  revalidatePath("/events/awards");
+  revalidatePath("/awards/nominate");
+}
+
+/**
+ * Staff action: Append a new award category group tag to the active season.
+ */
+export async function addAwardGroupTagAction(
+  _prev: CategoryFormState,
+  fd: FormData,
+): Promise<CategoryFormState> {
+  const staff = await assertStaff("season");
+  const tagName = String(fd.get("tag_name") ?? "").trim();
+
+  if (!tagName) return { error: "Enter a tag name." };
+  if (tagName.length > 100) return { error: "Tag name must be 100 characters or fewer." };
+
+  const { admin, season, existingRules, currentTags } = await loadActiveSeasonRulesForTags(staff.orgId);
+  if (!season) return { error: "No active season found to save tags to." };
+
+  const duplicate = currentTags.find((t) => t.toLowerCase() === tagName.toLowerCase());
+  if (duplicate) {
+    return { error: `A group tag named "${duplicate}" already exists.` };
+  }
+
+  const nextTags = [...currentTags, tagName];
+  const saved = await persistAwardGroupTags({
+    orgId: staff.orgId,
+    seasonId: season.id,
+    existingRules,
+    nextTags,
+  });
+  if (saved.error) return { error: saved.error };
+
+  const fp = await getFingerprint();
+  if (admin) {
+    await admin.rpc("write_audit", {
+      p_org: staff.orgId,
+      p_actor_type: "staff",
+      p_actor_id: staff.userId,
+      p_action: "category.tag_added",
+      p_entity: "seasons",
+      p_entity_id: season.id,
+      p_before: { award_group_tags: currentTags },
+      p_after: { added: tagName, award_group_tags: nextTags },
+      p_ip_hash: fp.ipHash,
+    });
+  }
+
+  revalidateTagConsumers();
+  return { message: `Added group tag "${tagName}".` };
+}
+
+/**
+ * Staff action: Rename an existing group tag in season rules and cascade the
+ * rename across all matching `award_categories` rows for this org.
+ */
+export async function renameAwardGroupTagAction(
+  _prev: CategoryFormState,
+  fd: FormData,
+): Promise<CategoryFormState> {
+  const staff = await assertStaff("season");
+  const oldName = String(fd.get("old_name") ?? "").trim();
+  const newName = String(fd.get("new_name") ?? "").trim();
+
+  if (!oldName) return { error: "Original tag name is required." };
+  if (!newName) return { error: "New tag name cannot be empty." };
+  if (newName.length > 100) return { error: "Tag name must be 100 characters or fewer." };
+  if (oldName === newName) return { error: "Enter a different name to rename this tag." };
+
+  const { admin, season, existingRules, currentTags } = await loadActiveSeasonRulesForTags(staff.orgId);
+  if (!season) return { error: "No active season found to update tags." };
+
+  const tagIndex = currentTags.findIndex((t) => t === oldName);
+  if (tagIndex === -1) {
+    return { error: `Group tag "${oldName}" was not found.` };
+  }
+
+  const collision = currentTags.find(
+    (t, idx) => idx !== tagIndex && t.toLowerCase() === newName.toLowerCase(),
+  );
+  if (collision) {
+    return { error: `Another group tag named "${collision}" already exists.` };
+  }
+
+  const nextTags = [...currentTags];
+  nextTags[tagIndex] = newName;
+
+  const saved = await persistAwardGroupTags({
+    orgId: staff.orgId,
+    seasonId: season.id,
+    existingRules,
+    nextTags,
+  });
+  if (saved.error) return { error: saved.error };
+
+  const cascadeClient = admin ?? (await getSupabaseUser());
+  if (!cascadeClient) {
+    return { error: "Tag list updated, but database client was unavailable to update categories." };
+  }
+
+  const { error: cascadeErr } = await cascadeClient
+    .from("award_categories")
+    .update({ group_tag: newName, updated_at: new Date().toISOString() })
+    .eq("org_id", staff.orgId)
+    .eq("group_tag", oldName);
+
+  if (cascadeErr) {
+    console.error("[categories] rename tag cascade failed:", cascadeErr.message);
+    return { error: "Tag renamed in season list, but updating categories failed: " + cascadeErr.message };
+  }
+
+  const fp = await getFingerprint();
+  if (admin) {
+    await admin.rpc("write_audit", {
+      p_org: staff.orgId,
+      p_actor_type: "staff",
+      p_actor_id: staff.userId,
+      p_action: "category.tag_renamed",
+      p_entity: "seasons",
+      p_entity_id: season.id,
+      p_before: { oldName, award_group_tags: currentTags },
+      p_after: { oldName, newName, award_group_tags: nextTags },
+      p_ip_hash: fp.ipHash,
+    });
+  }
+
+  revalidateTagConsumers();
+  return { message: `Renamed "${oldName}" to "${newName}" across all categories.` };
+}
+
+/**
+ * Staff action: Delete a group tag from the active season and either untag or
+ * reassign any matching `award_categories` rows.
+ */
+export async function deleteAwardGroupTagAction(
+  _prev: CategoryFormState,
+  fd: FormData,
+): Promise<CategoryFormState> {
+  const staff = await assertStaff("season");
+  const tagName = String(fd.get("tag_name") ?? "").trim();
+  const rawReassignTo = String(fd.get("reassign_to") ?? "").trim();
+  const reassignTo = rawReassignTo.length > 0 ? rawReassignTo : null;
+
+  if (!tagName) return { error: "Tag name is required." };
+
+  const { admin, season, existingRules, currentTags } = await loadActiveSeasonRulesForTags(staff.orgId);
+  if (!season) return { error: "No active season found to update tags." };
+
+  if (!currentTags.includes(tagName)) {
+    return { error: `Group tag "${tagName}" was not found.` };
+  }
+  if (currentTags.length <= 1) {
+    return { error: "At least one group tag must remain. Rename it or add another tag first." };
+  }
+
+  const nextTags = currentTags.filter((t) => t !== tagName);
+  if (reassignTo && !nextTags.includes(reassignTo)) {
+    return { error: "Selected reassignment tag is not valid." };
+  }
+
+  const updateClient = admin ?? (await getSupabaseUser());
+  if (!updateClient) {
+    return { error: "Database connection unavailable." };
+  }
+
+  const { error: catErr } = await updateClient
+    .from("award_categories")
+    .update({ group_tag: reassignTo, updated_at: new Date().toISOString() })
+    .eq("org_id", staff.orgId)
+    .eq("group_tag", tagName);
+
+  if (catErr) {
+    console.error("[categories] delete tag reassign failed:", catErr.message);
+    return { error: "Could not update categories for deleted tag: " + catErr.message };
+  }
+
+  const saved = await persistAwardGroupTags({
+    orgId: staff.orgId,
+    seasonId: season.id,
+    existingRules,
+    nextTags,
+  });
+  if (saved.error) return { error: saved.error };
+
+  const fp = await getFingerprint();
+  if (admin) {
+    await admin.rpc("write_audit", {
+      p_org: staff.orgId,
+      p_actor_type: "staff",
+      p_actor_id: staff.userId,
+      p_action: "category.tag_deleted",
+      p_entity: "seasons",
+      p_entity_id: season.id,
+      p_before: { tagName, award_group_tags: currentTags },
+      p_after: { deleted: tagName, reassignTo, award_group_tags: nextTags },
+      p_ip_hash: fp.ipHash,
+    });
+  }
+
+  revalidateTagConsumers();
+  return {
+    message: reassignTo
+      ? `Deleted "${tagName}" and reassigned its awards to "${reassignTo}".`
+      : `Deleted "${tagName}".`,
+  };
+}
+
+/**
+ * Staff action: Persist a reordered list of award group tags on the active season.
+ */
+export async function reorderAwardGroupTagsAction(
+  orderedTags: string[],
+): Promise<{ error?: string; ok?: boolean }> {
+  const staff = await assertStaff("season");
+
+  if (!Array.isArray(orderedTags) || orderedTags.length === 0) {
+    return { error: "No tag order provided." };
+  }
+
+  const seen = new Set<string>();
+  const cleaned: string[] = [];
+  for (const raw of orderedTags) {
+    if (typeof raw !== "string") return { error: "Invalid tag entry in reorder payload." };
+    const trimmed = raw.trim();
+    if (!trimmed) continue;
+    const key = trimmed.toLowerCase();
+    if (seen.has(key)) continue;
+    seen.add(key);
+    cleaned.push(trimmed);
+  }
+
+  if (cleaned.length === 0) {
+    return { error: "At least one valid group tag is required." };
+  }
+
+  const { admin, season, existingRules, currentTags } = await loadActiveSeasonRulesForTags(staff.orgId);
+  if (!season) return { error: "No active season found to save tag order." };
+
+  const saved = await persistAwardGroupTags({
+    orgId: staff.orgId,
+    seasonId: season.id,
+    existingRules,
+    nextTags: cleaned,
+  });
+  if (saved.error) return { error: saved.error };
+
+  const fp = await getFingerprint();
+  if (admin) {
+    await admin.rpc("write_audit", {
+      p_org: staff.orgId,
+      p_actor_type: "staff",
+      p_actor_id: staff.userId,
+      p_action: "category.tags_reordered",
+      p_entity: "seasons",
+      p_entity_id: season.id,
+      p_before: { award_group_tags: currentTags },
+      p_after: { award_group_tags: cleaned },
+      p_ip_hash: fp.ipHash,
+    });
+  }
+
+  revalidateTagConsumers();
+  return { ok: true };
 }
 
 /**

@@ -31,10 +31,19 @@ interface CategoryOption {
 const STEP_TITLES = ["Who Are You Nominating?", "Categories", "Your Contact Information"];
 const MIN_CARD_HEIGHT = 420;
 
-export default function NominateForm({ categories }: { categories: CategoryOption[] }) {
+export default function NominateForm({
+  categories,
+  groupTags,
+}: {
+  categories: CategoryOption[];
+  groupTags?: string[];
+}) {
   const [state, formAction, isPending] = useActionState(submitPublicNominationAction, {});
   const [selectedCategories, setSelectedCategories] = useState<string[]>([]);
-  const groupedCategories = useMemo(() => groupCategoriesByTag(categories), [categories]);
+  const groupedCategories = useMemo(
+    () => groupCategoriesByTag(categories, groupTags),
+    [categories, groupTags],
+  );
   const [formDataSnapshot, setFormDataSnapshot] = useState<{
     candidateName: string;
     discipline: string;

@@ -8,6 +8,7 @@ export const AWARD_GROUP_TAGS = [
   "CREATIVE & VISUAL MEDIA",
   "BEAUTY, FASHION & MODELING",
   "DANCE",
+  "EVENTS",
   "COMMUNITY & ORGANIZATIONS",
   "MUSIC INDUSTRY & BUSINESS",
   "MUSIC ARTISTS & CREATORS",
@@ -21,17 +22,50 @@ export interface GroupedCategories<T extends { group_tag?: string | null }> {
 }
 
 /**
- * Groups categories by canonical tag order. Categories without a recognized
- * tag are placed at the end under "ADDITIONAL CATEGORIES" (only if any exist).
+ * Cleans and deduplicates (case-insensitively) a custom tag list read from
+ * season rules JSONB, falling back to the canonical `AWARD_GROUP_TAGS` when
+ * missing or empty.
+ */
+export function normalizeAwardGroupTags(raw: unknown): string[] {
+  if (!Array.isArray(raw)) return [...AWARD_GROUP_TAGS];
+  const seen = new Set<string>();
+  const cleaned: string[] = [];
+
+  for (const item of raw) {
+    if (typeof item !== "string") continue;
+    const trimmed = item.trim();
+    if (!trimmed) continue;
+    const key = trimmed.toLowerCase();
+    if (seen.has(key)) continue;
+    seen.add(key);
+    cleaned.push(trimmed);
+  }
+
+  return cleaned.length > 0 ? cleaned : [...AWARD_GROUP_TAGS];
+}
+
+/**
+ * Groups categories by custom tag order (defaulting to canonical `AWARD_GROUP_TAGS`
+ * when `orderedTags` is omitted or empty). Any unrecognized non-empty tags appear
+ * after the ordered list, and untagged items appear last under "ADDITIONAL CATEGORIES"
+ * (only if any exist).
  */
 export function groupCategoriesByTag<T extends { group_tag?: string | null }>(
   categories: T[],
+  orderedTags?: readonly string[],
 ): GroupedCategories<T>[] {
+  const customOrder = orderedTags
+    ? orderedTags.map((t) => t.trim()).filter((t) => t.length > 0)
+    : [];
+  const tagOrder = customOrder.length > 0 ? customOrder : AWARD_GROUP_TAGS;
+
   const buckets = new Map<string, T[]>();
   const untagged: T[] = [];
 
-  for (const tag of AWARD_GROUP_TAGS) {
-    buckets.set(tag, []);
+  for (const tag of tagOrder) {
+    if (!buckets.has(tag)) {
+      buckets.set(tag, []);
+    }
   }
 
   for (const cat of categories) {

@@ -5,6 +5,7 @@ import NominateForm from "./NominateForm";
 import SilkWaves from "@/components/ui/silk-waves";
 import { getSupabaseAdmin } from "@/lib/server/supabase-admin";
 import { getOrgId } from "@/lib/server/org";
+import { getAwardGroupTags } from "@/lib/actions/categories";
 
 export const dynamic = "force-dynamic";
 
@@ -16,6 +17,7 @@ export const metadata: Metadata = {
 export default async function NominatePage() {
   const admin = getSupabaseAdmin();
   const orgId = await getOrgId();
+  const groupTags = await getAwardGroupTags();
 
   let categories: { id: string; name: string; description: string | null; group_tag: string | null }[] = [];
 
@@ -52,7 +54,7 @@ export default async function NominatePage() {
             </p>
           </div>
 
-          <NominateForm categories={categories} />
+          <NominateForm categories={categories} groupTags={groupTags} />
         </div>
       </main>
       <Footer />

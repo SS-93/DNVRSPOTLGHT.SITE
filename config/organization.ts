@@ -156,7 +156,14 @@ export const org: OrganizationConfig = {
   // into the IA yet; its parent href is a real hub page (/extras) that lists
   // the same children. Awards sub-links are added here as those routes ship.
   nav: [
-    { label: "About", href: "/about" },
+    {
+      label: "About",
+      href: "/about",
+      children: [
+        { label: "Meet the Team", href: "/about/team" },
+        { label: "FAQ", href: "/faq" },
+      ],
+    },
     {
       label: "Events",
       href: "/events",
@@ -205,7 +212,6 @@ export const org: OrganizationConfig = {
         { label: "Nominees", href: "/wf/awards/nominees", preview: true },
         { label: "Results", href: "/wf/awards/results", preview: true },
         { label: "Press", href: "/wf/press", preview: true },
-        { label: "FAQ", href: "/wf/faq", preview: true },
         { label: "Voting Rules", href: "/wf/legal/voting-rules", preview: true },
         { label: "Privacy", href: "/wf/legal/privacy", preview: true },
         { label: "Backstage (Staff)", href: "/wf/backstage", preview: true },
