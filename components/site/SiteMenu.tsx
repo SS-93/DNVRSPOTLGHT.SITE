@@ -9,8 +9,9 @@ import {
 } from "react";
 import Link from "next/link";
 import Image from "next/image";
+import { usePathname, useRouter } from "next/navigation";
 import { motion, AnimatePresence, useReducedMotion } from "motion/react";
-import { Menu, X } from "lucide-react";
+import { ArrowLeft, Menu, X } from "lucide-react";
 import { org, visibleNav, type NavItem } from "@/config/organization";
 import BendingMarquee from "@/components/react-bits/bending-marquee";
 import StaggeredText from "@/components/react-bits/staggered-text";
@@ -42,6 +43,8 @@ export interface SiteMenuProps {
   homeHref?: string;
   /** Optional small label rendered in the overlay footer (e.g. "Wireframe nav"). */
   footerNote?: string;
+  /** Show upper-left Back arrow on non-home pages. Defaults to true on brand pages. */
+  showBack?: boolean;
   className?: string;
 }
 
@@ -55,8 +58,11 @@ export default function SiteMenu({
   variant = "brand",
   homeHref = "/",
   footerNote,
+  showBack,
   className,
 }: SiteMenuProps) {
+  const router = useRouter();
+  const pathname = usePathname();
   const [open, setOpen] = useState(false);
   // Hydration-safe reduced motion: the server render and the first client
   // render both assume "motion allowed" so the markup matches; the user's
@@ -75,6 +81,17 @@ export default function SiteMenu({
   const mono = variant === "wireframe";
 
   const close = useCallback(() => setOpen(false), []);
+
+  const isHome = pathname === "/" || pathname === homeHref;
+  const renderBack = (showBack ?? !mono) && !isHome;
+
+  const handleBack = useCallback(() => {
+    if (typeof window !== "undefined" && window.history.length > 1) {
+      router.back();
+    } else {
+      router.push(homeHref);
+    }
+  }, [router, homeHref]);
 
   // Escape + focus trap while open.
   useEffect(() => {
@@ -162,7 +179,22 @@ export default function SiteMenu({
         aria-label="Main navigation"
       >
         <div className="mx-auto flex h-16 max-w-[1400px] items-center justify-between sm:h-20">
-          <motion.div {...hideOnOpen} className="shrink-0">
+          <motion.div {...hideOnOpen} className="flex shrink-0 items-center gap-2.5 sm:gap-3.5">
+            {renderBack && (
+              <button
+                type="button"
+                onClick={handleBack}
+                aria-label="Go back to previous page"
+                title="Back"
+                className="group inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-full border border-white/15 bg-white/5 px-2.5 font-mono text-[11px] uppercase tracking-wider text-neutral-300 transition-all hover:border-[#a855f7]/70 hover:bg-purple-950/40 hover:text-white sm:px-3"
+              >
+                <ArrowLeft
+                  className="h-4 w-4 transition-transform duration-200 group-hover:-translate-x-0.5"
+                  aria-hidden="true"
+                />
+                <span className="hidden sm:inline">Back</span>
+              </button>
+            )}
             <Link href={homeHref} className="flex items-center" aria-label={`${org.name} home`}>
               {Logo}
             </Link>
