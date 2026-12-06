@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import SiteMenu from "@/components/site/SiteMenu";
+import Footer from "@/components/site/Footer";
 import { getVotingSeason, getBallot, findParticipantId, getVotedCategoryIds } from "@/lib/server/awards";
 import { getProof } from "@/lib/server/verified-session";
 import { getSupabaseAdmin } from "@/lib/server/supabase-admin";
@@ -19,11 +21,21 @@ export default async function VotePage() {
 
   if (!season) {
     return (
-      <main className="relative z-10 mx-auto flex min-h-screen max-w-xl flex-col justify-center px-4 py-16">
-        <h1 className="text-3xl font-semibold text-white">Voting isn&apos;t open</h1>
-        <p className="mt-3 text-neutral-400">Public voting opens once the finalists are announced. Check back soon.</p>
-        <Link href="/" className="mt-6 text-sm text-neutral-300 underline underline-offset-4">Back to home</Link>
-      </main>
+      <>
+        <SiteMenu />
+        <main className="relative z-10 mx-auto flex min-h-[75vh] max-w-4xl flex-col items-center justify-center px-6 py-24 text-center">
+          <h1 className="text-5xl font-extrabold tracking-tight text-white sm:text-6xl md:text-7xl">
+            Voting isn&apos;t open
+          </h1>
+          <p className="mt-6 max-w-2xl text-2xl font-bold leading-snug text-neutral-400 sm:text-3xl">
+            Public voting opens once the finalists are announced. Check back soon.
+          </p>
+          <Link href="/" className="mt-10 text-base font-semibold text-neutral-300 underline underline-offset-4 hover:text-white">
+            Back to home
+          </Link>
+        </main>
+        <Footer />
+      </>
     );
   }
 
