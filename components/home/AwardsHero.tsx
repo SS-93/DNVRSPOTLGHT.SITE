@@ -1,12 +1,14 @@
+import Image from "next/image";
 import Link from "next/link";
 import PathChooser from "@/components/awards/PathChooser";
 import SubscribeForm from "@/components/forms/SubscribeForm";
 import { awardsBody, awardsSeason } from "@/config/content";
+import { org } from "@/config/organization";
 
 /**
  * Homepage hero for awards season — a stage, not a slideshow.
  *
- * A single copper spotlight beam falls on the title; the title catches one
+ * A single violet spotlight beam falls on the title; the title catches one
  * glint and rests. Everything else simply rises into place. No WebGL, no
  * loops (RCC "ceremony over spectacle"); under reduced motion it all renders
  * in its final state. All copy comes from `awardsSeason` in config/content.ts,
@@ -18,28 +20,38 @@ export default function AwardsHero() {
 
   return (
     <section className="relative isolate overflow-hidden px-6 pb-20 pt-16 sm:pt-24 md:pb-28">
-      {/* The beam: a soft cone of copper light from above the title. */}
+      {/* The beam: a soft cone of violet light from above the title. */}
       <div
         aria-hidden="true"
-        className="ds-beam pointer-events-none absolute left-1/2 top-0 -z-10 h-[78%] w-[min(900px,140vw)] bg-[radial-gradient(ellipse_at_top,rgba(251,146,60,0.30)_0%,rgba(234,88,12,0.10)_38%,transparent_70%)] [clip-path:polygon(42%_0,58%_0,100%_100%,0_100%)]"
+        className="ds-beam pointer-events-none absolute left-1/2 top-0 -z-10 h-[78%] w-[min(900px,140vw)] bg-[radial-gradient(ellipse_at_top,rgba(168,85,247,0.30)_0%,rgba(147,51,234,0.10)_38%,transparent_70%)] [clip-path:polygon(42%_0,58%_0,100%_100%,0_100%)]"
       />
       {/* Stage floor glow + vignette so text stays at AA contrast. */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-x-0 bottom-0 -z-10 h-1/2 bg-[radial-gradient(ellipse_at_bottom,rgba(234,88,12,0.12),transparent_65%)]"
+        className="pointer-events-none absolute inset-x-0 bottom-0 -z-10 h-1/2 bg-[radial-gradient(ellipse_at_bottom,rgba(147,51,234,0.12),transparent_65%)]"
       />
       <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-20 bg-black/70" />
 
       <div className="mx-auto flex max-w-4xl flex-col items-center text-center">
+        <Image
+          src={org.logos.primary}
+          alt={org.name}
+          width={220}
+          height={120}
+          priority
+          className="ds-rise h-14 w-auto object-contain sm:h-16"
+          style={{ animationDelay: "0ms" }}
+        />
+
         <p
-          className="ds-rise font-mono text-eyebrow uppercase text-ink-muted"
+          className="ds-rise mt-6 font-mono text-eyebrow uppercase text-ink-muted"
           style={{ animationDelay: "150ms" }}
         >
           Denver Spotlight presents
         </p>
 
         <p
-          className="ds-rise mt-6 font-heading text-headline font-semibold text-[#fb923c]"
+          className="ds-rise mt-6 font-heading text-headline font-semibold text-[#a855f7]"
           style={{ animationDelay: "300ms" }}
         >
           The {edition}
@@ -57,7 +69,7 @@ export default function AwardsHero() {
           style={{ animationDelay: "650ms" }}
         >
           <span className="font-heading text-title font-semibold text-ink">{when}</span>
-          <span aria-hidden="true" className="hidden h-1 w-1 rounded-full bg-[#fb923c] sm:block" />
+          <span aria-hidden="true" className="hidden h-1 w-1 rounded-full bg-[#a855f7] sm:block" />
           <span className="text-body text-ink-muted">{place}</span>
         </div>
 
@@ -74,11 +86,11 @@ export default function AwardsHero() {
 
         <div
           id="notify"
-          className="ds-rise mt-6 w-full max-w-xl scroll-mt-24 rounded-card border border-[#fb923c]/30 bg-black/60 p-5 text-left backdrop-blur sm:p-6"
+          className="ds-rise mt-6 w-full max-w-xl scroll-mt-24 rounded-card border border-[#a855f7]/30 bg-black/60 p-5 text-left backdrop-blur sm:p-6"
           style={{ animationDelay: "1100ms" }}
         >
-          <p className="flex items-center gap-2 font-mono text-eyebrow uppercase text-[#fb923c]">
-            <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-[#fb923c]" />
+          <p className="flex items-center gap-2 font-mono text-eyebrow uppercase text-[#a855f7]">
+            <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-[#a855f7]" />
             {nominationsStatus}
           </p>
           <p className="mt-2 text-body text-ink">
@@ -93,16 +105,16 @@ export default function AwardsHero() {
           className="ds-rise mt-12 flex flex-wrap justify-center gap-x-6 gap-y-2 font-mono text-xs uppercase tracking-wider text-ink-faint"
           style={{ animationDelay: "1250ms" }}
         >
-          <Link href="/events/awards" className="transition-colors hover:text-[#fb923c]">
+          <Link href="/events/awards" className="transition-colors hover:text-[#a855f7]">
             About the Awards →
           </Link>
-          <Link href="/get-involved/sponsors" className="transition-colors hover:text-[#fb923c]">
+          <Link href="/get-involved/sponsors" className="transition-colors hover:text-[#a855f7]">
             Sponsor the Awards →
           </Link>
-          <Link href="/connects" className="transition-colors hover:text-[#fb923c]">
+          <Link href="/connects" className="transition-colors hover:text-[#a855f7]">
             Spotlight Connects 2026 →
           </Link>
-          <Link href="/get-involved" className="transition-colors hover:text-[#fb923c]">
+          <Link href="/get-involved" className="transition-colors hover:text-[#a855f7]">
             Get Involved →
           </Link>
         </nav>

@@ -6,6 +6,7 @@ import InquiryForm from "@/components/forms/InquiryForm";
 import Section from "@/components/ui/Section";
 import PageHeader from "@/components/ui/PageHeader";
 import FormSection from "@/components/ui/FormSection";
+import SilkWaves from "@/components/ui/silk-waves";
 import { involvementTracks } from "@/config/content";
 
 export function generateStaticParams() {
@@ -33,7 +34,10 @@ export default async function InvolvementTrackPage({ params }: Params) {
   return (
     <>
       <SiteMenu />
-      <main className="flex-1">
+      <main className="relative flex-1 overflow-hidden">
+        <div className="pointer-events-none absolute inset-0 -z-10 h-full w-full">
+          <SilkWaves opacity={0.45} speed={0.7} scale={3} />
+        </div>
         <Section size="narrow">
           <PageHeader eyebrow="Get Involved" title={track.title} />
           <p className="text-body-lg text-ink-muted">{track.body}</p>

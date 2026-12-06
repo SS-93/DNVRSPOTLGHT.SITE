@@ -12,6 +12,7 @@ import {
 } from "@/components/wireframe";
 import { categories, season, spell } from "../../../_data";
 import { one, type SearchParams } from "../../../_util";
+import SilkWaves from "@/components/ui/silk-waves";
 
 export const metadata: Metadata = { title: "W3 Categories" };
 
@@ -35,7 +36,11 @@ export default async function W3Categories({ searchParams }: { searchParams: Sea
         />
       </div>
 
-      <WfSection>
+      <div className="relative overflow-hidden">
+        <div className="pointer-events-none absolute inset-0 -z-10 h-full w-full">
+          <SilkWaves opacity={0.45} speed={0.8} scale={3} />
+        </div>
+        <WfSection>
         <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
           <WfPageTitle
             eyebrow={season.name}
@@ -109,6 +114,7 @@ export default async function W3Categories({ searchParams }: { searchParams: Sea
           </WfNote>
         </div>
       </WfSection>
+      </div>
     </>
   );
 }

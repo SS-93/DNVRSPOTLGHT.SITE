@@ -98,7 +98,7 @@ export default function SeasonBill() {
       </div>
 
       <div className="mt-12 max-w-xl">
-        <p className="font-heading text-title font-semibold bg-gradient-to-r from-white via-[#fb923c] to-white bg-clip-text text-transparent drop-shadow-[0_0_12px_rgba(249,115,22,0.35)]">
+        <p className="font-heading text-title font-semibold bg-gradient-to-r from-white via-[#a855f7] to-white bg-clip-text text-transparent drop-shadow-[0_0_12px_rgba(168, 85, 247,0.35)]">
           {betweenSeasons
             ? "Next season announced soon."
             : "More announcements to come."}

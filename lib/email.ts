@@ -81,7 +81,7 @@ function shell(heading: string, intro: string, rows: [string, string][], outro: 
   <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f4f4f5;padding:24px 12px">
     <tr><td align="center">
       <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;background:#ffffff;border-radius:12px;overflow:hidden">
-        <tr><td style="background:#0a0a0a;padding:20px 28px;border-bottom:3px solid #fb923c">
+        <tr><td style="background:#0a0a0a;padding:20px 28px;border-bottom:3px solid #a855f7">
           <span style="color:#ffffff;font-size:16px;font-weight:700;letter-spacing:2px;text-transform:uppercase">${escapeHtml(org.name)}</span>
         </td></tr>
         <tr><td style="padding:28px">

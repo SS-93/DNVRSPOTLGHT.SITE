@@ -24,6 +24,10 @@ export function fromAddress(): string {
   return env.contactFrom || `${org.name} <${org.contactEmail}>`;
 }
 
+export function teamInboxAddress(): string {
+  return env.contactForwardTo || org.teamInbox;
+}
+
 export async function sendEmail(msg: EmailMessage): Promise<{ sent: boolean; id?: string }> {
   if (!env.resendApiKey) {
     const to = Array.isArray(msg.to) ? msg.to.map(maskEmail).join(", ") : maskEmail(msg.to);

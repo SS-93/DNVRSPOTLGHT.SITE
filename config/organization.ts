@@ -19,6 +19,25 @@ export interface NavItem {
   /** Second-level items. Rendered as a desktop dropdown and an expanded
    *  group in the mobile drawer. A parent href is always itself a real page. */
   children?: NavItem[];
+  /** Page isn't ready for visitors yet (no real route, or a staff/dev-only
+   *  tool). Shows in local dev so the team can review it; hidden from every
+   *  deployed build (`npm run build` / Vercel preview & production) by
+   *  `visibleNav()` below. Flip it off the day the real page ships. */
+  preview?: boolean;
+}
+
+/** `false` on every deployed build (Vercel inlines NODE_ENV at build time for
+ *  both server and client bundles), `true` under `next dev`. */
+const SHOW_PREVIEW_NAV = process.env.NODE_ENV !== "production";
+
+/** Recursively drops `preview` items (and empty parents left behind) unless
+ *  running locally. Use this instead of reading `org.nav` directly anywhere
+ *  a menu is rendered. */
+export function visibleNav(items: NavItem[]): NavItem[] {
+  if (SHOW_PREVIEW_NAV) return items;
+  return items
+    .filter((item) => !item.preview)
+    .map((item) => (item.children ? { ...item, children: visibleNav(item.children) } : item));
 }
 
 export interface OrganizationConfig {
@@ -105,12 +124,12 @@ export const org: OrganizationConfig = {
     "Illuminating the artists, innovators, and cultural leaders of Denver's vibrant community — recognition, events, culture, connection.",
 
   theme: {
-    primary: "#E000FF",
+    primary: "#D50AE7",
     secondary: "#D9D9D9",
     background: "#000000",
     surface: "#09090B",
     cardSurface: "#121218",
-    heroGradient: "linear-gradient(135deg, #9B00FF 0%, #E000FF 50%, #FF4AF2 100%)",
+    heroGradient: "linear-gradient(135deg, #9B00FF 0%, #D50AE7 50%, #FF4AF2 100%)",
   },
 
   fonts: { heading: "Baloo 2", ui: "Inter", impact: "Anton" },
@@ -161,30 +180,32 @@ export const org: OrganizationConfig = {
     {
       label: "Extras",
       href: "/extras",
-      // Holding pen (L3): every page being brought in, unsorted. Pages that
-      // don't have a real route yet point at their /wf wireframe; swap the
-      // href (and move the item) as each one ships. Footer skips /wf links.
+      // Holding pen (L3): every page being brought in, unsorted. Items with a
+      // real route ship online now; everything else is `preview: true` — it
+      // renders in local dev (so the team can review it) but `visibleNav()`
+      // drops it from every deployed build until its real page exists. Move
+      // the item out of here (and drop `preview`) the day it ships.
       children: [
         { label: "Spotlight Connects", href: "/events/spotlight-connects" },
+        { label: "Hall of Fame", href: "/awards/hall-of-fame" },
+        { label: "Cultural Zine", href: "/zine" },
         { label: "Artist Fund", href: "/artist-fund" },
-        { label: "Awards Home", href: "/wf/home" },
-        { label: "Award Categories", href: "/wf/awards/categories" },
-        { label: "Choose Your Path", href: "/wf/awards/start" },
-        { label: "Submit a Category", href: "/wf/awards/suggest" },
-        { label: "Nominate", href: "/wf/awards/nominate" },
-        { label: "Submit to Perform", href: "/wf/get-involved/perform" },
-        { label: "Nominees", href: "/wf/awards/nominees" },
-        { label: "Vote", href: "/wf/awards/vote" },
-        { label: "Results", href: "/wf/awards/results" },
-        { label: "Check My Nomination", href: "/wf/lobby" },
-        { label: "Sponsor Packages", href: "/wf/get-involved/sponsors" },
-        { label: "Gallery", href: "/wf/gallery" },
-        { label: "Press", href: "/wf/press" },
-        { label: "FAQ", href: "/wf/faq" },
-        { label: "Voting Rules", href: "/wf/legal/voting-rules" },
-        { label: "Privacy", href: "/wf/legal/privacy" },
-        { label: "Backstage (Staff)", href: "/wf/backstage" },
-        { label: "All Wireframes", href: "/wf" },
+        { label: "Submit a Category", href: "/awards/suggest" },
+        { label: "Nominate", href: "/awards/nominate" },
+        { label: "Vote", href: "/vote" },
+        { label: "Check My Nomination", href: "/awards/status" },
+        { label: "Awards Home", href: "/wf/home", preview: true },
+        { label: "Award Categories", href: "/wf/awards/categories", preview: true },
+        { label: "Choose Your Path", href: "/wf/awards/start", preview: true },
+        { label: "Nominees", href: "/wf/awards/nominees", preview: true },
+        { label: "Results", href: "/wf/awards/results", preview: true },
+        { label: "Gallery", href: "/gallery" },
+        { label: "Press", href: "/wf/press", preview: true },
+        { label: "FAQ", href: "/wf/faq", preview: true },
+        { label: "Voting Rules", href: "/wf/legal/voting-rules", preview: true },
+        { label: "Privacy", href: "/wf/legal/privacy", preview: true },
+        { label: "Backstage (Staff)", href: "/wf/backstage", preview: true },
+        { label: "All Wireframes", href: "/wf", preview: true },
       ],
     },
   ],

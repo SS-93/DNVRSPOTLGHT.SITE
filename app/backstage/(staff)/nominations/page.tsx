@@ -27,7 +27,8 @@ export default async function BackstageNominationsPage() {
       nominee_profiles (
         display_name,
         discipline,
-        bio
+        bio,
+        links
       ),
       nomination_categories (
         award_categories (
@@ -59,6 +60,7 @@ export default async function BackstageNominationsPage() {
       categories,
       public_note: r.public_note,
       staff_notes: r.staff_notes,
+      links: rawProfile?.links ?? [],
     };
   });
 

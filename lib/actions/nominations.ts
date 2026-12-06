@@ -7,6 +7,9 @@ import { getSupabaseAdmin } from "@/lib/server/supabase-admin";
 import { getOrgId } from "@/lib/server/org";
 import { getFingerprint } from "@/lib/server/request";
 import { normalizeEmail, hmac, mintToken } from "@/lib/server/crypto";
+import { sendEmail, teamInboxAddress } from "@/lib/server/mailer";
+import { nominationReceivedEmail, nominationTeamNotificationEmail } from "@/lib/server/email-templates";
+import { siteOrigin } from "@/lib/server/staff";
 
 export interface NominationActionState {
   error?: string;
@@ -97,10 +100,21 @@ export async function submitPublicNominationAction(
   const baseSlug = slugify(candidateName);
   const slug = `${baseSlug}-${nomineeProfileId.slice(0, 8)}`;
 
+  const musicVideo = String(fd.get("music_video") ?? "").trim();
+  const epk = String(fd.get("epk") ?? "").trim();
+  const wantsToPerform = fd.get("wants_to_perform") === "on";
+
   const links = [
     website && { label: "Website", url: website },
     instagram && { label: "Instagram", url: instagram },
+    musicVideo && { label: "Music Video", url: musicVideo },
+    epk && { label: "EPK", url: epk },
+    wantsToPerform && { label: "Performance Request", url: "yes" },
   ].filter((link): link is { label: string; url: string } => Boolean(link));
+
+  const finalPublicNote = wantsToPerform
+    ? `[PERFORMANCE REQUESTED] ${publicNote}`.trim()
+    : publicNote;
 
   const { error: profileErr } = await admin.from("nominee_profiles").insert({
     id: nomineeProfileId,
@@ -191,6 +205,74 @@ export async function submitPublicNominationAction(
     });
   } catch (tokenErr) {
     console.warn("[nomination] status token insert error:", tokenErr);
+  }
+
+  // 9. Dispatch emails: submitter confirmation receipt + team inbox notification
+  try {
+    const origin = await siteOrigin();
+    const statusUrl = `${origin}/awards/status/${rawToken}`;
+    const reviewUrl = `${origin}/backstage/nominations`;
+
+    // Fetch human-readable category names if categories were provided
+    let categoryNames: string[] = [];
+    if (categoryIds.length > 0) {
+      try {
+        const { data: catRows } = await admin
+          .from("award_categories")
+          .select("name")
+          .in("id", categoryIds);
+        if (catRows) categoryNames = catRows.map((c: { name: string }) => c.name);
+      } catch (catErr) {
+        console.warn("[nomination] category name lookup error:", catErr);
+      }
+    }
+
+    // A) Submitter receipt with private status link
+    try {
+      const receiptMail = nominationReceivedEmail({
+        candidateName,
+        discipline,
+        city,
+        bio,
+        links,
+        publicNote,
+        nominatorName,
+        categoryNames,
+        statusUrl,
+      });
+      await sendEmail({
+        to: nominatorEmail,
+        ...receiptMail,
+        replyTo: teamInboxAddress(),
+      });
+    } catch (recErr) {
+      console.error("[nomination] submitter receipt email error:", recErr);
+    }
+
+    // B) Team inbox notification
+    try {
+      const teamMail = nominationTeamNotificationEmail({
+        candidateName,
+        discipline,
+        city,
+        bio,
+        links,
+        publicNote,
+        nominatorName,
+        nominatorEmail,
+        categoryNames,
+        reviewUrl,
+      });
+      await sendEmail({
+        to: teamInboxAddress(),
+        ...teamMail,
+        replyTo: nominatorEmail,
+      });
+    } catch (teamErr) {
+      console.error("[nomination] team notification email error:", teamErr);
+    }
+  } catch (outerMailErr) {
+    console.error("[nomination] email orchestration error:", outerMailErr);
   }
 
   revalidatePath("/backstage/nominations");

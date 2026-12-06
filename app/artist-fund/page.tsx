@@ -8,6 +8,7 @@ import Card from "@/components/ui/Card";
 import Button from "@/components/ui/Button";
 import InquiryForm from "@/components/forms/InquiryForm";
 import FormSection from "@/components/ui/FormSection";
+import SilkWaves from "@/components/ui/silk-waves";
 import { artistFund } from "@/config/content";
 
 export const metadata: Metadata = {
@@ -19,7 +20,10 @@ export default function ArtistFundPage() {
   return (
     <>
       <SiteMenu />
-      <main className="flex-1">
+      <main className="relative flex-1 overflow-hidden">
+        <div className="pointer-events-none absolute inset-0 -z-10 h-full w-full">
+          <SilkWaves opacity={0.45} speed={0.7} scale={3} />
+        </div>
         <Section size="narrow">
           <PageHeader eyebrow="Support Local Artists" title="The Artist Fund" />
           <p className="text-body-lg text-ink-muted">{artistFund.body}</p>

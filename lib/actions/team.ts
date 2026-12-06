@@ -8,6 +8,9 @@ import { LIMITS, hitRateLimit } from "@/lib/server/rate-limit";
 import { mintToken } from "@/lib/server/crypto";
 import { sendEmail } from "@/lib/server/mailer";
 import { staffInviteEmail } from "@/lib/server/email-templates";
+import { staffApprovedEmail } from "@/lib/server/email-templates";
+import { getSupabaseAdmin } from "@/lib/server/supabase-admin";
+import { getFingerprint } from "@/lib/server/request";
 import { siteOrigin } from "@/lib/server/staff";
 
 /**
@@ -76,11 +79,69 @@ export async function revokeInviteAction(fd: FormData): Promise<void> {
 
 export async function removeMemberAction(fd: FormData): Promise<void> {
   const staff = await assertStaff("team");
+  const admin = getSupabaseAdmin();
+  if (!admin) return;
+
+  const { data: callerData } = await admin.auth.admin.getUserById(staff.userId);
+  const callerEmail = callerData?.user?.email?.toLowerCase();
+  if (callerEmail !== "dmstest49@gmail.com") {
+    console.warn(`[team] removeMember blocked: ${callerEmail} is not authorized to remove members.`);
+    return;
+  }
+
   const id = String(fd.get("id") ?? "");
   if (!/^[0-9a-f-]{36}$/i.test(id) || id === staff.userId) return; // can't remove yourself
   const supabase = await getSupabaseUser();
   if (!supabase) return;
   const { error } = await supabase.from("profiles").update({ role: null, org_id: null }).eq("id", id);
   if (error) console.error("[team] remove failed:", error.message);
+  revalidatePath("/backstage/team");
+}
+
+export async function approveStaffSignupAction(fd: FormData): Promise<void> {
+  const staff = await assertStaff("team");
+  const id = String(fd.get("id") ?? "").trim();
+  const role = String(fd.get("role") ?? "").trim();
+  if (!/^[0-9a-f-]{36}$/i.test(id)) return;
+  if (!(ROLES as readonly string[]).includes(role)) return;
+
+  const admin = getSupabaseAdmin();
+  if (!admin) return;
+
+  const { error } = await admin
+    .from("profiles")
+    .update({ org_id: staff.orgId, role, updated_at: new Date().toISOString() })
+    .eq("id", id);
+
+  if (error) {
+    console.error("[team] approve signup failed:", error.message);
+    return;
+  }
+
+  const fp = await getFingerprint();
+  await admin.rpc("write_audit", {
+    p_org: staff.orgId,
+    p_actor_type: "staff",
+    p_actor_id: staff.userId,
+    p_action: "staff.signup_approved",
+    p_entity: "profiles",
+    p_entity_id: id,
+    p_before: null,
+    p_after: { role },
+    p_ip_hash: fp.ipHash,
+  });
+
+  try {
+    const { data: userData } = await admin.auth.admin.getUserById(id);
+    if (userData?.user?.email) {
+      const origin = await siteOrigin();
+      const loginUrl = `${origin}/backstage/login`;
+      const mail = staffApprovedEmail(role, loginUrl);
+      await sendEmail({ to: userData.user.email, ...mail });
+    }
+  } catch (mailErr) {
+    console.error("[team] approval email error:", mailErr);
+  }
+
   revalidatePath("/backstage/team");
 }

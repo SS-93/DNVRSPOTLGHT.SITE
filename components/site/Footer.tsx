@@ -1,12 +1,12 @@
 import Link from "next/link";
-import { org } from "@/config/organization";
+import { org, visibleNav } from "@/config/organization";
 
 export default function Footer() {
   // Extras deliberately repeats links that also live elsewhere in the tree,
-  // so flatten then dedupe by href. Wireframe previews (/wf) stay menu-only.
-  const links = org.nav
+  // so flatten then dedupe by href. visibleNav() already drops preview-only
+  // pages outside local dev.
+  const links = visibleNav(org.nav)
     .flatMap((item) => [item, ...(item.children ?? [])])
-    .filter((n) => !n.href.startsWith("/wf"))
     .filter((n, i, all) => all.findIndex((m) => m.href === n.href) === i);
 
   return (

@@ -3,6 +3,7 @@ import Link from "next/link";
 import SiteMenu from "@/components/site/SiteMenu";
 import Footer from "@/components/site/Footer";
 import StatusLookupForm from "./StatusLookupForm";
+import SilkWaves from "@/components/ui/silk-waves";
 
 export const metadata: Metadata = {
   title: "Look Up Nomination Status · Denver Spotlight Awards 2027",
@@ -13,9 +14,12 @@ export default function StatusLookupPage() {
   return (
     <>
       <SiteMenu />
-      <main className="min-h-screen bg-black px-6 py-20 text-white sm:px-10 lg:px-16">
+      <main className="relative min-h-screen overflow-hidden bg-black px-6 py-20 text-white sm:px-10 lg:px-16">
+        <div className="pointer-events-none absolute inset-0 -z-10 h-full w-full">
+          <SilkWaves opacity={0.45} speed={0.7} scale={2.5} distortion={1.1} />
+        </div>
         <div className="mx-auto max-w-xl text-center">
-          <span className="font-mono text-xs uppercase tracking-widest text-[#fb923c]">
+          <span className="font-mono text-xs uppercase tracking-widest text-[#a855f7]">
             Denver Spotlight Awards 2027
           </span>
           <h1 className="mt-3 font-heading text-3xl font-extrabold tracking-tight text-white sm:text-4xl">
@@ -30,7 +34,7 @@ export default function StatusLookupPage() {
           <div className="mt-10 border-t border-white/10 pt-6">
             <p className="text-xs text-zinc-500">
               Need to submit a new nomination?{" "}
-              <Link href="/awards/nominate" className="text-[#fb923c] hover:underline">
+              <Link href="/awards/nominate" className="text-[#a855f7] hover:underline">
                 Start a nomination here
               </Link>
             </p>

@@ -6,6 +6,7 @@ import { getOrgId } from "@/lib/server/org";
 import { getSmsDriver } from "@/lib/server/sms";
 import { sendEmail } from "@/lib/server/mailer";
 import { verificationCodeEmail } from "@/lib/server/email-templates";
+import { siteOrigin } from "@/lib/server/staff";
 import { addProof, type VerifyChannel, type VerifyPurpose } from "@/lib/server/verified-session";
 
 /**
@@ -24,6 +25,20 @@ const PURPOSE_LABEL: Record<VerifyPurpose, string> = {
   vote: "verify your ballot",
   lobby: "access your nomination status",
   staff_reset: "reset your Backstage password",
+};
+
+const PURPOSE_PATH: Record<VerifyPurpose, string> = {
+  nominate: "/awards/nominate",
+  vote: "/vote",
+  lobby: "/awards/status",
+  staff_reset: "/backstage/reset",
+};
+
+const PURPOSE_BTN_LABEL: Record<VerifyPurpose, string> = {
+  nominate: "Complete Nomination",
+  vote: "Cast Your Ballot",
+  lobby: "View Nomination Status",
+  staff_reset: "Reset Backstage Password",
 };
 
 export type StartError = "invalid-target" | "send-failed" | "sms-not-configured" | "unavailable";
@@ -162,7 +177,13 @@ export async function startVerification(
   const code = mintNumericCode();
   if (!(await storeCode(target, purpose, codeHash(target, purpose, code), ipHash))) return { ok: false, error: "unavailable" };
   try {
-    const mail = verificationCodeEmail(code, PURPOSE_LABEL[purpose]);
+    const origin = await siteOrigin();
+    let actionUrl = `${origin}${PURPOSE_PATH[purpose] || ""}`;
+    if (purpose === "staff_reset") {
+      actionUrl = `${origin}/backstage/reset?email=${encodeURIComponent(target.value)}&code=${encodeURIComponent(code)}&step=code`;
+    }
+    const btnLabel = PURPOSE_BTN_LABEL[purpose];
+    const mail = verificationCodeEmail(code, PURPOSE_LABEL[purpose], actionUrl, btnLabel);
     const { sent } = await sendEmail({ to: target.value, ...mail });
     if (!sent && !isProd) console.info(`\n[verify:email:dev] code for ${target.masked} → ${code}\n`);
     if (!sent && isProd) return { ok: false, error: "send-failed" };

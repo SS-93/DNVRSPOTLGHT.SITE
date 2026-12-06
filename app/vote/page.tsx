@@ -4,6 +4,7 @@ import { getVotingSeason, getBallot, findParticipantId, getVotedCategoryIds } fr
 import { getProof } from "@/lib/server/verified-session";
 import { getSupabaseAdmin } from "@/lib/server/supabase-admin";
 import VoteFlow, { type ReturningVoter } from "./VoteFlow";
+import SilkWaves from "@/components/ui/silk-waves";
 
 export const metadata: Metadata = {
   title: "Vote",
@@ -45,6 +46,9 @@ export default async function VotePage() {
 
   return (
     <main className="relative z-10 mx-auto min-h-screen max-w-3xl px-4 py-16">
+      <div className="pointer-events-none fixed inset-0 -z-10 h-full w-full">
+        <SilkWaves opacity={0.45} speed={0.7} scale={3} />
+      </div>
       <p className="font-mono text-xs uppercase tracking-[0.2em] text-neutral-500">Public vote</p>
       <h1 className="mt-2 text-3xl font-semibold text-white">{season.name}</h1>
       <p className="mt-2 text-sm text-neutral-400">One pick per category. Verify your email to vote; votes are final.</p>

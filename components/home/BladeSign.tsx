@@ -30,7 +30,7 @@ export default function BladeSign({ className }: { className?: string }) {
         staggerOrigin="first"
         flipDirection="top"
         frontFaceClassName="font-impact uppercase tracking-[0.16em] text-[clamp(1.35rem,3.2vh,2.25rem)] leading-tight bg-gradient-to-b from-white via-zinc-200 to-zinc-400 bg-clip-text text-transparent"
-        backFaceClassName="font-impact uppercase tracking-[0.16em] text-[clamp(1.35rem,3.2vh,2.25rem)] leading-tight bg-gradient-to-b from-white via-purple-300 to-[#e000ff] bg-clip-text text-transparent drop-shadow-[0_0_14px_rgba(224,0,255,0.7)]"
+        backFaceClassName="font-impact uppercase tracking-[0.16em] text-[clamp(1.35rem,3.2vh,2.25rem)] leading-tight bg-gradient-to-b from-white via-purple-300 to-[#d50ae7] bg-clip-text text-transparent drop-shadow-[0_0_14px_rgba(213, 10, 231,0.7)]"
         className="flex flex-col items-center justify-center"
       >
         DENVER SPOTLIGHT

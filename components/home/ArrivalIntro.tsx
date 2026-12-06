@@ -161,7 +161,7 @@ export default function ArrivalIntro({ children }: { children: ReactNode }) {
           {/* Soft copper floor so the chrome has something to reflect into. */}
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_center,rgba(234,88,12,0.14)_0%,transparent_60%)]"
+            className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_center,rgba(147, 51, 234,0.14)_0%,transparent_60%)]"
           />
 
           {showRings && (
@@ -200,7 +200,7 @@ export default function ArrivalIntro({ children }: { children: ReactNode }) {
             </p>
             {phase === "ready" && (
               <>
-                <p className="ds-rise mt-4 font-heading text-headline font-semibold text-[#fb923c]">
+                <p className="ds-rise mt-4 font-heading text-headline font-semibold text-[#a855f7]">
                   The {awardsSeason.edition}
                 </p>
                 <p
@@ -216,7 +216,7 @@ export default function ArrivalIntro({ children }: { children: ReactNode }) {
                     event.stopPropagation();
                     leave();
                   }}
-                  className="ds-rise pointer-events-auto mt-8 rounded-pill border border-[#fb923c]/60 bg-black/50 px-7 py-3 font-mono text-xs uppercase tracking-[0.3em] text-white backdrop-blur transition-colors hover:border-[#fb923c] hover:bg-[#fb923c]/15 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#fb923c]"
+                  className="ds-rise pointer-events-auto mt-8 rounded-pill border border-[#a855f7]/60 bg-black/50 px-7 py-3 font-mono text-xs uppercase tracking-[0.3em] text-white backdrop-blur transition-colors hover:border-[#a855f7] hover:bg-[#a855f7]/15 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#a855f7]"
                   style={{ animationDelay: "260ms" }}
                 >
                   Enter

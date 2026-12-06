@@ -13,9 +13,9 @@ Denver Spotlight is not a standard community blog or tech dashboard; it is a pre
 The interface embodies **Cosmic Editorial Noir**:
 1. **The Void as Canvas:** Space is deep, velvet pitch black (`#000000`). Content does not sit in rigid white or gray cards—it emerges from darkness like light through aperture blades.
 2. **The Liminal Plane:** We avoid harsh digital containment. Cards and panels do not end with hard rectangular outlines; they feather, dissolve, and dissipate into the backdrop via **Infinity Edges**.
-3. **Dual Chromatic Voltage:**
-   - **Electric Violet & Soft Lilac** (`#e000ff` / `#c084fc` / `#d8b4fe`): Symbolizes raw musical electricity, nightlife, underground vitality, and Denver Spotlight Connects.
-   - **Luminescent Copper & Amber** (`#fb923c` / `#ea580c` / `#fde047`): Symbolizes prestige, physical craftsmanship, brass instruments, warm stage wash, and the Spotlight Awards.
+3. **One Chromatic Voltage, Two Depths:** No orange or yellow, anywhere — brand purple carries both event series.
+   - **Electric Violet & Soft Lilac** (`#d50ae7` / `#c084fc` / `#d8b4fe`): Symbolizes raw musical electricity, nightlife, underground vitality, and Denver Spotlight Connects.
+   - **Mid Violet & Deep Violet** (`#a855f7` / `#9333ea`): The Spotlight Awards' accent depth — prestige and stage wash, same hue family as Connects, read as "formal" by being darker/more saturated rather than by a different hue.
 4. **Kinetic Restraint:** Motion is organic and deliberate. We pair fluid WebGL neural shaders and elastic 3D letter swaps with generous resting periods (e.g. 12-second text pauses) to avoid visual fatigue.
 
 ---
@@ -29,20 +29,20 @@ The interface embodies **Cosmic Editorial Noir**:
 ### Chromatic Accents
 | Token / Variable | Hex Value | Semantic Usage |
 | :--- | :--- | :--- |
-| **Electric Purple** | `#e000ff` | Active states, primary CTA neural shaders, vibrant glow peaks |
-| **Mid Violet** | `#a855f7` | Subtitle tints, focus rings, hover gradient medians |
+| **Electric Purple (brand primary)** | `#d50ae7` | Active states, primary CTA neural shaders, vibrant glow peaks |
+| **Mid Violet** | `#a855f7` | Subtitle tints, focus rings, hover gradient medians, Spotlight Awards accent |
+| **Deep Violet** | `#9333ea` | Darker Awards-accent gradient stop, where copper used to sit |
 | **Soft Lilac / Cosmic Silver** | `#d8b4fe` / `#D8D0E8` | Glass button accents, secondary highlights, particle tints |
-| **Warm Copper / Tangerine** | `#fb923c` / `#ea580c` | Spotlight Awards accents, VIP/curator tags, time & venue body gradients |
 | **Pewter / Silver White** | `#f5f5f5` / `#94a3b8` | Primary and secondary editorial typography |
 
 ### Core Gradient Recipes
 - **Editorial Brand Gradient (Heading / Text):**
   ```css
-  bg-gradient-to-r from-white via-[#fb923c] to-white bg-clip-text text-transparent
+  bg-gradient-to-r from-white via-[#a855f7] to-white bg-clip-text text-transparent
   ```
-- **Copper Warmth Gradient (Show Details / Awards):**
+- **Awards Gradient (Show Details / Awards):**
   ```css
-  bg-gradient-to-r from-white via-amber-200 to-[#ea580c] bg-clip-text text-transparent
+  bg-gradient-to-r from-white via-purple-200 to-[#9333ea] bg-clip-text text-transparent
   ```
 - **Cosmic Lilac Glass (Buttons / Pills):**
   ```css
@@ -106,7 +106,7 @@ When subtle separation is needed (e.g. between list rows or hero headers), use a
 
 When extending this design language to other routes (`/about`, `/events/spotlight-connects`, `/events/awards`, `/artist-fund`, `/get-involved`, `/contact`):
 
-- [ ] **Background:** Begin with `bg-black text-white selection:bg-[#e000ff] selection:text-white`.
+- [ ] **Background:** Begin with `bg-black text-white selection:bg-[#d50ae7] selection:text-white`.
 - [ ] **Cards & Modals:** Use backdrop blur (`backdrop-blur-xl bg-black/40`) with infinity mask dissolves rather than rigid card borders.
 - [ ] **CTAs:** Match the frosted glass gradient (`from-white/15 via-[#a855f7]/35 to-white/15`) or use the SynapticShift shader for key conversions.
 - [ ] **Badges & Numbers:** Use `font-mono tracking-widest` for all event numbers, coordinates, dates, and amounts.

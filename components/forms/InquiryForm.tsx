@@ -5,6 +5,7 @@ import { org, type FormType } from "@/config/organization";
 import { fieldClassName as inputCls } from "@/components/ui/Field";
 import Button from "@/components/ui/Button";
 import Card from "@/components/ui/Card";
+import SilkWaves from "@/components/ui/silk-waves";
 
 const LABELS: Record<FormType, string> = {
   sponsor: "Sponsor",
@@ -78,7 +79,11 @@ export default function InquiryForm({
 
   return (
     <form onSubmit={onSubmit}>
-      <Card className="relative flex flex-col gap-4">
+      <Card className="relative flex flex-col gap-4 overflow-hidden bg-black/75 backdrop-blur-md">
+        <div className="pointer-events-none absolute inset-0 z-0 overflow-hidden rounded-card">
+          <SilkWaves opacity={0.45} speed={0.8} scale={2.2} />
+        </div>
+        <div className="relative z-10 flex flex-col gap-4">
         {/* Honeypot: invisible to people, tempting to bots. */}
         <div aria-hidden="true" className="absolute -left-[9999px] h-px w-px overflow-hidden">
           <label>
@@ -116,6 +121,7 @@ export default function InquiryForm({
         <Button type="submit" disabled={status === "submitting"} className="w-full sm:w-auto">
           {status === "submitting" ? "Submitting…" : "Submit"}
         </Button>
+      </div>
       </Card>
     </form>
   );

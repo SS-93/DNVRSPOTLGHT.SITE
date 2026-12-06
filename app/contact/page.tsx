@@ -1,3 +1,4 @@
+import SilkWaves from "@/components/ui/silk-waves";
 import type { Metadata } from "next";
 import SiteMenu from "@/components/site/SiteMenu";
 import Footer from "@/components/site/Footer";
@@ -20,7 +21,10 @@ export default function ContactPage() {
   return (
     <>
       <SiteMenu />
-      <main className="flex-1">
+      <main className="relative flex-1 overflow-hidden">
+        <div className="pointer-events-none absolute inset-0 -z-10 h-full w-full">
+          <SilkWaves opacity={0.45} speed={0.7} scale={3} />
+        </div>
         <Section size="narrow">
           <PageHeader
             eyebrow="Get in Touch"

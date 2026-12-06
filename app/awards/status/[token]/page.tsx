@@ -160,7 +160,7 @@ export default async function StatusTokenPage({
 
           {/* Header */}
           <div className="mb-10 text-center sm:text-left">
-            <span className="font-mono text-xs uppercase tracking-widest text-[#fb923c]">
+            <span className="font-mono text-xs uppercase tracking-widest text-[#a855f7]">
               Verified Nomination Status
             </span>
             <h1 className="mt-2 font-heading text-3xl font-extrabold tracking-tight text-white sm:text-4xl">
@@ -170,6 +170,34 @@ export default async function StatusTokenPage({
               {profile?.discipline || "Creative Artist"} {profile?.city ? `· ${profile.city}` : ""}
             </p>
           </div>
+
+          {/* PERFORMANCE CANDIDATE BADGE */}
+          {((profile?.links as any[]) ?? []).some((l: any) => l.label === "Performance Request" && l.url === "yes") || nomination.public_note?.includes("[PERFORMANCE REQUESTED]") ? (
+            <div className="mb-6 flex flex-wrap items-center justify-between gap-4 rounded-card border border-purple-500/40 bg-purple-950/30 p-5 backdrop-blur-md">
+              <div className="flex items-center gap-3">
+                <span className="flex h-9 w-9 items-center justify-center rounded-full bg-purple-600/30 text-purple-300 font-bold text-base">
+                  🎵
+                </span>
+                <div>
+                  <div className="flex items-center gap-2">
+                    <span className="font-mono text-xs uppercase tracking-wider text-purple-300 font-bold">
+                      Live Performance Candidate
+                    </span>
+                    <span className="relative flex h-2 w-2">
+                      <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-purple-400 opacity-75" />
+                      <span className="relative inline-flex h-2 w-2 rounded-full bg-purple-500" />
+                    </span>
+                  </div>
+                  <p className="mt-0.5 text-xs text-zinc-300">
+                    This artist is officially registered for Denver Spotlight live performance showcases &amp; awards gala booking review.
+                  </p>
+                </div>
+              </div>
+              <span className="rounded-full bg-purple-500/20 px-3 py-1 font-mono text-xs font-semibold text-purple-300 border border-purple-500/40">
+                Showcase Candidate
+              </span>
+            </div>
+          ) : null}
 
           {/* STATUS STEPPER */}
           <div className="mb-12 rounded-card border border-white/10 bg-black/60 p-6 backdrop-blur-md sm:p-8">
@@ -187,7 +215,7 @@ export default async function StatusTokenPage({
                     key={s.key}
                     className={`relative rounded-card border p-4 transition-all ${
                       isCurrent
-                        ? "border-[#fb923c] bg-[#fb923c]/10 text-white shadow-[0_0_15px_rgba(251,146,60,0.15)]"
+                        ? "border-[#a855f7] bg-[#a855f7]/10 text-white shadow-[0_0_15px_rgba(168, 85, 247,0.15)]"
                         : isPast
                         ? "border-emerald-500/40 bg-emerald-950/20 text-zinc-300"
                         : "border-white/10 bg-black/40 text-zinc-500"
@@ -200,8 +228,8 @@ export default async function StatusTokenPage({
                       {isPast && <span className="text-emerald-400 font-bold">✓</span>}
                       {isCurrent && (
                         <span className="relative flex h-2 w-2">
-                          <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#fb923c] opacity-75" />
-                          <span className="relative inline-flex h-2 w-2 rounded-full bg-[#fb923c]" />
+                          <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#a855f7] opacity-75" />
+                          <span className="relative inline-flex h-2 w-2 rounded-full bg-[#a855f7]" />
                         </span>
                       )}
                     </div>
@@ -237,7 +265,7 @@ export default async function StatusTokenPage({
           {/* Categories Nominated */}
           {categories.length > 0 && (
             <div className="mb-12 rounded-card border border-white/10 bg-black/60 p-6 backdrop-blur-md">
-              <span className="font-mono text-xs uppercase tracking-wider text-[#fb923c]">
+              <span className="font-mono text-xs uppercase tracking-wider text-[#a855f7]">
                 Applied Categories ({categories.length})
               </span>
               <div className="mt-3 flex flex-wrap gap-2">

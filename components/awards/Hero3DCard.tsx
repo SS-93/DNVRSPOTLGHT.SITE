@@ -76,9 +76,9 @@ export default function Hero3DCard({
       <Link
         href={href}
         className={cn(
-          "group relative flex h-full flex-col overflow-hidden rounded-card border border-[#fb923c]/25 bg-black/65 p-5 text-left backdrop-blur-md transition-all duration-300 hover:border-[#fb923c]/70 hover:shadow-[0_0_30px_rgba(251,146,60,0.18)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#fb923c] sm:p-6",
+          "group relative flex h-full flex-col overflow-hidden rounded-card border border-[#a855f7]/25 bg-black/65 p-5 text-left backdrop-blur-md transition-all duration-300 hover:border-[#a855f7]/70 hover:shadow-[0_0_30px_rgba(168, 85, 247,0.18)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#a855f7] sm:p-6",
           horizontal && "sm:flex-row sm:items-center sm:gap-6",
-          isHovered && "border-[#fb923c]/60 bg-black/75"
+          isHovered && "border-[#a855f7]/60 bg-black/75"
         )}
         style={{ transformStyle: "preserve-3d" }}
       >
@@ -88,14 +88,14 @@ export default function Hero3DCard({
           className="pointer-events-none absolute inset-0 z-10 rounded-card transition-opacity duration-300"
           style={{
             opacity: glare.opacity,
-            background: `radial-gradient(circle 320px at ${glare.x}% ${glare.y}%, rgba(251, 146, 60, 0.22) 0%, rgba(224, 0, 255, 0.08) 45%, transparent 75%)`,
+            background: `radial-gradient(circle 320px at ${glare.x}% ${glare.y}%, rgba(168, 85, 247, 0.22) 0%, rgba(213, 10, 231, 0.08) 45%, transparent 75%)`,
           }}
         />
 
         {/* Ambient Top Edge Highlight */}
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-x-0 top-0 h-[1px] bg-gradient-to-r from-transparent via-[#fb923c]/40 to-transparent transition-opacity duration-300 group-hover:via-[#fb923c]/80"
+          className="pointer-events-none absolute inset-x-0 top-0 h-[1px] bg-gradient-to-r from-transparent via-[#a855f7]/40 to-transparent transition-opacity duration-300 group-hover:via-[#a855f7]/80"
         />
 
         {/* 3D Elevated Content Layer */}
@@ -104,7 +104,7 @@ export default function Hero3DCard({
           style={{ transform: "translateZ(30px)" }}
         >
           <div className="flex-1">
-            <span className="flex items-center justify-between gap-3 font-mono text-eyebrow uppercase text-[#fb923c]">
+            <span className="flex items-center justify-between gap-3 font-mono text-eyebrow uppercase text-[#a855f7]">
               <span>{eyebrow}</span>
               {live && (
                 <>
@@ -165,7 +165,7 @@ export default function Hero3DCard({
 
           <span
             className={cn(
-              "mt-5 font-mono text-xs uppercase tracking-wider text-ink transition-all duration-200 group-hover:translate-x-1 group-hover:text-[#fb923c]",
+              "mt-5 font-mono text-xs uppercase tracking-wider text-ink transition-all duration-200 group-hover:translate-x-1 group-hover:text-[#a855f7]",
               horizontal && "shrink-0 sm:mt-0"
             )}
             style={{ transform: "translateZ(40px)" }}

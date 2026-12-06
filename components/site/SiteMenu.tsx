@@ -11,7 +11,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { motion, AnimatePresence, useReducedMotion } from "motion/react";
 import { Menu, X } from "lucide-react";
-import { org, type NavItem } from "@/config/organization";
+import { org, visibleNav, type NavItem } from "@/config/organization";
 import BendingMarquee from "@/components/react-bits/bending-marquee";
 import StaggeredText from "@/components/react-bits/staggered-text";
 import { cn } from "@/lib/utils";
@@ -50,7 +50,7 @@ const EASE = [0.25, 0.1, 0.25, 1] as const;
 const subscribeNoop = () => () => {};
 
 export default function SiteMenu({
-  items = org.nav,
+  items = visibleNav(org.nav),
   marquee = true,
   variant = "brand",
   homeHref = "/",
@@ -373,7 +373,7 @@ function MenuEntry({
           <span
             className={cn(
               "font-mono text-xs font-light tracking-widest text-zinc-500 transition-colors",
-              mono ? "group-hover:text-zinc-200" : "group-hover:text-amber-400/90",
+              mono ? "group-hover:text-zinc-200" : "group-hover:text-primary",
             )}
           >
             {String(index + 1).padStart(2, "0")}
@@ -383,7 +383,7 @@ function MenuEntry({
           className={cn(
             "relative inline-block transition-all duration-300",
             !mono &&
-              "bg-gradient-to-r from-white via-[#fb923c] to-white bg-clip-text text-transparent group-hover:drop-shadow-[0_0_16px_rgba(249,115,22,0.35)]",
+              "bg-gradient-to-r from-white via-[#a855f7] to-white bg-clip-text text-transparent group-hover:drop-shadow-[0_0_16px_rgba(168,85,247,0.35)]",
           )}
         >
           {reduce ? (
@@ -417,7 +417,7 @@ function MenuEntry({
                 onClick={onNavigate}
                 className={cn(
                   "inline-block py-1 font-mono text-xs font-medium uppercase tracking-[0.2em] text-ink-muted transition-colors sm:text-sm",
-                  mono ? "hover:text-white" : "hover:text-amber-300",
+                  mono ? "hover:text-white" : "hover:text-[#d8b4fe]",
                 )}
               >
                 {child.label}

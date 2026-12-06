@@ -21,7 +21,7 @@ function layout(title: string, bodyHtml: string): string {
   return `<!doctype html><html><body style="margin:0;background:#000;color:#e5e5e5;font-family:Inter,Helvetica,Arial,sans-serif">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#000;padding:32px 16px"><tr><td align="center">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:520px">
-<tr><td style="font-family:'Courier New',monospace;font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:#fb923c;padding-bottom:16px">${escapeHtml(org.name)} Awards</td></tr>
+<tr><td style="font-family:'Courier New',monospace;font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:#a855f7;padding-bottom:16px">${escapeHtml(org.name)} Awards</td></tr>
 <tr><td style="font-size:22px;color:#fff;padding-bottom:16px">${escapeHtml(title)}</td></tr>
 <tr><td style="font-size:15px;line-height:1.6;color:#d4d4d8">${bodyHtml}</td></tr>
 <tr><td style="padding-top:32px;font-size:12px;color:#71717a">${escapeHtml(org.name)} · ${escapeHtml(org.domain)}</td></tr>
@@ -29,30 +29,83 @@ function layout(title: string, bodyHtml: string): string {
 }
 
 function button(href: string, label: string): string {
-  return `<p style="margin:24px 0"><a href="${escapeHtml(href)}" style="display:inline-block;background:#fb923c;color:#000;text-decoration:none;padding:12px 20px;border-radius:999px;font-weight:600">${escapeHtml(label)}</a></p>`;
+  return `<p style="margin:24px 0"><a href="${escapeHtml(href)}" style="display:inline-block;background:#a855f7;color:#000;text-decoration:none;padding:12px 20px;border-radius:999px;font-weight:600">${escapeHtml(label)}</a></p>`;
 }
 
-export function verificationCodeEmail(code: string, purposeLabel: string): RenderedEmail {
+export function verificationCodeEmail(code: string, purposeLabel: string, actionUrl?: string, actionBtnLabel?: string): RenderedEmail {
   const subject = `${code} is your ${org.name} code`;
-  const text = `Your ${org.name} verification code is ${code}.\n\nUse it to ${purposeLabel}. It expires in 10 minutes.\nIf you didn't request this, you can ignore this email.`;
+  const btnText = actionBtnLabel || "Open " + org.name;
+  const text =
+    `Your ${org.name} verification code is ${code}.\n\n` +
+    `Use it to ${purposeLabel}. It expires in 10 minutes.\n\n` +
+    (actionUrl ? `Complete your request here:\n${actionUrl}\n\n` : "") +
+    `If you didn't request this, you can ignore this email.`;
   const html = layout(
     "Your verification code",
     `<p>Use this code to ${escapeHtml(purposeLabel)}:</p>
 <p style="font-family:'Courier New',monospace;font-size:32px;letter-spacing:.3em;color:#fff;margin:16px 0">${escapeHtml(code)}</p>
-<p>It expires in 10 minutes. If you didn't request this, you can ignore this email.</p>`,
+${actionUrl ? button(actionUrl, btnText) : ""}
+<p style="font-size:13px;color:#a1a1aa">It expires in 10 minutes. If you didn't request this, you can ignore this email.</p>`,
   );
   return { subject, text, html };
 }
 
-export function nominationReceivedEmail(name: string, statusUrl: string): RenderedEmail {
-  const subject = `Your nomination has been received — ${org.name} Awards`;
-  const text = `Hi ${name},\n\nThanks for submitting your nomination. Our committee will review it.\n\nCheck your status any time at your private link:\n${statusUrl}\n\nKeep this link private — anyone with it can see your nomination status.`;
+export interface NominationReceiptData {
+  candidateName: string;
+  discipline: string;
+  city?: string | null;
+  bio?: string | null;
+  links?: { label: string; url: string }[];
+  publicNote?: string | null;
+  nominatorName?: string | null;
+  categoryNames?: string[];
+  statusUrl: string;
+}
+
+export function nominationReceivedEmail(data: NominationReceiptData): RenderedEmail {
+  const subject = `Your Nomination Receipt: ${data.candidateName} — ${org.name} Awards`;
+  const greeting = data.nominatorName ? `Hi ${data.nominatorName},` : `Hi,`;
+
+  const rows: [string, string][] = [
+    ["Nominee", data.candidateName],
+    ["Discipline", data.discipline],
+  ];
+  if (data.city) rows.push(["City", data.city]);
+  if (data.categoryNames && data.categoryNames.length > 0) {
+    rows.push(["Categories", data.categoryNames.join(", ")]);
+  }
+  if (data.bio) rows.push(["Bio", data.bio]);
+  if (data.links && data.links.length > 0) {
+    rows.push(["Links", data.links.map((l) => `${l.label}: ${l.url}`).join("\n")]);
+  }
+  if (data.publicNote) rows.push(["Your Statement / Note", data.publicNote]);
+
+  const rowHtml = rows
+    .map(
+      ([k, v]) => `
+      <tr>
+        <td style="padding:8px 12px 8px 0;color:#a1a1aa;font-size:13px;width:130px;vertical-align:top">${escapeHtml(k)}</td>
+        <td style="padding:8px 0;color:#fff;font-size:14px;white-space:pre-wrap;word-break:break-word">${escapeHtml(v)}</td>
+      </tr>`,
+    )
+    .join("");
+
+  const text =
+    `${greeting}\n\n` +
+    `Thank you for submitting your nomination for the ${org.name} Awards. Here is your official submission record:\n\n` +
+    rows.map(([k, v]) => `${k}: ${v}`).join("\n\n") +
+    `\n\nTrack your nomination status at your private link:\n${data.statusUrl}\n\n` +
+    `Keep this link private — anyone with it can track the nomination status.\n\n— The ${org.name} Committee`;
+
   const html = layout(
-    "Your nomination will be reviewed",
-    `<p>Hi ${escapeHtml(name)},</p><p>Thanks for submitting your nomination. Our committee will review it and you'll get an email when your status changes.</p>
-${button(statusUrl, "View my nomination status")}
-<p style="font-size:13px;color:#a1a1aa">Keep this link private. Anyone with it can see your nomination status.</p>`,
+    "Nomination Received",
+    `<p style="margin-top:0">${escapeHtml(greeting)}</p>
+<p>Thank you for submitting your nomination for the ${escapeHtml(org.name)} Awards. Our committee will review your submission. Here is a copy of what you submitted:</p>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:16px 0;border-top:1px solid #27272a;border-bottom:1px solid #27272a;padding:8px 0">${rowHtml}</table>
+${button(data.statusUrl, "View Nomination Status")}
+<p style="font-size:13px;color:#a1a1aa">Keep this link private — anyone with it can view the nomination status.</p>`,
   );
+
   return { subject, text, html };
 }
 
@@ -80,7 +133,7 @@ export function nominationStatusEmail(name: string, status: string, statusUrl: s
   const html = layout(
     copy.title,
     `<p>Hi ${escapeHtml(name)},</p><p>${escapeHtml(copy.body)}</p>${
-      publicNote ? `<p style="border-left:2px solid #fb923c;padding-left:12px;color:#e5e5e5">${escapeHtml(publicNote)}</p>` : ""
+      publicNote ? `<p style="border-left:2px solid #a855f7;padding-left:12px;color:#e5e5e5">${escapeHtml(publicNote)}</p>` : ""
     }${button(statusUrl, "Open my status page")}`,
   );
   return { subject, text, html };
@@ -123,6 +176,190 @@ export function staffInviteEmail(inviterName: string | null, role: string, invit
     `<p>${escapeHtml(who)} to join ${escapeHtml(org.name)} Backstage as <strong style="color:#fff">${escapeHtml(role)}</strong>.</p>
 ${button(inviteUrl, "Set my password")}
 <p style="font-size:13px;color:#a1a1aa">The link expires in 7 days. If you weren't expecting this, you can ignore this email.</p>`,
+  );
+  return { subject, text, html };
+}
+
+export interface NominationTeamNotificationData {
+  candidateName: string;
+  discipline: string;
+  city?: string | null;
+  bio?: string | null;
+  links?: { label: string; url: string }[];
+  publicNote?: string | null;
+  nominatorName?: string | null;
+  nominatorEmail: string;
+  categoryNames?: string[];
+  reviewUrl: string;
+}
+
+export function nominationTeamNotificationEmail(data: NominationTeamNotificationData): RenderedEmail {
+  const subject = `New Awards Nomination: ${data.candidateName} (${data.discipline})`;
+  const rows: [string, string][] = [
+    ["Nominee", data.candidateName],
+    ["Discipline", data.discipline],
+  ];
+  if (data.city) rows.push(["City", data.city]);
+  if (data.categoryNames && data.categoryNames.length > 0) {
+    rows.push(["Categories", data.categoryNames.join(", ")]);
+  }
+  if (data.bio) rows.push(["Bio", data.bio]);
+  if (data.links && data.links.length > 0) {
+    rows.push(["Links", data.links.map((l) => `${l.label}: ${l.url}`).join("\n")]);
+  }
+  if (data.publicNote) rows.push(["Statement / Note", data.publicNote]);
+  rows.push(["Nominated By", `${data.nominatorName || "Anonymous"} (${data.nominatorEmail})`]);
+
+  const text =
+    `New Nomination Submitted for ${org.name} Awards:\n\n` +
+    rows.map(([k, v]) => `${k}: ${v}`).join("\n\n") +
+    `\n\nReview in Backstage:\n${data.reviewUrl}`;
+
+  const rowHtml = rows
+    .map(
+      ([k, v]) => `
+      <tr>
+        <td style="padding:8px 12px 8px 0;color:#a1a1aa;font-size:13px;width:130px;vertical-align:top">${escapeHtml(k)}</td>
+        <td style="padding:8px 0;color:#fff;font-size:14px;white-space:pre-wrap;word-break:break-word">${escapeHtml(v)}</td>
+      </tr>`,
+    )
+    .join("");
+
+  const html = layout(
+    "New Nomination Submitted",
+    `<p style="margin-top:0">A new artist nomination has been submitted and is ready for committee review:</p>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:16px 0;border-top:1px solid #27272a;border-bottom:1px solid #27272a;padding:8px 0">${rowHtml}</table>
+${button(data.reviewUrl, "Review in Backstage")}`,
+  );
+  return { subject, text, html };
+}
+
+export interface CategorySuggestionTeamData {
+  title: string;
+  discipline?: string | null;
+  why: string;
+  example?: string | null;
+  suggestorName?: string | null;
+  suggestorEmail: string;
+  reviewUrl: string;
+}
+
+export function categorySuggestionTeamEmail(data: CategorySuggestionTeamData): RenderedEmail {
+  const subject = `New Category Suggestion: "${data.title}"`;
+  const rows: [string, string][] = [
+    ["Category Title", data.title],
+    ["Discipline", data.discipline || "General"],
+    ["Why / Rationale", data.why],
+  ];
+  if (data.example) rows.push(["Example Nominee", data.example]);
+  rows.push(["Suggested By", `${data.suggestorName || "Anonymous"} (${data.suggestorEmail})`]);
+
+  const text =
+    `New Category Suggestion for ${org.name} Awards:\n\n` +
+    rows.map(([k, v]) => `${k}: ${v}`).join("\n\n") +
+    `\n\nReview Categories in Backstage:\n${data.reviewUrl}`;
+
+  const rowHtml = rows
+    .map(
+      ([k, v]) => `
+      <tr>
+        <td style="padding:8px 12px 8px 0;color:#a1a1aa;font-size:13px;width:130px;vertical-align:top">${escapeHtml(k)}</td>
+        <td style="padding:8px 0;color:#fff;font-size:14px;white-space:pre-wrap;word-break:break-word">${escapeHtml(v)}</td>
+      </tr>`,
+    )
+    .join("");
+
+  const html = layout(
+    "New Category Suggestion",
+    `<p style="margin-top:0">A community member suggested a new award category:</p>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:16px 0;border-top:1px solid #27272a;border-bottom:1px solid #27272a;padding:8px 0">${rowHtml}</table>
+${button(data.reviewUrl, "Review Categories in Backstage")}`,
+  );
+  return { subject, text, html };
+}
+
+export interface CategorySuggestionReceiptData {
+  title: string;
+  discipline?: string | null;
+  why: string;
+  example?: string | null;
+  suggestorName?: string | null;
+  siteUrl?: string;
+}
+
+export function categorySuggestionReceiptEmail(data: CategorySuggestionReceiptData): RenderedEmail {
+  const who = data.suggestorName ? `Hi ${data.suggestorName},` : "Hi,";
+  const link = data.siteUrl || "https://" + org.domain;
+  const subject = `Your Category Suggestion: "${data.title}" — ${org.name} Awards`;
+
+  const rows: [string, string][] = [
+    ["Suggested Category", data.title],
+    ["Discipline", data.discipline || "General"],
+    ["Your Rationale", data.why],
+  ];
+  if (data.example) rows.push(["Example Nominee", data.example]);
+
+  const rowHtml = rows
+    .map(
+      ([k, v]) => `
+      <tr>
+        <td style="padding:8px 12px 8px 0;color:#a1a1aa;font-size:13px;width:130px;vertical-align:top">${escapeHtml(k)}</td>
+        <td style="padding:8px 0;color:#fff;font-size:14px;white-space:pre-wrap;word-break:break-word">${escapeHtml(v)}</td>
+      </tr>`,
+    )
+    .join("");
+
+  const text =
+    `${who}\n\n` +
+    `Thanks for suggesting "${data.title}" for the ${org.name} Awards. Our committee reviews community submissions as we shape the season's official categories.\n\n` +
+    rows.map(([k, v]) => `${k}: ${v}`).join("\n\n") +
+    `\n\nVisit ${org.name}:\n${link}\n\n— The ${org.name} Team`;
+
+  const html = layout(
+    "Category Suggestion Received",
+    `<p style="margin-top:0">${escapeHtml(who)}</p>
+<p>Thanks for suggesting <strong style="color:#fff">&ldquo;${escapeHtml(data.title)}&rdquo;</strong> for the ${escapeHtml(org.name)} Awards. Our committee reviews community submissions as we shape the season's official categories and programming.</p>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:16px 0;border-top:1px solid #27272a;border-bottom:1px solid #27272a;padding:8px 0">${rowHtml}</table>
+${button(link, "Visit Denver Spotlight")}
+<p style="margin-top:24px;font-size:13px;color:#a1a1aa">Denver Spotlight · Celebrating Denver's Artists &amp; Creators</p>`,
+  );
+
+  return { subject, text, html };
+}
+
+export function newStaffSignupNotificationEmail(name: string, email: string, reviewUrl: string): RenderedEmail {
+  const subject = `New Backstage Access Request: ${name} (${email})`;
+  const text =
+    `A new user has registered for ${org.name} Backstage and is awaiting role assignment:\n\n` +
+    `Name: ${name}\n` +
+    `Email: ${email}\n\n` +
+    `Review and assign their role in Backstage:\n${reviewUrl}`;
+
+  const html = layout(
+    "New Backstage Access Request",
+    `<p style="margin-top:0">A new user has registered for ${escapeHtml(org.name)} Backstage and is awaiting approval:</p>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:16px 0;border-top:1px solid #27272a;border-bottom:1px solid #27272a;padding:8px 0">
+  <tr>
+    <td style="padding:8px 12px 8px 0;color:#a1a1aa;font-size:13px;width:100px">Name</td>
+    <td style="padding:8px 0;color:#fff;font-size:14px">${escapeHtml(name)}</td>
+  </tr>
+  <tr>
+    <td style="padding:8px 12px 8px 0;color:#a1a1aa;font-size:13px">Email</td>
+    <td style="padding:8px 0;color:#fff;font-size:14px">${escapeHtml(email)}</td>
+  </tr>
+</table>
+${button(reviewUrl, "Review in Backstage")}`,
+  );
+  return { subject, text, html };
+}
+
+export function staffApprovedEmail(role: string, loginUrl: string): RenderedEmail {
+  const subject = `Your ${org.name} Backstage access is active`;
+  const text = `Your ${org.name} Backstage account has been approved with the role of ${role}.\n\nSign in to Backstage:\n${loginUrl}`;
+  const html = layout(
+    "Backstage Access Approved",
+    `<p>Your account has been approved to join ${escapeHtml(org.name)} Backstage as <strong style="color:#fff">${escapeHtml(role)}</strong>.</p>
+${button(loginUrl, "Sign in to Backstage")}`,
   );
   return { subject, text, html };
 }

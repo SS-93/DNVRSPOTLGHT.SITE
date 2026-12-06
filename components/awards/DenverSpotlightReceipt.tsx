@@ -243,7 +243,7 @@ export default function DenverSpotlightReceipt({
       <div className="relative flex justify-center py-2">
         {/* Soft harmonious ambient spotlight behind receipt */}
         <div
-          className="pointer-events-none absolute -inset-4 rounded-3xl bg-gradient-to-b from-[#fb923c]/15 via-[#e000ff]/10 to-transparent blur-2xl opacity-60"
+          className="pointer-events-none absolute -inset-4 rounded-3xl bg-gradient-to-b from-[#a855f7]/15 via-[#d50ae7]/10 to-transparent blur-2xl opacity-60"
           aria-hidden="true"
         />
         <ReceiptPrinter
@@ -272,7 +272,7 @@ export default function DenverSpotlightReceipt({
           <div className="mt-3">
             <Link
               href={`/awards/status/${token}`}
-              className="inline-flex items-center gap-1.5 rounded-button border border-[#fb923c] bg-[#fb923c]/15 px-4 py-2 font-mono text-xs font-semibold uppercase tracking-wider text-[#fb923c] transition-all hover:bg-[#fb923c]/25"
+              className="inline-flex items-center gap-1.5 rounded-button border border-[#a855f7] bg-[#a855f7]/15 px-4 py-2 font-mono text-xs font-semibold uppercase tracking-wider text-[#a855f7] transition-all hover:bg-[#a855f7]/25"
             >
               View Live Review Ledger →
             </Link>
@@ -282,8 +282,8 @@ export default function DenverSpotlightReceipt({
 
       {/* Categories Ledger Alert */}
       {categoriesRemaining > 0 ? (
-        <div className="w-full max-w-md rounded-card border border-[#fb923c]/40 bg-[#fb923c]/10 p-4 text-center backdrop-blur-md">
-          <p className="font-heading text-sm font-semibold text-[#fb923c]">
+        <div className="w-full max-w-md rounded-card border border-[#a855f7]/40 bg-[#a855f7]/10 p-4 text-center backdrop-blur-md">
+          <p className="font-heading text-sm font-semibold text-[#a855f7]">
             ⚡ You have {categoriesRemaining} category submission{categoriesRemaining > 1 ? "s" : ""} left in your quota!
           </p>
           <p className="mt-1 text-xs text-zinc-300">
@@ -292,7 +292,7 @@ export default function DenverSpotlightReceipt({
           <div className="mt-3">
             <Link
               href="/awards/nominate"
-              className="inline-block rounded-button border border-[#fb923c] bg-[#fb923c] px-4 py-1.5 font-mono text-[11px] font-bold uppercase tracking-wider text-black transition-all hover:bg-[#fb923c]/90"
+              className="inline-block rounded-button border border-[#a855f7] bg-[#a855f7] px-4 py-1.5 font-mono text-[11px] font-bold uppercase tracking-wider text-black transition-all hover:bg-[#a855f7]/90"
             >
               Nominate Another Artist →
             </Link>
@@ -315,7 +315,7 @@ export default function DenverSpotlightReceipt({
           onClick={handleDownloadHtml}
           className="flex items-center gap-2 rounded-button border border-white/20 bg-white/10 px-5 py-2.5 font-mono text-xs uppercase tracking-wider text-white transition-colors hover:bg-white/20"
         >
-          <svg className="h-4 w-4 text-[#fb923c]" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <svg className="h-4 w-4 text-[#a855f7]" fill="none" viewBox="0 0 24 24" stroke="currentColor">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
           </svg>
           Download HTML Receipt
@@ -344,12 +344,12 @@ export default function DenverSpotlightReceipt({
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             placeholder="Enter your email..."
-            className="flex-1 rounded border border-white/15 bg-black/80 px-3 py-2 text-xs text-white placeholder-zinc-500 focus:border-[#fb923c] focus:outline-none"
+            className="flex-1 rounded border border-white/15 bg-black/80 px-3 py-2 text-xs text-white placeholder-zinc-500 focus:border-[#a855f7] focus:outline-none"
           />
           <button
             type="submit"
             disabled={emailStatus === "sending"}
-            className="rounded border border-[#fb923c] bg-[#fb923c] px-4 py-2 font-mono text-xs font-semibold uppercase tracking-wider text-black transition-colors hover:bg-[#fb923c]/90 disabled:opacity-50"
+            className="rounded border border-[#a855f7] bg-[#a855f7] px-4 py-2 font-mono text-xs font-semibold uppercase tracking-wider text-black transition-colors hover:bg-[#a855f7]/90 disabled:opacity-50"
           >
             {emailStatus === "sending" ? "Sending..." : "Send"}
           </button>

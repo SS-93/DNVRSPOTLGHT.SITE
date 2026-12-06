@@ -28,6 +28,16 @@ function fmtTime(iso: string) {
   return new Intl.DateTimeFormat("en-US", { timeZone: TZ, month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }).format(new Date(iso));
 }
 
+function currentMSTTime() {
+  return new Intl.DateTimeFormat("en-US", {
+    timeZone: TZ,
+    hour: "numeric",
+    minute: "2-digit",
+    hour12: true,
+    timeZoneName: "short",
+  }).format(new Date());
+}
+
 function maskEmail(e: string | null | undefined) {
   if (!e) return "—";
   const [local, domain] = e.split("@");
@@ -80,7 +90,7 @@ export default async function BackstageDashboard({ searchParams }: { searchParam
   }
 
   const today = denverMidnightIso();
-  const [ballotsRes, votesTotal, votesToday, codesSent, codesConfirmed, talliesRes, flaggedRes] = await Promise.all([
+  const [ballotsRes, votesTotal, votesToday, codesSent, codesConfirmed, talliesRes, flaggedRes, performerRes] = await Promise.all([
     supabase.from("award_ballots").select("id, participant_id, ip_hash, pick_count, created_at").eq("season_id", season.id).order("created_at", { ascending: false }).limit(10000),
     supabase.from("award_votes").select("id", { count: "exact", head: true }).eq("season_id", season.id),
     supabase.from("award_votes").select("id", { count: "exact", head: true }).eq("season_id", season.id).gte("created_at", today),
@@ -88,6 +98,7 @@ export default async function BackstageDashboard({ searchParams }: { searchParam
     supabase.from("verification_codes").select("id", { count: "exact", head: true }).eq("purpose", "vote").not("consumed_at", "is", null),
     supabase.from("award_tallies").select("category_id, category_name, category_sort_order, finalist_id, display_name, subtitle, votes, valid_votes").eq("season_id", season.id),
     supabase.from("participants").select("id, email, display_name, flags").neq("flags", "{}").limit(50),
+    supabase.from("nominations").select("id", { count: "exact", head: true }).like("public_note", "%[PERFORMANCE REQUESTED]%"),
   ]);
 
   const ballots = ballotsRes.data ?? [];
@@ -139,12 +150,17 @@ export default async function BackstageDashboard({ searchParams }: { searchParam
             {season.voting_close_at ? ` · voting closes ${fmtTime(season.voting_close_at)}` : ""}
           </p>
         </div>
-        <p className="text-xs text-neutral-500">Times in Denver time · refresh for latest</p>
+        <div className="text-right">
+          <p className="font-mono text-sm font-bold text-purple-400">
+            {currentMSTTime()}
+          </p>
+          <p className="text-[11px] text-neutral-500 font-mono">Denver MST · Live</p>
+        </div>
       </div>
 
       {errors.length ? <p className="rounded-md border border-red-900 bg-red-950/60 px-3 py-2 text-sm text-red-200">Some data failed to load: {errors.join("; ")}</p> : null}
 
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 md:grid-cols-5">
         <Tile label="Ballots" value={ballots.length} sub={`${votesTotal.count ?? 0} total picks`} />
         <Tile label="Unique voters" value={uniqueVoters} />
         <Tile label="Picks today" value={votesToday.count ?? 0} />
@@ -153,6 +169,7 @@ export default async function BackstageDashboard({ searchParams }: { searchParam
           value={`${codesConfirmed.count ?? 0}/${codesSent.count ?? 0}`}
           sub={codesSent.count ? `${Math.round(((codesConfirmed.count ?? 0) / codesSent.count) * 100)}% of vote codes sent` : "vote codes sent"}
         />
+        <Tile label="Performer Submissions" value={performerRes.count ?? 0} sub="Live showcase requests" />
       </div>
 
       <Card title="Tallies by category">

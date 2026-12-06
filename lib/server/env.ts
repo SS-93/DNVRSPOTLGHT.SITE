@@ -42,6 +42,7 @@ export const env = {
   twilioAccountSid: process.env.TWILIO_ACCOUNT_SID,
   twilioAuthToken: process.env.TWILIO_AUTH_TOKEN,
   twilioVerifyServiceSid: process.env.TWILIO_VERIFY_SERVICE_SID,
+  geminiApiKey: process.env.GEMINI_API_KEY,
 } as const;
 
 const DEV_HASH_SECRET = "dev-only-insecure-hash-secret-do-not-use-in-production";
@@ -63,4 +64,5 @@ export const has = {
   turnstile: () => Boolean(env.turnstileSecret),
   twilioVerify: () =>
     Boolean(env.twilioAccountSid && env.twilioAuthToken && env.twilioVerifyServiceSid),
+  gemini: () => Boolean(env.geminiApiKey),
 };

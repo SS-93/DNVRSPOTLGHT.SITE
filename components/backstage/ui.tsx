@@ -1,8 +1,9 @@
-import type { ReactNode } from "react";
+"use client";
+
+import { useState, type ReactNode } from "react";
 
 /**
- * Minimal, functional Backstage UI (gray wireframe style). Styling pass comes
- * later; these keep every form consistent and accessible meanwhile.
+ * Minimal, functional Backstage UI (gray wireframe style).
  */
 
 export function Card({ title, children, className = "" }: { title?: ReactNode; children: ReactNode; className?: string }) {
@@ -39,21 +40,39 @@ export function Field({
   readOnly?: boolean;
   placeholder?: string;
 }) {
+  const isPassword = type === "password";
+  const [showPassword, setShowPassword] = useState(false);
+
   return (
     <label className="block space-y-1.5">
       <span className="text-sm text-neutral-300">{label}</span>
-      <input
-        name={name}
-        type={type}
-        defaultValue={defaultValue}
-        autoComplete={autoComplete}
-        required={required}
-        inputMode={inputMode}
-        maxLength={maxLength}
-        readOnly={readOnly}
-        placeholder={placeholder}
-        className="w-full rounded-md border border-neutral-700 bg-neutral-900 px-3 py-2 text-white outline-none placeholder:text-neutral-500 focus:border-neutral-400 read-only:text-neutral-400"
-      />
+      <div className="relative">
+        <input
+          name={name}
+          type={isPassword ? (showPassword ? "text" : "password") : type}
+          defaultValue={defaultValue}
+          autoComplete={autoComplete}
+          required={required}
+          inputMode={inputMode}
+          maxLength={maxLength}
+          readOnly={readOnly}
+          placeholder={placeholder}
+          className={`w-full rounded-md border border-neutral-700 bg-neutral-900 px-3 py-2 text-white outline-none placeholder:text-neutral-500 focus:border-neutral-400 read-only:text-neutral-400 ${
+            isPassword ? "pr-16" : ""
+          }`}
+        />
+        {isPassword ? (
+          <button
+            type="button"
+            tabIndex={-1}
+            onClick={() => setShowPassword((prev) => !prev)}
+            className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded px-1.5 py-0.5 text-xs font-medium text-neutral-400 hover:text-white focus:outline-none"
+            aria-label={showPassword ? "Hide password" : "Show password"}
+          >
+            {showPassword ? "Hide" : "Show"}
+          </button>
+        ) : null}
+      </div>
       {hint ? <span className="block text-xs text-neutral-500">{hint}</span> : null}
     </label>
   );

@@ -14,6 +14,7 @@ export interface NominationItem {
   categories: string[];
   public_note: string | null;
   staff_notes: string | null;
+  links?: { label: string; url: string }[];
 }
 
 const STATUS_PILLS: Record<string, { label: string; style: string }> = {
@@ -33,7 +34,21 @@ export default function NominationReview({
   const [filterStatus, setFilterStatus] = useState<string>("all");
   const [activeItem, setActiveItem] = useState<NominationItem | null>(null);
 
-  const filtered = filterStatus === "all" ? nominations : nominations.filter((n) => n.status === filterStatus);
+  const performerCount = nominations.filter((n) =>
+    (n.links ?? []).some((l) => l.label === "Performance Request" && l.url === "yes") ||
+    n.public_note?.includes("[PERFORMANCE REQUESTED]")
+  ).length;
+
+  const filtered =
+    filterStatus === "all"
+      ? nominations
+      : filterStatus === "performers"
+      ? nominations.filter(
+          (n) =>
+            (n.links ?? []).some((l) => l.label === "Performance Request" && l.url === "yes") ||
+            n.public_note?.includes("[PERFORMANCE REQUESTED]")
+        )
+      : nominations.filter((n) => n.status === filterStatus);
 
   return (
     <div className="space-y-6">
@@ -49,6 +64,17 @@ export default function NominationReview({
 
       {/* Filter Tabs */}
       <div className="flex flex-wrap gap-2 border-b border-neutral-800 pb-3">
+        <button
+            type="button"
+            onClick={() => setFilterStatus("performers")}
+            className={`rounded-md px-3 py-1.5 text-xs font-medium uppercase tracking-wider transition ${
+              filterStatus === "performers"
+                ? "bg-purple-600 text-white font-bold"
+                : "border border-purple-500/40 bg-purple-950/40 text-purple-300 hover:bg-purple-900/50"
+            }`}
+          >
+            🎵 Performance Requests ({performerCount})
+          </button>
         {["all", "submitted", "under_review", "finalist", "rejected"].map((st) => (
           <button
             key={st}
@@ -109,6 +135,12 @@ function NominationCard({
         <div>
           <div className="flex items-center gap-3">
             <h3 className="font-semibold text-white">{nomination.candidate_name}</h3>
+            {(nomination.links ?? []).some((l) => l.label === "Performance Request" && l.url === "yes") ||
+            nomination.public_note?.includes("[PERFORMANCE REQUESTED]") ? (
+              <span className="rounded bg-purple-950 px-2 py-0.5 font-mono text-[10px] font-semibold text-purple-300 border border-purple-800">
+                🎵 Performer Candidate
+              </span>
+            ) : null}
             <span className={`rounded border px-2 py-0.5 font-mono text-[10px] uppercase font-semibold ${pill.style}`}>
               {pill.label}
             </span>
@@ -145,6 +177,25 @@ function NominationCard({
 
       {isOpen && (
         <div className="mt-4 border-t border-neutral-800 pt-4">
+          {(nomination.links ?? []).some((l) => ["Music Video", "EPK", "Website", "Instagram"].includes(l.label)) ? (
+            <div className="mb-4 flex flex-wrap gap-2">
+              {(nomination.links ?? []).map((l) =>
+                l.url.startsWith("http") ? (
+                  <a
+                    key={l.label}
+                    href={l.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1 rounded border border-neutral-700 bg-neutral-900 px-2.5 py-1 text-xs text-neutral-300 hover:border-purple-500 hover:text-white"
+                  >
+                    <span>{l.label === "Music Video" ? "🎬" : l.label === "EPK" ? "📁" : "🔗"}</span>
+                    <span>{l.label} &rarr;</span>
+                  </a>
+                ) : null
+              )}
+            </div>
+          ) : null}
+
           {nomination.bio ? (
             <div className="mb-4">
               <span className="text-xs font-semibold uppercase tracking-wider text-neutral-400">Bio / Statement</span>

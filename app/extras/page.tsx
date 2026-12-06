@@ -14,11 +14,15 @@ export const metadata: Metadata = {
 /**
  * Hub for the menu's "Extras" group (AGENTS.awards L3). Pages park here until
  * they're sorted into the main IA. Driven entirely by org.nav, so moving a
- * page out of Extras is a one-line config change.
+ * page out of Extras is a one-line config change. The `preview` flag (not a
+ * route is a real page) is read directly here — not via `visibleNav()` —
+ * because this page wants to *show* previews locally, under their own
+ * heading, rather than hide them.
  */
+const SHOW_PREVIEWS = process.env.NODE_ENV !== "production";
 const extras = org.nav.find((n) => n.href === "/extras")?.children ?? [];
-const live = extras.filter((i) => !i.href.startsWith("/wf"));
-const previews = extras.filter((i) => i.href.startsWith("/wf"));
+const live = extras.filter((i) => !i.preview);
+const previews = SHOW_PREVIEWS ? extras.filter((i) => i.preview) : [];
 
 export default function ExtrasPage() {
   return (
@@ -27,6 +31,28 @@ export default function ExtrasPage() {
       <main className="flex-1">
         <Section size="narrow">
           <PageHeader eyebrow="More" title="Extras" description={`More from ${org.name}.`} />
+          <div className="mb-8 rounded-2xl border border-purple-500/40 bg-gradient-to-br from-purple-950/40 via-neutral-950 to-black p-6 sm:p-8 backdrop-blur-md">
+            <div className="flex flex-wrap items-center justify-between gap-4">
+              <div className="space-y-2 max-w-xl">
+                <span className="font-mono text-xs font-semibold uppercase tracking-widest text-[#a855f7]">
+                  Featured Publication
+                </span>
+                <h2 className="font-heading text-2xl font-bold text-white sm:text-3xl">
+                  Denver Spotlight Cultural Zine
+                </h2>
+                <p className="text-sm text-neutral-300">
+                  Explore our independent editorial issues, artist photo essays, and cultural retrospectives celebrating the creative underground.
+                </p>
+              </div>
+              <a
+                href="/zine"
+                className="inline-flex items-center gap-2 rounded-full border border-purple-500 bg-purple-600 px-6 py-3 font-mono text-xs font-bold uppercase tracking-wider text-white shadow-[0_0_20px_rgba(168,85,247,0.4)] transition hover:bg-purple-500"
+              >
+                Read Zine Carousel &rarr;
+              </a>
+            </div>
+          </div>
+
           <div className="grid gap-4 sm:grid-cols-2">
             {live.map((item) => (
               <LinkCard key={item.href} href={item.href} title={item.label} body="" cta="Open →" />

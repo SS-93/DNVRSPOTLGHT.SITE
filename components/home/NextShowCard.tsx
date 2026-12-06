@@ -97,7 +97,7 @@ export default function NextShowCard({
             width="100%"
             height="auto"
             className="font-mono font-light text-2xl sm:text-[1.75rem] leading-tight tracking-tight [font-variant-numeric:tabular-nums]"
-            textClassName="font-mono font-light bg-gradient-to-r from-white via-purple-200 to-[#e000ff] bg-clip-text text-transparent drop-shadow-[0_0_12px_rgba(224,0,255,0.45)]"
+            textClassName="font-mono font-light bg-gradient-to-r from-white via-purple-200 to-[#d50ae7] bg-clip-text text-transparent drop-shadow-[0_0_12px_rgba(213, 10, 231,0.45)]"
           />
         </div>
       </a>
@@ -105,7 +105,7 @@ export default function NextShowCard({
       {/* Venue line directly below September 17th */}
       {!betweenSeasons && (
         <div className="mb-3 flex items-center gap-2">
-          <span className="font-mono text-sm font-light uppercase tracking-wider text-purple-300/90 drop-shadow-[0_0_8px_rgba(224,0,255,0.3)]">
+          <span className="font-mono text-sm font-light uppercase tracking-wider text-purple-300/90 drop-shadow-[0_0_8px_rgba(213, 10, 231,0.3)]">
             {venueDisplay}
           </span>
           <span className="h-1 w-1 rounded-full bg-white/30" />
@@ -115,14 +115,14 @@ export default function NextShowCard({
         </div>
       )}
 
-      <p className="mb-6 font-mono font-light text-[13.5px] leading-relaxed tracking-wide bg-gradient-to-r from-white via-amber-200 to-[#ea580c] bg-clip-text text-transparent drop-shadow-[0_0_10px_rgba(234,88,12,0.35)]">
+      <p className="mb-6 font-mono font-light text-[13.5px] leading-relaxed tracking-wide bg-gradient-to-r from-white via-purple-200 to-[#9333ea] bg-clip-text text-transparent drop-shadow-[0_0_10px_rgba(147,51,234,0.35)]">
         {body}
       </p>
 
       <a
         href={linkHref}
         {...external}
-        className="group relative box-border inline-flex items-center justify-center gap-2 overflow-hidden rounded-pill border border-white/30 bg-white/5 px-6 py-3 text-sm font-semibold text-white transition-all duration-300 hover:scale-[1.03] hover:border-white/50 active:scale-[0.98] shadow-[0_0_20px_rgba(255,255,255,0.18),0_0_30px_rgba(224,0,255,0.35)] hover:shadow-[0_0_28px_rgba(255,255,255,0.3),0_0_40px_rgba(224,0,255,0.6)]"
+        className="group relative box-border inline-flex items-center justify-center gap-2 overflow-hidden rounded-pill border border-white/30 bg-white/5 px-6 py-3 text-sm font-semibold text-white transition-all duration-300 hover:scale-[1.03] hover:border-white/50 active:scale-[0.98] shadow-[0_0_20px_rgba(255,255,255,0.18),0_0_30px_rgba(213, 10, 231,0.35)] hover:shadow-[0_0_28px_rgba(255,255,255,0.3),0_0_40px_rgba(213, 10, 231,0.6)]"
       >
         {/* SynapticShift shader — silver-luminescent neural energy with gentle purple undertones */}
         <div className="pointer-events-none absolute inset-0 opacity-75 transition-opacity duration-300 group-hover:opacity-100">
@@ -143,7 +143,7 @@ export default function NextShowCard({
         <span className="pointer-events-none absolute inset-0 bg-gradient-to-r from-white/20 via-zinc-200/10 to-transparent mix-blend-screen" />
 
         {/* Splash of vibrant electric purple on the left side */}
-        <span className="pointer-events-none absolute inset-y-0 left-0 w-1/3 bg-gradient-to-r from-[#e000ff]/55 via-[#9b00ff]/30 to-transparent mix-blend-screen" />
+        <span className="pointer-events-none absolute inset-y-0 left-0 w-1/3 bg-gradient-to-r from-[#d50ae7]/55 via-[#9b00ff]/30 to-transparent mix-blend-screen" />
 
         {/* Soft, airy lilac splash on the right side */}
         <span className="pointer-events-none absolute inset-y-0 right-0 w-1/3 bg-gradient-to-l from-[#d8b4fe]/45 via-[#c084fc]/20 to-transparent mix-blend-screen" />
@@ -156,7 +156,7 @@ export default function NextShowCard({
 
         {/* Left-edge luminous purple glow accent */}
         <span
-          className="pointer-events-none absolute inset-y-0 left-0 w-3 rounded-l-pill bg-gradient-to-r from-[#e000ff]/60 to-transparent blur-[2px]"
+          className="pointer-events-none absolute inset-y-0 left-0 w-3 rounded-l-pill bg-gradient-to-r from-[#d50ae7]/60 to-transparent blur-[2px]"
           aria-hidden="true"
         />
 

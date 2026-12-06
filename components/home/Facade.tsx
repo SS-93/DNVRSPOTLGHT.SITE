@@ -85,7 +85,7 @@ export default function Facade({
               staggerOrigin="first"
               flipDirection="top"
               frontFaceClassName="font-impact uppercase tracking-wider text-[11px] sm:text-xs md:text-sm bg-gradient-to-r from-white via-zinc-200 to-zinc-400 bg-clip-text text-transparent"
-              backFaceClassName="font-impact uppercase tracking-wider text-[11px] sm:text-xs md:text-sm bg-gradient-to-r from-white via-purple-300 to-[#e000ff] bg-clip-text text-transparent drop-shadow-[0_0_12px_rgba(224,0,255,0.6)]"
+              backFaceClassName="font-impact uppercase tracking-wider text-[11px] sm:text-xs md:text-sm bg-gradient-to-r from-white via-purple-300 to-[#d50ae7] bg-clip-text text-transparent drop-shadow-[0_0_12px_rgba(213, 10, 231,0.6)]"
               className="relative z-10 flex items-center justify-center text-center"
             >
               LEARN MORE ABOUT SPOTLIGHT CONNECTS
@@ -110,7 +110,7 @@ export default function Facade({
 
             {/* Deep ethereal copper horizon atmospheric glow */}
             <div
-              className="pointer-events-none absolute inset-y-[-8px] -inset-x-20 bg-gradient-to-r from-transparent via-[#ea580c]/18 to-transparent blur-2xl opacity-40 transition-opacity duration-500 group-hover:opacity-80"
+              className="pointer-events-none absolute inset-y-[-8px] -inset-x-20 bg-gradient-to-r from-transparent via-[#9333ea]/18 to-transparent blur-2xl opacity-40 transition-opacity duration-500 group-hover:opacity-80"
               aria-hidden="true"
             />
 
@@ -123,7 +123,7 @@ export default function Facade({
               staggerOrigin="first"
               flipDirection="top"
               frontFaceClassName="font-impact uppercase tracking-wider text-[11px] sm:text-xs md:text-sm bg-gradient-to-r from-white via-zinc-200 to-zinc-400 bg-clip-text text-transparent"
-              backFaceClassName="font-impact uppercase tracking-wider text-[11px] sm:text-xs md:text-sm bg-gradient-to-r from-white via-[#fb923c] to-[#ea580c] bg-clip-text text-transparent drop-shadow-[0_0_14px_rgba(249,115,22,0.9)] drop-shadow-[0_0_24px_rgba(234,88,12,0.6)]"
+              backFaceClassName="font-impact uppercase tracking-wider text-[11px] sm:text-xs md:text-sm bg-gradient-to-r from-white via-[#a855f7] to-[#9333ea] bg-clip-text text-transparent drop-shadow-[0_0_14px_rgba(168, 85, 247,0.9)] drop-shadow-[0_0_24px_rgba(147, 51, 234,0.6)]"
               className="relative z-10 flex items-center justify-center text-center"
             >
               LEARN MORE ABOUT SPOTLIGHT AWARDS

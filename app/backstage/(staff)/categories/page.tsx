@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { requireStaff } from "@/lib/server/auth";
 import { getSupabaseUser } from "@/lib/server/supabase-user";
-import CategoryManager, { type CategoryItem } from "./CategoryManager";
+import CategoryManager, { type CategoryItem, type CategorySuggestionItem } from "./CategoryManager";
 
 export const metadata: Metadata = {
   title: "Categories · Denver Spotlight Backstage",
@@ -50,5 +50,33 @@ export default async function BackstageCategoriesPage() {
     }
   }
 
-  return <CategoryManager seasonName={seasonName} categories={categories} />;
+  // Fetch community category suggestions from inquiries
+  const { data: inqRows } = await supabase
+    .from("inquiries")
+    .select("id, name, email, message, created_at, status")
+    .eq("interest_type", "category_suggestion")
+    .order("created_at", { ascending: false });
+
+  const suggestions: CategorySuggestionItem[] = (inqRows ?? []).map((inq) => {
+    const msg = inq.message || "";
+    const titleMatch = msg.match(/Title:\s*(.+)/);
+    const discMatch = msg.match(/Discipline:\s*(.+)/);
+    const whyMatch = msg.match(/Rationale:\s*([\s\S]+?)(?=\nExample Nominee:|$)/);
+    const exMatch = msg.match(/Example Nominee:\s*(.+)/);
+
+    return {
+      id: inq.id,
+      name: inq.name || "Anonymous",
+      email: inq.email || "",
+      message: msg,
+      createdAt: inq.created_at,
+      status: inq.status || "new",
+      title: titleMatch ? titleMatch[1].trim() : inq.name,
+      discipline: discMatch ? discMatch[1].trim() : "General",
+      why: whyMatch ? whyMatch[1].trim() : msg,
+      example: exMatch ? exMatch[1].trim() : "None provided",
+    };
+  });
+
+  return <CategoryManager seasonName={seasonName} categories={categories} suggestions={suggestions} />;
 }

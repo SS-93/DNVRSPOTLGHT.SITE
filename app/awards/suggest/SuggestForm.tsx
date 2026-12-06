@@ -4,6 +4,7 @@ import { useActionState, useState } from "react";
 import Link from "next/link";
 import { submitCategorySuggestionAction } from "@/lib/actions/categories";
 import DenverSpotlightReceipt, { type LedgerTransaction } from "@/components/awards/DenverSpotlightReceipt";
+import SilkWaves from "@/components/ui/silk-waves";
 
 const DISCIPLINES = [
   "Music & Sound",
@@ -66,7 +67,7 @@ export default function SuggestForm() {
         <div className="mt-10 flex flex-wrap justify-center gap-4 border-t border-white/10 pt-6">
           <button
             onClick={() => window.location.reload()}
-            className="rounded-button border border-[#fb923c]/40 bg-[#fb923c]/10 px-5 py-2.5 font-mono text-xs uppercase tracking-wider text-[#fb923c] transition-colors hover:bg-[#fb923c]/20"
+            className="rounded-button border border-[#a855f7]/40 bg-[#a855f7]/10 px-5 py-2.5 font-mono text-xs uppercase tracking-wider text-[#a855f7] transition-colors hover:bg-[#a855f7]/20"
           >
             Suggest Another Category
           </button>
@@ -90,9 +91,13 @@ export default function SuggestForm() {
       )}
 
       {/* CATEGORY DETAILS */}
-      <div className="rounded-card border border-white/10 bg-black/60 p-6 backdrop-blur-md sm:p-8">
+      <div className="relative overflow-hidden rounded-card border border-white/10 bg-black/75 p-6 backdrop-blur-md sm:p-8">
+        <div className="pointer-events-none absolute inset-0 z-0 overflow-hidden rounded-card">
+          <SilkWaves opacity={0.44} speed={0.8} scale={2.2} />
+        </div>
+        <div className="relative z-10">
         <div className="border-b border-white/10 pb-4">
-          <span className="font-mono text-xs uppercase tracking-wider text-[#fb923c]">Step 01</span>
+          <span className="font-mono text-xs uppercase tracking-wider text-[#a855f7]">Step 01</span>
           <h2 className="mt-1 font-heading text-xl font-bold text-white">Your Category Proposal</h2>
           <p className="mt-1 text-sm text-zinc-400">
             Tell us what kind of artistic excellence or cultural contribution our awards should honor.
@@ -102,14 +107,14 @@ export default function SuggestForm() {
         <div className="mt-6 grid gap-6 sm:grid-cols-2">
           <div className="sm:col-span-2">
             <label className="block font-mono text-xs uppercase tracking-wider text-zinc-300">
-              Proposed Category Name <span className="text-[#fb923c]">*</span>
+              Proposed Category Name <span className="text-[#a855f7]">*</span>
             </label>
             <input
               type="text"
               name="name"
               required
               placeholder="e.g. Best DIY Music Venue, Breakthrough Producer, Cultural Anchor of the Year"
-              className="mt-2 w-full rounded border border-white/15 bg-black/80 px-4 py-3 text-white placeholder-zinc-500 focus:border-[#fb923c] focus:outline-none focus:ring-1 focus:ring-[#fb923c]"
+              className="mt-2 w-full rounded border border-white/15 bg-black/80 px-4 py-3 text-white placeholder-zinc-500 focus:border-[#a855f7] focus:outline-none focus:ring-1 focus:ring-[#a855f7]"
             />
           </div>
 
@@ -120,7 +125,7 @@ export default function SuggestForm() {
             <select
               name="discipline"
               defaultValue="Music & Sound"
-              className="mt-2 w-full rounded border border-white/15 bg-black/80 px-4 py-3 text-white focus:border-[#fb923c] focus:outline-none focus:ring-1 focus:ring-[#fb923c]"
+              className="mt-2 w-full rounded border border-white/15 bg-black/80 px-4 py-3 text-white focus:border-[#a855f7] focus:outline-none focus:ring-1 focus:ring-[#a855f7]"
             >
               {DISCIPLINES.map((d) => (
                 <option key={d} value={d} className="bg-zinc-900 text-white">
@@ -138,29 +143,34 @@ export default function SuggestForm() {
               type="text"
               name="example"
               placeholder="Who comes to mind for this award?"
-              className="mt-2 w-full rounded border border-white/15 bg-black/80 px-4 py-3 text-white placeholder-zinc-500 focus:border-[#fb923c] focus:outline-none focus:ring-1 focus:ring-[#fb923c]"
+              className="mt-2 w-full rounded border border-white/15 bg-black/80 px-4 py-3 text-white placeholder-zinc-500 focus:border-[#a855f7] focus:outline-none focus:ring-1 focus:ring-[#a855f7]"
             />
           </div>
 
           <div className="sm:col-span-2">
             <label className="block font-mono text-xs uppercase tracking-wider text-zinc-300">
-              Why Does Denver Need This Award? <span className="text-[#fb923c]">*</span>
+              Why Does Denver Need This Award? <span className="text-[#a855f7]">*</span>
             </label>
             <textarea
               name="why"
               required
               rows={4}
               placeholder="Explain who this award honors, why it matters, and how it elevates the Mile High creative scene..."
-              className="mt-2 w-full rounded border border-white/15 bg-black/80 px-4 py-3 text-white placeholder-zinc-500 focus:border-[#fb923c] focus:outline-none focus:ring-1 focus:ring-[#fb923c]"
+              className="mt-2 w-full rounded border border-white/15 bg-black/80 px-4 py-3 text-white placeholder-zinc-500 focus:border-[#a855f7] focus:outline-none focus:ring-1 focus:ring-[#a855f7]"
             />
           </div>
+        </div>
         </div>
       </div>
 
       {/* SUGGESTOR CONTACT */}
-      <div className="rounded-card border border-white/10 bg-black/60 p-6 backdrop-blur-md sm:p-8">
+      <div className="relative overflow-hidden rounded-card border border-white/10 bg-black/75 p-6 backdrop-blur-md sm:p-8">
+        <div className="pointer-events-none absolute inset-0 z-0 overflow-hidden rounded-card">
+          <SilkWaves opacity={0.44} speed={0.8} scale={2.2} />
+        </div>
+        <div className="relative z-10">
         <div className="border-b border-white/10 pb-4">
-          <span className="font-mono text-xs uppercase tracking-wider text-[#fb923c]">Step 02</span>
+          <span className="font-mono text-xs uppercase tracking-wider text-[#a855f7]">Step 02</span>
           <h2 className="mt-1 font-heading text-xl font-bold text-white">Your Contact Information</h2>
           <p className="mt-1 text-sm text-zinc-400">
             We’ll email you if your category is selected for the 2027 ballot.
@@ -176,22 +186,23 @@ export default function SuggestForm() {
               type="text"
               name="suggestor_name"
               placeholder="Your name"
-              className="mt-2 w-full rounded border border-white/15 bg-black/80 px-4 py-3 text-white placeholder-zinc-500 focus:border-[#fb923c] focus:outline-none focus:ring-1 focus:ring-[#fb923c]"
+              className="mt-2 w-full rounded border border-white/15 bg-black/80 px-4 py-3 text-white placeholder-zinc-500 focus:border-[#a855f7] focus:outline-none focus:ring-1 focus:ring-[#a855f7]"
             />
           </div>
 
           <div>
             <label className="block font-mono text-xs uppercase tracking-wider text-zinc-300">
-              Your Email Address <span className="text-[#fb923c]">*</span>
+              Your Email Address <span className="text-[#a855f7]">*</span>
             </label>
             <input
               type="email"
               name="suggestor_email"
               required
               placeholder="you@example.com"
-              className="mt-2 w-full rounded border border-white/15 bg-black/80 px-4 py-3 text-white placeholder-zinc-500 focus:border-[#fb923c] focus:outline-none focus:ring-1 focus:ring-[#fb923c]"
+              className="mt-2 w-full rounded border border-white/15 bg-black/80 px-4 py-3 text-white placeholder-zinc-500 focus:border-[#a855f7] focus:outline-none focus:ring-1 focus:ring-[#a855f7]"
             />
           </div>
+        </div>
         </div>
       </div>
 
@@ -206,7 +217,7 @@ export default function SuggestForm() {
         <button
           type="submit"
           disabled={isPending}
-          className="rounded-button border border-[#fb923c] bg-[#fb923c] px-8 py-3.5 font-mono text-xs uppercase tracking-wider text-black font-semibold shadow-[0_0_20px_rgba(251,146,60,0.4)] transition-all hover:bg-[#fb923c]/90 disabled:opacity-50"
+          className="rounded-button border border-[#a855f7] bg-[#a855f7] px-8 py-3.5 font-mono text-xs uppercase tracking-wider text-black font-semibold shadow-[0_0_20px_rgba(168, 85, 247,0.4)] transition-all hover:bg-[#a855f7]/90 disabled:opacity-50"
         >
           {isPending ? "Submitting Suggestion..." : "Submit Category Proposal →"}
         </button>

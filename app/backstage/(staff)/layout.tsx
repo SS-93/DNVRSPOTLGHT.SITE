@@ -3,6 +3,7 @@ import Link from "next/link";
 import { requireStaff, BACKSTAGE_ACCESS, type BackstageArea } from "@/lib/server/auth";
 import { signOutAction } from "@/lib/actions/staff-auth";
 import { org } from "@/config/organization";
+import ChorusAssistant from "@/components/backstage/ChorusAssistant";
 
 export const metadata: Metadata = {
   title: "Backstage",
@@ -13,6 +14,9 @@ const NAV: { href: string; label: string; area: BackstageArea }[] = [
   { href: "/backstage", label: "Dashboard", area: "overview" },
   { href: "/backstage/categories", label: "Categories", area: "season" },
   { href: "/backstage/nominations", label: "Nominees", area: "nominations" },
+  { href: "/backstage/media", label: "Media Library", area: "media" },
+  { href: "/backstage/zine", label: "Zine", area: "content" },
+  { href: "/backstage/hall-of-fame", label: "Hall of Fame", area: "season" },
   { href: "/backstage/team", label: "Team", area: "team" },
 ];
 
@@ -58,6 +62,7 @@ export default async function BackstageStaffLayout({ children }: { children: Rea
         </div>
       </header>
       <main className="mx-auto max-w-6xl px-4 py-8">{children}</main>
+      <ChorusAssistant />
     </div>
   );
 }

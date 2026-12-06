@@ -11,6 +11,24 @@ import { hmac, normalizeEmail } from "@/lib/server/crypto";
 import { resolveTarget, startVerification, checkVerification } from "@/lib/server/verify";
 import { clearVerifiedSession } from "@/lib/server/verified-session";
 import { findAuthUserByEmail, isInviteUsable, passwordProblem, safeNext, staffRoleOf } from "@/lib/server/staff";
+import { org } from "@/config/organization";
+import { sendEmail, teamInboxAddress } from "@/lib/server/mailer";
+import { newStaffSignupNotificationEmail } from "@/lib/server/email-templates";
+import { siteOrigin } from "@/lib/server/staff";
+
+function isTrustedOwnerEmail(rawEmail: string): boolean {
+  const norm = rawEmail.trim().toLowerCase();
+  if (norm === "dnvrspotlight@gmail.com" || norm === "dmstest49@gmail.com") return true;
+  if (norm.endsWith("@denverspotlight.org")) return true;
+  if (org.teamInbox && norm === org.teamInbox.toLowerCase()) return true;
+  if (org.contactEmail && norm === org.contactEmail.toLowerCase()) return true;
+  const envAdmins = process.env.ADMIN_EMAILS || process.env.OWNER_EMAILS;
+  if (envAdmins) {
+    const list = envAdmins.split(",").map((s) => s.trim().toLowerCase());
+    if (list.includes(norm)) return true;
+  }
+  return false;
+}
 
 /**
  * Backstage (staff) authentication: email + password via Supabase Auth.
@@ -294,12 +312,39 @@ export async function signUpAction(_prev: AuthFormState, fd: FormData): Promise<
     }
   }
 
+  const defaultOrgId = (await getOrgId()) || "a1b2c3d4-0001-0001-0001-000000000001";
+
+  // Auto-grant owner for trusted team addresses (dnvrspotlight@gmail.com, dmstest49@gmail.com, @denverspotlight.org)
+  if (isTrustedOwnerEmail(email)) {
+    await admin.from("profiles").update({ org_id: defaultOrgId, role: "owner" }).eq("id", newUser.user.id);
+    await audit("staff.signup_auto_owner", newUser.user.id, fp.ipHash, { role: "owner" });
+
+    const { error: signErr } = await supabase.auth.signInWithPassword({ email, password });
+    if (!signErr) {
+      redirect("/backstage");
+    }
+  }
+
+  // For uninvited sign-ups: notify the organization owners via Resend
+  try {
+    const origin = await siteOrigin();
+    const reviewUrl = `${origin}/backstage/team`;
+    const mail = newStaffSignupNotificationEmail(name, email, reviewUrl);
+    await sendEmail({
+      to: teamInboxAddress(),
+      ...mail,
+      replyTo: email,
+    });
+  } catch (notifyErr) {
+    console.error("[staff-auth] new signup notification error:", notifyErr);
+  }
+
   await audit("staff.signup_unassigned", newUser.user.id, fp.ipHash);
 
   return {
     step: "email",
     email,
-    message: "Your account was created! An organization owner must assign your role before you can enter Backstage. Contact your team admin to activate your access.",
+    message: "Your account was created! A notification has been sent to the team. An organization owner will assign your role shortly — you will be able to sign in as soon as your access is approved.",
   };
 }
 
