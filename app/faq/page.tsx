@@ -34,7 +34,7 @@ export default async function FaqPage() {
   const grouped = hasCategories ? groupFaqsByCategory(faqItems) : [];
 
   return (
-    <div className="flex min-h-screen flex-col bg-black text-white selection:bg-[#D50AE7] selection:text-white">
+    <div className="flex min-h-[100dvh] flex-col bg-black text-white selection:bg-[#D50AE7] selection:text-white">
       <SiteMenu />
 
       <main className="relative flex-1 overflow-hidden">
@@ -45,7 +45,7 @@ export default async function FaqPage() {
         />
 
         {/* Header */}
-        <section className="px-6 pb-12 pt-16 md:px-10 md:pt-24">
+        <section className="px-4 pb-10 pt-12 sm:px-6 sm:pb-12 sm:pt-16 md:px-10 md:pt-24">
           <div className="mx-auto max-w-4xl">
             <nav aria-label="Breadcrumb" className="mb-8">
               <Link
@@ -78,7 +78,7 @@ export default async function FaqPage() {
         </section>
 
         {/* FAQ Accordions */}
-        <section className="px-6 pb-20 md:px-10">
+        <section className="px-4 pb-16 sm:px-6 sm:pb-20 md:px-10">
           <div className="mx-auto max-w-4xl space-y-10">
             {faqItems.length === 0 ? (
               <div className="relative overflow-hidden rounded-2xl bg-gradient-to-b from-white/[0.05] via-black/60 to-transparent px-8 py-14 text-center backdrop-blur-xl">
@@ -101,11 +101,11 @@ export default async function FaqPage() {
                     className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-[#a855f7]/55 to-transparent"
                     aria-hidden="true"
                   />
-                  <div className="mb-5 flex items-center justify-between gap-4">
-                    <h2 className="font-mono text-xs font-medium uppercase tracking-[0.26em] text-[#d8b4fe]">
+                  <div className="mb-5 flex flex-wrap items-center justify-between gap-2 sm:gap-4">
+                    <h2 className="font-mono text-xs font-medium uppercase tracking-[0.2em] text-[#d8b4fe] sm:tracking-[0.26em]">
                       {group.category}
                     </h2>
-                    <span className="font-mono text-[11px] text-zinc-500">
+                    <span className="shrink-0 font-mono text-[11px] text-zinc-500">
                       {group.items.length} {group.items.length === 1 ? "question" : "questions"}
                     </span>
                   </div>

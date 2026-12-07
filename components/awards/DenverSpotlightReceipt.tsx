@@ -337,19 +337,19 @@ export default function DenverSpotlightReceipt({
         <span className="block font-mono text-[11px] uppercase tracking-wider text-zinc-400">
           Email Me This Receipt
         </span>
-        <div className="mt-2 flex gap-2">
+        <div className="mt-2 flex flex-col gap-2 sm:flex-row">
           <input
             type="email"
             required
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             placeholder="Enter your email..."
-            className="flex-1 rounded border border-white/15 bg-black/80 px-3 py-2 text-xs text-white placeholder-zinc-500 focus:border-[#a855f7] focus:outline-none"
+            className="min-w-0 flex-1 rounded border border-white/15 bg-black/80 px-3 py-2 text-xs text-white placeholder-zinc-500 focus:border-[#a855f7] focus:outline-none"
           />
           <button
             type="submit"
             disabled={emailStatus === "sending"}
-            className="rounded border border-[#a855f7] bg-[#a855f7] px-4 py-2 font-mono text-xs font-semibold uppercase tracking-wider text-black transition-colors hover:bg-[#a855f7]/90 disabled:opacity-50"
+            className="shrink-0 rounded border border-[#a855f7] bg-[#a855f7] px-4 py-2 font-mono text-xs font-semibold uppercase tracking-wider text-black transition-colors hover:bg-[#a855f7]/90 disabled:opacity-50"
           >
             {emailStatus === "sending" ? "Sending..." : "Send"}
           </button>

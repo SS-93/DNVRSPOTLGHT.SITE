@@ -238,7 +238,7 @@ export default function ArrivalIntro({ children }: { children: ReactNode }) {
                 event.stopPropagation();
                 skip();
               }}
-              className="absolute right-5 top-5 z-20 rounded-pill border border-white/15 px-4 py-2 font-mono text-[10px] uppercase tracking-[0.25em] text-ink-muted transition-colors hover:border-white/40 hover:text-white"
+              className="absolute right-[max(1rem,env(safe-area-inset-right))] top-[max(1rem,env(safe-area-inset-top))] z-20 rounded-pill border border-white/15 px-4 py-2 font-mono text-[10px] uppercase tracking-[0.25em] text-ink-muted transition-colors hover:border-white/40 hover:text-white"
             >
               Skip intro
             </button>

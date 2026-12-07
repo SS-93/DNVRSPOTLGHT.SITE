@@ -29,7 +29,7 @@ export default async function AboutPage() {
   const hasMission = Boolean(about.mission.trim());
 
   return (
-    <div className="flex min-h-screen flex-col bg-black text-white selection:bg-[#D50AE7] selection:text-white">
+    <div className="flex min-h-[100dvh] flex-col bg-black text-white selection:bg-[#D50AE7] selection:text-white">
       <SiteMenu />
 
       <main className="relative flex-1 overflow-hidden">
@@ -44,7 +44,7 @@ export default async function AboutPage() {
         />
 
         {/* ── Hero Section ── */}
-        <section className="px-6 pb-16 pt-20 md:px-10 md:pt-28">
+        <section className="px-4 pb-12 pt-12 sm:px-6 sm:pb-16 sm:pt-20 md:px-10 md:pt-28">
           <div className="mx-auto max-w-4xl text-center">
             <div className="inline-flex items-center gap-2.5 rounded-full bg-gradient-to-r from-white/10 via-[#a855f7]/25 to-white/10 px-4 py-1.5 backdrop-blur-xl">
               <Sparkles className="h-3.5 w-3.5 text-[#d8b4fe]" aria-hidden="true" />
@@ -94,16 +94,16 @@ export default async function AboutPage() {
 
         {/* ── Story & Mission Editorial Cards ── */}
         {(hasStory || hasMission) && (
-          <section className="px-6 py-12 md:px-10">
+          <section className="px-4 py-10 sm:px-6 sm:py-12 md:px-10">
             <div className="mx-auto max-w-5xl">
               <div
-                className="mb-12 h-px w-full bg-gradient-to-r from-transparent via-white/20 to-transparent"
+                className="mb-10 h-px w-full bg-gradient-to-r from-transparent via-white/20 to-transparent sm:mb-12"
                 aria-hidden="true"
               />
 
-              <div className={`grid gap-8 ${hasStory && hasMission ? "md:grid-cols-2" : "max-w-3xl mx-auto"}`}>
+              <div className={`grid gap-6 sm:gap-8 ${hasStory && hasMission ? "md:grid-cols-2" : "max-w-3xl mx-auto"}`}>
                 {hasStory && (
-                  <article className="relative overflow-hidden rounded-2xl bg-gradient-to-b from-white/[0.05] via-black/40 to-transparent p-8 backdrop-blur-xl">
+                  <article className="relative overflow-hidden rounded-2xl bg-gradient-to-b from-white/[0.05] via-black/40 to-transparent p-6 backdrop-blur-xl sm:p-8">
                     <div
                       className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-[#a855f7]/60 to-transparent"
                       aria-hidden="true"
@@ -121,7 +121,7 @@ export default async function AboutPage() {
                 )}
 
                 {hasMission && (
-                  <article className="relative overflow-hidden rounded-2xl bg-gradient-to-b from-[#9333ea]/[0.12] via-black/40 to-transparent p-8 backdrop-blur-xl">
+                  <article className="relative overflow-hidden rounded-2xl bg-gradient-to-b from-[#9333ea]/[0.12] via-black/40 to-transparent p-6 backdrop-blur-xl sm:p-8">
                     <div
                       className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-[#D50AE7]/60 to-transparent"
                       aria-hidden="true"

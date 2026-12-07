@@ -31,7 +31,7 @@ export default function BucketsPortalClient() {
   };
 
   return (
-    <div data-form-theme="buckets" className="relative min-h-screen overflow-hidden bg-[#02090b] text-[#d6f5f2] selection:bg-teal-500 selection:text-black">
+    <div data-form-theme="buckets" className="relative min-h-[100dvh] overflow-hidden bg-[#02090b] text-[#d6f5f2] selection:bg-teal-500 selection:text-black">
       {/* Deep Matrix-Teal Backrooms Corridor Atmosphere */}
       <div
         aria-hidden="true"

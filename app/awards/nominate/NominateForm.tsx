@@ -521,7 +521,7 @@ export default function NominateForm({
                                 {isDone ? <Check className="h-3.5 w-3.5" /> : groupIdx + 1}
                               </span>
                               <div className="min-w-0">
-                                <h3 className="truncate font-mono text-xs font-semibold uppercase tracking-widest text-white">
+                                <h3 className="truncate font-mono text-xs font-semibold uppercase tracking-wider text-white sm:tracking-widest">
                                   {group.tag}
                                 </h3>
                                 <p className="font-mono text-[10px] text-zinc-500">
@@ -531,10 +531,11 @@ export default function NominateForm({
                               </div>
                             </div>
 
-                            <div className="flex shrink-0 items-center gap-2.5">
+                            <div className="flex shrink-0 items-center gap-2">
                               {selectedInGroup > 0 ? (
-                                <span className="rounded-full border border-[#D50AE7]/50 bg-[#D50AE7]/20 px-2.5 py-0.5 font-mono text-[10px] font-semibold text-[#d8b4fe]">
-                                  {selectedInGroup} / {group.items.length} selected
+                                <span className="rounded-full border border-[#D50AE7]/50 bg-[#D50AE7]/20 px-2 py-0.5 font-mono text-[10px] font-semibold text-[#d8b4fe] sm:px-2.5">
+                                  {selectedInGroup}/{group.items.length}
+                                  <span className="hidden sm:inline"> selected</span>
                                 </span>
                               ) : isDone ? (
                                 <span className="rounded-full border border-white/15 bg-white/5 px-2.5 py-0.5 font-mono text-[10px] text-zinc-400">
@@ -694,20 +695,20 @@ export default function NominateForm({
       )}
 
       {/* NAVIGATION */}
-      <div className="flex items-center justify-between gap-4">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           {step > 0 ? (
             <button
               type="button"
               onClick={goBack}
-              className="rounded-button border border-white/15 px-6 py-3 font-mono text-xs uppercase tracking-wider text-zinc-300 transition-colors hover:text-white"
+              className="rounded-button border border-white/15 px-4 py-3 font-mono text-xs uppercase tracking-wider text-zinc-300 transition-colors hover:text-white sm:px-6"
             >
               ← Back
             </button>
           ) : (
             <Link
               href="/"
-              className="rounded-button border border-white/15 px-6 py-3 font-mono text-xs uppercase tracking-wider text-zinc-300 transition-colors hover:text-white"
+              className="inline-block rounded-button border border-white/15 px-4 py-3 font-mono text-xs uppercase tracking-wider text-zinc-300 transition-colors hover:text-white sm:px-6"
             >
               Cancel
             </Link>
@@ -718,15 +719,15 @@ export default function NominateForm({
           <button
             type="submit"
             disabled={isPending}
-            className="rounded-button border border-[#a855f7] bg-[#a855f7] px-8 py-3.5 font-mono text-xs uppercase tracking-wider text-black font-semibold shadow-[0_0_20px_rgba(168,85,247,0.4)] transition-all hover:bg-[#a855f7]/90 disabled:opacity-50"
+            className="rounded-button border border-[#a855f7] bg-[#a855f7] px-5 py-3.5 font-mono text-xs uppercase tracking-wider text-black font-semibold shadow-[0_0_20px_rgba(168,85,247,0.4)] transition-all hover:bg-[#a855f7]/90 disabled:opacity-50 sm:px-8"
           >
-            {isPending ? "Submitting Nomination..." : "Submit Nomination →"}
+            {isPending ? "Submitting..." : "Submit Nomination →"}
           </button>
         ) : (
           <button
             type="button"
             onClick={goNext}
-            className="rounded-button border border-[#a855f7] bg-[#a855f7] px-8 py-3.5 font-mono text-xs uppercase tracking-wider text-black font-semibold shadow-[0_0_20px_rgba(168,85,247,0.4)] transition-all hover:bg-[#a855f7]/90"
+            className="rounded-button border border-[#a855f7] bg-[#a855f7] px-6 py-3.5 font-mono text-xs uppercase tracking-wider text-black font-semibold shadow-[0_0_20px_rgba(168,85,247,0.4)] transition-all hover:bg-[#a855f7]/90 sm:px-8"
           >
             Next →
           </button>

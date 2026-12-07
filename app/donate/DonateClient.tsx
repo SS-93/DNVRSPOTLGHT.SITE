@@ -149,7 +149,7 @@ export default function DonateClient({
 
                     {portal.handle ? (
                       <div className="flex items-center justify-between gap-2 rounded-lg border border-white/10 bg-black/70 px-3 py-2">
-                        <code className="truncate font-mono text-xs text-[#f5d0fe]">
+                        <code className="min-w-0 flex-1 truncate font-mono text-xs text-[#f5d0fe]">
                           {portal.handle}
                         </code>
                         <button
@@ -236,7 +236,7 @@ export default function DonateClient({
           </p>
           <Link
             href="/get-involved/sponsors"
-            className="inline-flex shrink-0 items-center gap-2 rounded-full border border-purple-500/40 bg-purple-950/35 px-5 py-2.5 font-mono text-xs font-semibold uppercase tracking-wider text-[#d8b4fe] transition hover:bg-purple-800/50 hover:text-white"
+            className="inline-flex w-full items-center justify-center gap-2 rounded-full border border-purple-500/40 bg-purple-950/35 px-5 py-2.5 text-center font-mono text-xs font-semibold uppercase tracking-wider text-[#d8b4fe] transition hover:bg-purple-800/50 hover:text-white sm:w-auto sm:shrink-0"
           >
             Corporate &amp; Event Sponsorships
             <ArrowRight className="h-3.5 w-3.5" />

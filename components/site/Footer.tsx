@@ -12,15 +12,15 @@ const FOOTER_LINKS = [
 
 export default function Footer() {
   return (
-    <footer className="mt-auto border-t border-line bg-[#050505] px-6 py-10 text-center">
+    <footer className="mt-auto border-t border-line bg-[#050505] px-4 pt-10 pb-[max(2.5rem,env(safe-area-inset-bottom))] text-center sm:px-6">
       <div className="mx-auto flex max-w-6xl flex-col items-center gap-4">
         <span className="font-heading text-base text-ink">{org.name}</span>
-        <nav className="flex flex-wrap justify-center gap-x-4 gap-y-2" aria-label="Footer navigation">
+        <nav className="flex flex-wrap justify-center gap-x-3 gap-y-1 sm:gap-x-4" aria-label="Footer navigation">
           {FOOTER_LINKS.map((n) => (
             <Link
               key={n.href}
               href={n.href}
-              className="text-xs uppercase tracking-wider text-ink-faint transition-colors hover:text-primary"
+              className="inline-block px-1.5 py-1.5 text-xs uppercase tracking-wider text-ink-faint transition-colors hover:text-primary"
             >
               {n.label}
             </Link>
@@ -28,18 +28,18 @@ export default function Footer() {
         </nav>
         <a
           href={`mailto:${org.publicEmail}`}
-          className="text-xs text-ink-faint transition-colors hover:text-primary"
+          className="inline-block break-all py-1 text-xs text-ink-faint transition-colors hover:text-primary"
         >
           {org.publicEmail}
         </a>
-        <div className="flex gap-4">
+        <div className="flex flex-wrap justify-center gap-3 sm:gap-4">
           {org.socials.map((s) => (
             <a
               key={s.label}
               href={s.href}
               target="_blank"
               rel="noreferrer"
-              className="text-xs text-ink-faint transition-colors hover:text-primary"
+              className="inline-block px-1.5 py-1.5 text-xs text-ink-faint transition-colors hover:text-primary"
             >
               {s.label}
             </a>

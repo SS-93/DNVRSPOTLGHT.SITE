@@ -38,7 +38,7 @@ export default function HallOfFameComingSoonLive({
   }, [effectiveStage]);
 
   return (
-    <div className="relative min-h-[calc(100vh-5rem)] w-full overflow-hidden bg-black text-white">
+    <div className="relative min-h-[calc(100dvh-5rem)] w-full overflow-hidden bg-black text-white">
       <AnimatePresence mode="wait">
         {effectiveStage === "intro" ? (
           <motion.section
@@ -47,7 +47,7 @@ export default function HallOfFameComingSoonLive({
             animate={{ opacity: 1 }}
             exit={{ opacity: 0, scale: 1.06, filter: "blur(10px)" }}
             transition={{ duration: 0.75, ease: [0.22, 1, 0.36, 1] }}
-            className="relative h-[calc(100vh-5rem)] min-h-[600px] w-full overflow-hidden bg-black"
+            className="relative h-[calc(100dvh-5rem)] min-h-[480px] w-full overflow-hidden bg-black sm:min-h-[600px]"
           >
             <div
               aria-hidden="true"
@@ -139,7 +139,7 @@ export default function HallOfFameComingSoonLive({
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             transition={{ duration: 0.75, ease: [0.22, 1, 0.36, 1] }}
-            className="relative flex min-h-[calc(100vh-5rem)] w-full items-center justify-center overflow-hidden bg-black"
+            className="relative flex min-h-[calc(100dvh-5rem)] w-full items-center justify-center overflow-hidden bg-black"
           >
             {/* Full-bleed Live Passage Tunnel Backdrop (Passage View Only) */}
             <div className="absolute inset-0 z-0">

@@ -266,28 +266,28 @@ export default function GalleryClient({
       {/* Editorial Line-and-Title Album Selector (matches submission form StepStatusBar) */}
       <div className="space-y-4 pt-2" role="region" aria-label="Album selector">
         {/* Line Header with Prev / Next Album Arrows */}
-        <div className="flex items-center gap-3 sm:gap-5">
+        <div className="flex items-center gap-2 sm:gap-5">
           <span
             aria-hidden="true"
-            className="h-px flex-1 bg-gradient-to-r from-transparent via-[#2563eb]/50 to-[#a855f7]/80"
+            className="hidden h-px flex-1 bg-gradient-to-r from-transparent via-[#2563eb]/50 to-[#a855f7]/80 sm:block"
           />
 
-          <div className="flex shrink-0 items-center gap-3 sm:gap-4">
+          <div className="mx-auto flex min-w-0 items-center justify-center gap-2.5 sm:mx-0 sm:shrink-0 sm:gap-4">
             <button
               type="button"
               onClick={prevAlbum}
               disabled={albumSlots.length <= 1}
               aria-label="Previous album"
               title="Previous album"
-              className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-full border border-white/15 bg-white/[0.04] text-neutral-300 transition hover:border-[#a855f7] hover:bg-purple-950/50 hover:text-white disabled:cursor-not-allowed disabled:opacity-35"
+              className="inline-flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-full border border-white/15 bg-white/[0.04] text-neutral-300 transition hover:border-[#a855f7] hover:bg-purple-950/50 hover:text-white disabled:cursor-not-allowed disabled:opacity-35 sm:h-8 sm:w-8"
             >
               <ChevronLeft className="h-4 w-4" />
             </button>
 
-            <span className="whitespace-nowrap font-mono text-[11px] uppercase tracking-[0.25em] text-neutral-400">
+            <span className="text-center font-mono text-[10px] uppercase tracking-[0.14em] text-neutral-400 sm:whitespace-nowrap sm:text-[11px] sm:tracking-[0.25em]">
               Album {activeAlbumIndex + 1}{" "}
               <span className="text-neutral-600">/</span> {albumSlots.length}
-              <span className="mx-2 text-neutral-600">·</span>
+              <span className="mx-1.5 text-neutral-600 sm:mx-2">·</span>
               <span className="text-[#d8b4fe]">
                 {filtered.length} {filtered.length === 1 ? "Frame" : "Frames"}
               </span>
@@ -299,7 +299,7 @@ export default function GalleryClient({
               disabled={albumSlots.length <= 1}
               aria-label="Next album"
               title="Next album"
-              className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-full border border-white/15 bg-white/[0.04] text-neutral-300 transition hover:border-[#a855f7] hover:bg-purple-950/50 hover:text-white disabled:cursor-not-allowed disabled:opacity-35"
+              className="inline-flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-full border border-white/15 bg-white/[0.04] text-neutral-300 transition hover:border-[#a855f7] hover:bg-purple-950/50 hover:text-white disabled:cursor-not-allowed disabled:opacity-35 sm:h-8 sm:w-8"
             >
               <ChevronRight className="h-4 w-4" />
             </button>
@@ -307,7 +307,7 @@ export default function GalleryClient({
 
           <span
             aria-hidden="true"
-            className="h-px flex-1 bg-gradient-to-l from-transparent via-[#94a3b8]/50 to-[#a855f7]/80"
+            className="hidden h-px flex-1 bg-gradient-to-l from-transparent via-[#94a3b8]/50 to-[#a855f7]/80 sm:block"
           />
         </div>
 
@@ -426,7 +426,7 @@ export default function GalleryClient({
           onClick={closeLightbox}
         >
           <div
-            className="relative max-h-[95vh] w-full max-w-5xl overflow-y-auto rounded-2xl border border-white/20 bg-neutral-950 p-4 sm:p-6 shadow-2xl"
+            className="relative max-h-[92dvh] w-full max-w-5xl overflow-y-auto rounded-2xl border border-white/20 bg-neutral-950 p-4 sm:p-6 shadow-2xl"
             onClick={(e) => e.stopPropagation()}
             onTouchStart={(e) => {
               const t = e.touches[0];
@@ -451,11 +451,11 @@ export default function GalleryClient({
           >
             {/* Top Bar: Counter + Close */}
             <div className="mb-3 flex items-center justify-between gap-3">
-              <div className="flex items-center gap-2 font-mono text-xs text-neutral-400">
-                <span className="rounded-full border border-purple-500/40 bg-purple-950/40 px-2.5 py-0.5 text-[#d8b4fe]">
+              <div className="flex min-w-0 flex-1 items-center gap-2 font-mono text-xs text-neutral-400">
+                <span className="shrink-0 rounded-full border border-purple-500/40 bg-purple-950/40 px-2.5 py-0.5 text-[#d8b4fe]">
                   {selectedIndex + 1} / {filtered.length}
                 </span>
-                <span className="truncate text-[#a855f7] font-semibold">
+                <span className="min-w-0 truncate text-[#a855f7] font-semibold">
                   {activeTag !== "all" && activeSlot ? activeSlot.title : selectedPhoto.event}
                 </span>
               </div>
@@ -463,7 +463,7 @@ export default function GalleryClient({
               <button
                 type="button"
                 onClick={closeLightbox}
-                className="rounded-full border border-white/20 bg-black/80 p-2 text-white transition hover:border-purple-400 hover:bg-neutral-800"
+                className="shrink-0 rounded-full border border-white/20 bg-black/80 p-2 text-white transition hover:border-purple-400 hover:bg-neutral-800"
                 aria-label="Close gallery viewer"
               >
                 <X className="h-4 w-4 sm:h-5 sm:w-5" />
@@ -472,15 +472,15 @@ export default function GalleryClient({
 
             <div className="space-y-4">
               {/* Media Viewport with Left / Right Arrows */}
-              <div className="relative flex max-h-[62vh] min-h-[240px] w-full items-center justify-center overflow-hidden rounded-xl bg-black">
+              <div className="relative flex max-h-[60dvh] min-h-[220px] w-full items-center justify-center overflow-hidden rounded-xl bg-black">
                 {canNavigate && (
                   <button
                     type="button"
                     onClick={goPrev}
                     aria-label="Previous photo"
-                    className="absolute left-2 sm:left-3 top-1/2 z-10 -translate-y-1/2 rounded-full border border-white/20 bg-black/75 p-2 sm:p-2.5 text-white backdrop-blur transition hover:border-[#a855f7] hover:bg-purple-950/80 hover:text-[#d8b4fe]"
+                    className="hidden sm:flex absolute left-3 top-1/2 z-10 -translate-y-1/2 rounded-full border border-white/20 bg-black/75 p-2.5 text-white backdrop-blur transition hover:border-[#a855f7] hover:bg-purple-950/80 hover:text-[#d8b4fe]"
                   >
-                    <ChevronLeft className="h-5 w-5 sm:h-6 sm:w-6" />
+                    <ChevronLeft className="h-6 w-6" />
                   </button>
                 )}
 
@@ -490,14 +490,14 @@ export default function GalleryClient({
                     src={selectedPhoto.url}
                     controls
                     autoPlay
-                    className="max-h-[62vh] w-auto object-contain rounded-lg"
+                    className="max-h-[60dvh] w-auto object-contain rounded-lg"
                   />
                 ) : (
                   <img
                     key={selectedPhoto.id}
                     src={selectedPhoto.url}
                     alt={selectedPhoto.title}
-                    className="max-h-[62vh] w-auto select-none object-contain rounded-lg"
+                    className="max-h-[60dvh] w-auto select-none object-contain rounded-lg"
                   />
                 )}
 
@@ -506,9 +506,9 @@ export default function GalleryClient({
                     type="button"
                     onClick={goNext}
                     aria-label="Next photo"
-                    className="absolute right-2 sm:right-3 top-1/2 z-10 -translate-y-1/2 rounded-full border border-white/20 bg-black/75 p-2 sm:p-2.5 text-white backdrop-blur transition hover:border-[#a855f7] hover:bg-purple-950/80 hover:text-[#d8b4fe]"
+                    className="hidden sm:flex absolute right-3 top-1/2 z-10 -translate-y-1/2 rounded-full border border-white/20 bg-black/75 p-2.5 text-white backdrop-blur transition hover:border-[#a855f7] hover:bg-purple-950/80 hover:text-[#d8b4fe]"
                   >
-                    <ChevronRight className="h-5 w-5 sm:h-6 sm:w-6" />
+                    <ChevronRight className="h-6 w-6" />
                   </button>
                 )}
               </div>
@@ -535,14 +535,14 @@ export default function GalleryClient({
                   </div>
                 </div>
 
-                <div className="flex items-center gap-2.5">
+                <div className="flex flex-wrap items-center gap-2.5">
                   {canNavigate && (
                     <div className="flex items-center gap-1.5 sm:hidden">
                       <button
                         type="button"
                         onClick={goPrev}
                         aria-label="Previous photo"
-                        className="rounded-full border border-white/15 bg-white/5 p-2 text-white hover:border-[#a855f7]"
+                        className="rounded-full border border-white/15 bg-white/5 p-2.5 text-white hover:border-[#a855f7]"
                       >
                         <ChevronLeft className="h-4 w-4" />
                       </button>
@@ -550,7 +550,7 @@ export default function GalleryClient({
                         type="button"
                         onClick={goNext}
                         aria-label="Next photo"
-                        className="rounded-full border border-white/15 bg-white/5 p-2 text-white hover:border-[#a855f7]"
+                        className="rounded-full border border-white/15 bg-white/5 p-2.5 text-white hover:border-[#a855f7]"
                       >
                         <ChevronRight className="h-4 w-4" />
                       </button>

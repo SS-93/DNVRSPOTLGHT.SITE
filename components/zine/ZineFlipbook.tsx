@@ -1056,14 +1056,14 @@ export default function ZineFlipbook({
           )}
         </div>
 
-        {/* Floating Prev / Next Page Turn Arrows */}
+        {/* Floating Prev / Next Page Turn Arrows (desktop; mobile uses swipe + larger bottom controls) */}
         {totalPositions > 1 ? (
           <>
             <button
               type="button"
               onClick={goPrev}
               disabled={!canGoPrev}
-              className="absolute left-3 top-1/2 z-30 -translate-y-1/2 cursor-pointer rounded-full border border-white/20 bg-black/75 p-2.5 text-white backdrop-blur-md transition hover:scale-105 hover:border-[#D50AE7] hover:bg-purple-950/70 disabled:cursor-not-allowed disabled:opacity-25 sm:left-4 sm:p-3"
+              className="hidden sm:flex absolute left-4 top-1/2 z-30 -translate-y-1/2 cursor-pointer rounded-full border border-white/20 bg-black/75 p-3 text-white backdrop-blur-md transition hover:scale-105 hover:border-[#D50AE7] hover:bg-purple-950/70 disabled:cursor-not-allowed disabled:opacity-25"
               aria-label="Turn to previous page"
             >
               <ChevronLeft className="h-5 w-5" />
@@ -1072,7 +1072,7 @@ export default function ZineFlipbook({
               type="button"
               onClick={goNext}
               disabled={!canGoNext}
-              className="absolute right-3 top-1/2 z-30 -translate-y-1/2 cursor-pointer rounded-full border border-white/20 bg-black/75 p-2.5 text-white backdrop-blur-md transition hover:scale-105 hover:border-[#D50AE7] hover:bg-purple-950/70 disabled:cursor-not-allowed disabled:opacity-25 sm:right-4 sm:p-3"
+              className="hidden sm:flex absolute right-4 top-1/2 z-30 -translate-y-1/2 cursor-pointer rounded-full border border-white/20 bg-black/75 p-3 text-white backdrop-blur-md transition hover:scale-105 hover:border-[#D50AE7] hover:bg-purple-950/70 disabled:cursor-not-allowed disabled:opacity-25"
               aria-label="Turn to next page"
             >
               <ChevronRight className="h-5 w-5" />
@@ -1089,16 +1089,17 @@ export default function ZineFlipbook({
       ) : null}
 
       {/* Bottom Hint Bar */}
-      <div className="flex flex-wrap items-center justify-between gap-2 border-t border-white/10 bg-black/70 px-4 py-2.5 text-[11px] text-neutral-400">
-        <span className="font-mono uppercase tracking-wider text-neutral-500">
-          Click a page, drag, or use &larr; / &rarr; keys to flip
+      <div className="flex flex-wrap items-center justify-between gap-2 border-t border-white/10 bg-black/70 px-4 py-3 text-[11px] text-neutral-400">
+        <span className="font-mono text-[10px] uppercase tracking-wider text-neutral-500 sm:text-[11px]">
+          <span className="sm:hidden">Swipe or tap Prev / Next to flip</span>
+          <span className="hidden sm:inline">Click a page, drag, or use &larr; / &rarr; keys to flip</span>
         </span>
         <div className="flex items-center gap-2">
           <button
             type="button"
             onClick={goPrev}
             disabled={!canGoPrev}
-            className="cursor-pointer rounded border border-white/15 px-2.5 py-1 font-mono text-[10px] uppercase tracking-wider text-neutral-200 transition hover:border-[#a855f7] disabled:cursor-not-allowed disabled:opacity-30"
+            className="cursor-pointer rounded-lg border border-white/15 px-3.5 py-2 font-mono text-[10px] uppercase tracking-wider text-neutral-200 transition hover:border-[#a855f7] disabled:cursor-not-allowed disabled:opacity-30 sm:px-3 sm:py-1.5"
           >
             &larr; Prev
           </button>
@@ -1106,7 +1107,7 @@ export default function ZineFlipbook({
             type="button"
             onClick={goNext}
             disabled={!canGoNext}
-            className="cursor-pointer rounded border border-white/15 bg-purple-950/40 px-2.5 py-1 font-mono text-[10px] uppercase tracking-wider text-[#d8b4fe] transition hover:border-[#D50AE7] hover:text-white disabled:cursor-not-allowed disabled:opacity-30"
+            className="cursor-pointer rounded-lg border border-white/15 bg-purple-950/40 px-3.5 py-2 font-mono text-[10px] uppercase tracking-wider text-[#d8b4fe] transition hover:border-[#D50AE7] hover:text-white disabled:cursor-not-allowed disabled:opacity-30 sm:px-3 sm:py-1.5"
           >
             Next &rarr;
           </button>

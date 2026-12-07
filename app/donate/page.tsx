@@ -35,7 +35,7 @@ export default async function DonatePage({
   const isPreviewMode = preview === "1" && !config.isPublished;
 
   return (
-    <div className="flex min-h-screen flex-col bg-black text-white selection:bg-[#D50AE7] selection:text-white">
+    <div className="flex min-h-[100dvh] flex-col bg-black text-white selection:bg-[#D50AE7] selection:text-white">
       <SiteMenu />
       <main className="flex-1">
         <DonateClient config={config} isPreviewMode={isPreviewMode} />

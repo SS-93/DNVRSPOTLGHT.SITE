@@ -605,7 +605,7 @@ export default function HallOfFameExperience({
                   </div>
 
                   {/* 3D WebGL2 Sphere */}
-                  <div className="relative z-[1] h-[calc(100vh-9rem)] min-h-[600px] w-full">
+                  <div className="relative z-[1] h-[calc(100dvh-9rem)] min-h-[460px] w-full sm:min-h-[600px]">
                     <WebGLBoundary
                       fallback={
                         <div className="flex h-full flex-col items-center justify-center p-8 text-center">
@@ -632,7 +632,7 @@ export default function HallOfFameExperience({
                         animate={{ opacity: 1, y: 0 }}
                         exit={{ opacity: 0, y: 10 }}
                         transition={{ duration: 0.45, ease: "easeOut" }}
-                        className="absolute bottom-24 left-1/2 z-20 w-[310px] -translate-x-1/2 rounded-2xl border border-purple-500/30 bg-neutral-950/85 p-5 shadow-2xl backdrop-blur-xl"
+                        className="absolute bottom-24 left-1/2 z-20 w-[310px] max-w-[calc(100vw-2rem)] -translate-x-1/2 rounded-2xl border border-purple-500/30 bg-neutral-950/85 p-5 shadow-2xl backdrop-blur-xl"
                       >
                         <div className="mb-3 font-mono text-[10px] font-semibold uppercase tracking-[0.2em] text-[#d8b4fe]">
                           How to Explore
@@ -677,14 +677,14 @@ export default function HallOfFameExperience({
                     <button
                       type="button"
                       onClick={() => setShowHowTo(true)}
-                      className="absolute bottom-6 left-6 z-20 cursor-pointer rounded-full border border-white/15 bg-black/70 px-3.5 py-1.5 font-mono text-[11px] text-neutral-400 backdrop-blur transition hover:border-[#a855f7] hover:text-[#d8b4fe]"
+                      className="absolute bottom-8 left-4 z-20 cursor-pointer rounded-full border border-white/15 bg-black/70 px-3 py-1.5 font-mono text-[10px] text-neutral-400 backdrop-blur transition hover:border-[#a855f7] hover:text-[#d8b4fe] sm:bottom-6 sm:left-6 sm:px-3.5 sm:text-[11px]"
                     >
                       How to use
                     </button>
                   )}
 
                   {/* Subtle bottom hint */}
-                  <div className="pointer-events-none absolute bottom-1.5 left-1/2 z-[2] -translate-x-1/2 font-mono text-[10px] uppercase tracking-[0.18em] text-neutral-500">
+                  <div className="pointer-events-none absolute inset-x-4 bottom-1.5 z-[2] text-center font-mono text-[10px] uppercase tracking-[0.14em] text-neutral-500 sm:tracking-[0.18em]">
                     Drag sphere to spin · Click ↗ for winner details
                   </div>
                 </div>
@@ -697,7 +697,7 @@ export default function HallOfFameExperience({
                       animate={{ opacity: 1, x: 0 }}
                       exit={{ opacity: 0, x: 48 }}
                       transition={{ duration: 0.3, ease: "easeOut" }}
-                      className="fixed inset-y-0 right-0 z-40 flex w-full max-w-[400px] flex-col gap-5 overflow-y-auto border-l border-purple-500/25 bg-neutral-950/95 p-6 shadow-2xl backdrop-blur-2xl lg:static lg:z-20"
+                      className="fixed inset-y-0 right-0 z-50 flex w-full max-w-[400px] flex-col gap-5 overflow-y-auto border-l border-purple-500/25 bg-neutral-950/95 p-6 pt-[max(1.5rem,env(safe-area-inset-top))] shadow-2xl backdrop-blur-2xl lg:static lg:z-20"
                     >
                       <div className="flex items-center justify-between">
                         <span className="font-mono text-[11px] uppercase tracking-[0.2em] text-[#a855f7]">

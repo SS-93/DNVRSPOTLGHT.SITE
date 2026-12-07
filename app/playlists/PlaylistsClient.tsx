@@ -68,12 +68,12 @@ export default function PlaylistsClient({
             >
               <div className="space-y-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div className="flex items-center gap-2">
-                    <span className="flex h-9 w-9 items-center justify-center rounded-xl border border-purple-500/35 bg-purple-950/50 text-[#D50AE7]">
+                  <div className="flex min-w-0 items-center gap-2.5">
+                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-purple-500/35 bg-purple-950/50 text-[#D50AE7]">
                       <Disc3 className="h-5 w-5" />
                     </span>
-                    <div>
-                      <h2 className="font-heading text-xl font-bold text-white">{pl.title}</h2>
+                    <div className="min-w-0">
+                      <h2 className="truncate font-heading text-xl font-bold text-white">{pl.title}</h2>
                       {pl.vibeTag ? (
                         <span className="font-mono text-[10px] uppercase tracking-[0.2em] text-[#d8b4fe]">
                           {pl.vibeTag}

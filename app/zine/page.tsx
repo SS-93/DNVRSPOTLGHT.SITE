@@ -44,9 +44,9 @@ export default async function ZinePage() {
       .limit(1)
       .maybeSingle();
 
-    const overrides = (orgData?.config_overrides as Record<string, any>) ?? {};
+    const overrides = (orgData?.config_overrides as Record<string, unknown>) ?? {};
     if (Array.isArray(overrides.zines) && overrides.zines.length > 0) {
-      issues = overrides.zines;
+      issues = overrides.zines as ZineIssue[];
     }
   }
 
@@ -54,9 +54,9 @@ export default async function ZinePage() {
   const isCuratedFallback = issues.length === 0;
 
   return (
-    <div className="min-h-screen bg-black text-white selection:bg-purple-500 selection:text-white">
+    <div className="min-h-[100dvh] bg-black text-white selection:bg-purple-500 selection:text-white">
       <SiteMenu />
-      <main className="mx-auto max-w-[1400px] px-6 py-12 md:px-10">
+      <main className="mx-auto max-w-[1400px] px-4 py-10 sm:px-6 sm:py-12 md:px-10">
         <div className="mb-10 space-y-3">
           <span className="font-mono text-xs font-semibold uppercase tracking-[0.25em] text-[#a855f7]">
             Denver Spotlight Publications

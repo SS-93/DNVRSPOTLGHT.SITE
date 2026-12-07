@@ -31,7 +31,7 @@ export default function Home() {
       <SiteMenu />
       <main className="flex-1">
         <ArrivalIntro>
-          <div className="min-h-screen">
+          <div className="min-h-[100dvh]">
             <AwardsHero />
           </div>
         </ArrivalIntro>

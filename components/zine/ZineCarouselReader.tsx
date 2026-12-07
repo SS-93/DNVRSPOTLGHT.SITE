@@ -66,9 +66,9 @@ export default function ZineCarouselReader({
       )}
 
       {/* Main Feature Layout */}
-      <div className="grid items-start gap-10 lg:grid-cols-[1fr_380px]">
+      <div className="grid items-start gap-8 sm:gap-10 lg:grid-cols-[1fr_380px]">
         {/* Interactive 3D Digital Book Reader / Video Edition */}
-        <div className="space-y-4">
+        <div className="min-w-0 space-y-4">
           {hasVideoAsset && (activeIssue.kind === "video" || showVideoIntro) ? (
             <div className="space-y-3">
               <div className="relative aspect-[16/10] w-full overflow-hidden rounded-2xl border border-white/15 bg-black shadow-2xl">
@@ -113,7 +113,7 @@ export default function ZineCarouselReader({
         </div>
 
         {/* Issue Metadata & Document Download Card */}
-        <div className="space-y-6 rounded-2xl border border-white/10 bg-neutral-950/80 p-6 backdrop-blur-md sm:p-8">
+        <div className="min-w-0 space-y-6 rounded-2xl border border-white/10 bg-neutral-950/80 p-5 backdrop-blur-md sm:p-8">
           <div className="space-y-2">
             <div className="flex items-center gap-2 font-mono text-xs font-semibold uppercase tracking-widest text-[#a855f7]">
               <span>Issue #{activeIssue.issueNumber}</span>

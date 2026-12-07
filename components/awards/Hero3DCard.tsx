@@ -30,8 +30,12 @@ export default function Hero3DCard({
   const [glare, setGlare] = useState({ x: 50, y: 50, opacity: 0 });
   const [isHovered, setIsHovered] = useState(false);
 
+  const canHoverTilt = () =>
+    typeof window !== "undefined" &&
+    window.matchMedia("(hover: hover) and (pointer: fine)").matches;
+
   const handleMouseMove = useCallback((e: React.MouseEvent<HTMLDivElement>) => {
-    if (!cardRef.current) return;
+    if (!cardRef.current || !canHoverTilt()) return;
     const rect = cardRef.current.getBoundingClientRect();
     const x = e.clientX - rect.left;
     const y = e.clientY - rect.top;
@@ -52,6 +56,7 @@ export default function Hero3DCard({
   }, []);
 
   const handleMouseEnter = useCallback(() => {
+    if (!canHoverTilt()) return;
     setIsHovered(true);
   }, []);
 
@@ -98,13 +103,13 @@ export default function Hero3DCard({
           className="pointer-events-none absolute inset-x-0 top-0 h-[1px] bg-gradient-to-r from-transparent via-[#a855f7]/40 to-transparent transition-opacity duration-300 group-hover:via-[#a855f7]/80"
         />
 
-        {/* 3D Elevated Content Layer */}
+        {/* Elevated Content Layer */}
         <div
           className={cn("relative z-20 flex flex-1 flex-col", horizontal && "sm:flex-row sm:items-center sm:gap-6")}
-          style={{ transform: "translateZ(30px)" }}
+          style={{ transform: isHovered ? "translateZ(30px)" : undefined }}
         >
           <div className="flex-1">
-            <span className="flex items-center justify-between gap-3 font-mono text-eyebrow uppercase text-[#a855f7]">
+            <span className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1.5 font-mono text-eyebrow uppercase tracking-[0.18em] text-[#a855f7] sm:tracking-[0.3em]">
               <span>{eyebrow}</span>
               {live && (
                 <>
@@ -144,7 +149,7 @@ export default function Hero3DCard({
                       animation: subtleDotCycle 7s ease-in-out infinite;
                     }
                   `}</style>
-                  <span className="subtle-live-ring inline-flex items-center gap-1.5 rounded-full border bg-black/50 px-2.5 py-0.5 font-mono text-[10px] font-medium tracking-wider backdrop-blur-sm transition-colors">
+                  <span className="subtle-live-ring inline-flex shrink-0 whitespace-nowrap items-center gap-1.5 rounded-full border bg-black/50 px-2.5 py-0.5 font-mono text-[10px] font-medium tracking-wider backdrop-blur-sm transition-colors">
                     <span className="relative flex h-1.5 w-1.5">
                       <span className="subtle-live-dot absolute inline-flex h-full w-full animate-ping rounded-full opacity-50" />
                       <span className="subtle-live-dot relative inline-flex h-1.5 w-1.5 rounded-full" />
@@ -168,7 +173,7 @@ export default function Hero3DCard({
               "mt-5 font-mono text-xs uppercase tracking-wider text-ink transition-all duration-200 group-hover:translate-x-1 group-hover:text-[#a855f7]",
               horizontal && "shrink-0 sm:mt-0"
             )}
-            style={{ transform: "translateZ(40px)" }}
+            style={{ transform: isHovered ? "translateZ(40px)" : undefined }}
           >
             {cta} →
           </span>

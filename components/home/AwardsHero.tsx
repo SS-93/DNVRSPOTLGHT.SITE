@@ -21,7 +21,7 @@ export default async function AwardsHero() {
   const categorySubmissionsEnabled = await getCategorySubmissionsEnabled();
 
   return (
-    <section className="relative isolate overflow-hidden px-6 pb-20 pt-16 sm:pt-24 md:pb-28">
+    <section className="relative isolate overflow-hidden px-4 pb-16 pt-12 sm:px-6 sm:pt-20 md:pb-28">
       {/* The beam: a soft cone of violet light from above the title. */}
       <div
         aria-hidden="true"
@@ -104,19 +104,19 @@ export default async function AwardsHero() {
 
         <nav
           aria-label="More from Denver Spotlight"
-          className="ds-rise mt-12 flex flex-wrap justify-center gap-x-6 gap-y-2 font-mono text-xs uppercase tracking-wider text-ink-faint"
+          className="ds-rise mt-10 flex flex-wrap justify-center gap-x-5 gap-y-1 font-mono text-xs uppercase tracking-wider text-ink-faint sm:mt-12 sm:gap-x-6"
           style={{ animationDelay: "1250ms" }}
         >
-          <Link href="/events/awards" className="transition-colors hover:text-[#a855f7]">
+          <Link href="/events/awards" className="inline-block py-1.5 transition-colors hover:text-[#a855f7]">
             About the Awards →
           </Link>
-          <Link href="/get-involved/sponsors" className="transition-colors hover:text-[#a855f7]">
+          <Link href="/get-involved/sponsors" className="inline-block py-1.5 transition-colors hover:text-[#a855f7]">
             Sponsor the Awards →
           </Link>
-          <Link href="/connects" className="transition-colors hover:text-[#a855f7]">
+          <Link href="/connects" className="inline-block py-1.5 transition-colors hover:text-[#a855f7]">
             Spotlight Connects 2026 →
           </Link>
-          <Link href="/get-involved" className="transition-colors hover:text-[#a855f7]">
+          <Link href="/get-involved" className="inline-block py-1.5 transition-colors hover:text-[#a855f7]">
             Get Involved →
           </Link>
         </nav>

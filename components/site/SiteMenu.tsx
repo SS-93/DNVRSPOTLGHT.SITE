@@ -193,7 +193,7 @@ export default function SiteMenu({
     <>
       <nav
         className={cn(
-          "sticky top-0 z-40 w-full border-b border-line bg-black/90 px-6 backdrop-blur md:px-10",
+          "sticky top-0 z-40 w-full border-b border-line bg-black/90 px-4 backdrop-blur sm:px-6 md:px-10",
           className,
         )}
         aria-label="Main navigation"
@@ -296,9 +296,9 @@ export default function SiteMenu({
         {marquee && !mono && banner.enabled ? (
           <Link
             href={banner.href || "/awards/nominate"}
-            className="-mx-6 flex items-center justify-center gap-2 border-t border-white/10 bg-purple-950/35 px-4 py-1.5 text-center font-mono text-[11px] font-medium tracking-wide text-[#f5d0fe] transition hover:bg-purple-900/45 md:hidden"
+            className="-mx-4 flex items-center justify-center gap-2 border-t border-white/10 bg-purple-950/35 px-4 py-2 text-center font-mono text-[11px] font-medium leading-snug tracking-wide text-[#f5d0fe] transition hover:bg-purple-900/45 sm:-mx-6 md:hidden"
           >
-            <span className="truncate">{banner.text}</span>
+            <span className="line-clamp-2">{banner.text}</span>
             <span aria-hidden="true" className="shrink-0 text-[#D50AE7]">&rarr;</span>
           </Link>
         ) : null}
@@ -318,8 +318,8 @@ export default function SiteMenu({
             aria-modal="true"
             aria-label="Navigation menu"
           >
-            <div className="pointer-events-none fixed left-0 right-0 top-0 z-10">
-              <div className="mx-auto max-w-[1400px] px-6 md:px-10">
+            <div className="pointer-events-none fixed left-0 right-0 top-0 z-10 border-b border-white/10 bg-black/85 pt-[env(safe-area-inset-top)] backdrop-blur-md">
+              <div className="mx-auto max-w-[1400px] px-4 sm:px-6 md:px-10">
                 <div className="flex h-16 items-center justify-between sm:h-20">
                   <Link
                     href={homeHref}
@@ -343,8 +343,8 @@ export default function SiteMenu({
               </div>
             </div>
 
-            <div className="flex h-[100dvh] flex-col overflow-y-auto pb-12 pt-24">
-              <div className="mx-auto flex w-full max-w-[1400px] flex-1 flex-col justify-between px-6 md:px-10">
+            <div className="flex h-[100dvh] flex-col overflow-y-auto pb-[max(3rem,env(safe-area-inset-bottom))] pt-[calc(5.5rem+env(safe-area-inset-top))]">
+              <div className="mx-auto flex w-full max-w-[1400px] flex-1 flex-col justify-between px-4 sm:px-6 md:px-10">
                 <div className="my-auto py-8">
                   <ul
                     className={cn(
@@ -493,7 +493,7 @@ function MenuEntry({
         <ul
           id={groupId}
           aria-label={`${item.label} pages`}
-          className="mt-3 flex flex-wrap gap-x-5 gap-y-2 pl-7"
+          className="mt-3 flex flex-wrap gap-x-4 gap-y-2 pl-2 sm:gap-x-5 sm:pl-7"
         >
           {item.children.map((child) => (
             <li key={`${child.label}-${child.href}`}>
@@ -501,7 +501,7 @@ function MenuEntry({
                 href={child.href}
                 onClick={onNavigate}
                 className={cn(
-                  "inline-block py-1 font-mono text-xs font-medium uppercase tracking-[0.2em] text-ink-muted transition-colors sm:text-sm",
+                  "inline-block py-1.5 font-mono text-xs font-medium uppercase tracking-[0.14em] text-ink-muted transition-colors sm:text-sm sm:tracking-[0.2em]",
                   mono ? "hover:text-white" : "hover:text-[#d8b4fe]",
                 )}
               >

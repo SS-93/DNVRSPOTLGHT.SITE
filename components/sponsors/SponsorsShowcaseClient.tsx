@@ -72,9 +72,12 @@ export default function SponsorsShowcaseClient({
       {groupedSponsors.length > 0 ? (
         <div className="space-y-12">
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <span className="inline-flex items-center gap-2 rounded-full border border-purple-500/35 bg-purple-950/35 px-3.5 py-1 font-mono text-[10px] font-semibold uppercase tracking-[0.2em] text-[#f5d0fe]">
-              <Sparkles className="h-3.5 w-3.5 text-[#D50AE7]" />
-              Official Partners · Hover Cards for Featured Media
+            <span className="inline-flex items-center gap-2 rounded-full border border-purple-500/35 bg-purple-950/35 px-3.5 py-1 font-mono text-[10px] font-semibold uppercase tracking-[0.18em] text-[#f5d0fe] sm:tracking-[0.2em]">
+              <Sparkles className="h-3.5 w-3.5 shrink-0 text-[#D50AE7]" />
+              <span>
+                Official Partners
+                <span className="hidden sm:inline"> · Hover Cards for Featured Media</span>
+              </span>
             </span>
             <span className="font-mono text-[11px] uppercase tracking-wider text-neutral-400">
               {activeSponsors.length} Active {activeSponsors.length === 1 ? "Partner" : "Partners"}

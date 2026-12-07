@@ -37,7 +37,7 @@ export default async function NominatePage() {
   return (
     <>
       <SiteMenu />
-      <main className="relative min-h-screen overflow-hidden bg-black px-6 py-20 text-white sm:px-10 lg:px-16">
+      <main className="relative min-h-[100dvh] overflow-hidden bg-black px-4 py-10 text-white sm:px-6 sm:py-16 lg:px-16">
         <div className="pointer-events-none absolute inset-0 -z-10 h-full w-full">
           <SilkWaves opacity={0.45} speed={0.7} scale={2.5} distortion={1.1} />
         </div>

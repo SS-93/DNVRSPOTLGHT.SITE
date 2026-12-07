@@ -32,7 +32,7 @@ export default async function PlaylistsPage() {
   const finalPlaylists = playlists.length > 0 ? playlists : DEFAULT_PLAYLISTS;
 
   return (
-    <div className="flex min-h-screen flex-col bg-black text-white selection:bg-[#D50AE7] selection:text-white">
+    <div className="flex min-h-[100dvh] flex-col bg-black text-white selection:bg-[#D50AE7] selection:text-white">
       <SiteMenu />
       <main className="flex-1">
         <PlaylistsClient playlists={finalPlaylists} />

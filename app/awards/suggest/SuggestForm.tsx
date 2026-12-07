@@ -207,19 +207,19 @@ export default function SuggestForm() {
       </div>
 
       {/* SUBMISSION BUTTON */}
-      <div className="flex items-center justify-end gap-4">
+      <div className="flex flex-col-reverse gap-3 sm:flex-row sm:items-center sm:justify-end sm:gap-4">
         <Link
           href="/"
-          className="rounded-button border border-white/15 px-6 py-3 font-mono text-xs uppercase tracking-wider text-zinc-300 transition-colors hover:text-white"
+          className="w-full rounded-button border border-white/15 px-6 py-3 text-center font-mono text-xs uppercase tracking-wider text-zinc-300 transition-colors hover:text-white sm:w-auto"
         >
           Cancel
         </Link>
         <button
           type="submit"
           disabled={isPending}
-          className="rounded-button border border-[#a855f7] bg-[#a855f7] px-8 py-3.5 font-mono text-xs uppercase tracking-wider text-black font-semibold shadow-[0_0_20px_rgba(168, 85, 247,0.4)] transition-all hover:bg-[#a855f7]/90 disabled:opacity-50"
+          className="w-full rounded-button border border-[#a855f7] bg-[#a855f7] px-6 py-3.5 text-center font-mono text-xs uppercase tracking-wider text-black font-semibold shadow-[0_0_20px_rgba(168,85,247,0.4)] transition-all hover:bg-[#a855f7]/90 disabled:opacity-50 sm:w-auto sm:px-8"
         >
-          {isPending ? "Submitting Suggestion..." : "Submit Category Proposal →"}
+          {isPending ? "Submitting..." : "Submit Category Proposal →"}
         </button>
       </div>
     </form>

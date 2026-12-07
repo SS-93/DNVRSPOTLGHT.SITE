@@ -161,9 +161,9 @@ export default async function GalleryPage() {
   const isCuratedDefaults = photos.length === 0;
 
   return (
-    <div className="min-h-screen bg-black text-white selection:bg-[#d50ae7] selection:text-white">
+    <div className="min-h-[100dvh] bg-black text-white selection:bg-[#d50ae7] selection:text-white">
       <SiteMenu />
-      <main className="mx-auto max-w-[1400px] px-6 py-12 md:px-10">
+      <main className="mx-auto max-w-[1400px] px-4 py-10 sm:px-6 sm:py-12 md:px-10">
         <GalleryClient
           initialPhotos={finalPhotos}
           albums={finalAlbums}
