@@ -50,7 +50,7 @@ export default function SponsorsManager({ config }: { config: SponsorsCmsConfig 
             Sponsors &amp; Cultural Partners
           </h1>
           <p className="text-sm text-neutral-400">
-            Add and edit official sponsors with direct logo &amp; featured media uploads. Active sponsors automatically showcase on <code className="text-[#d8b4fe]">/get-involved/sponsors</code>.
+            Add, reorder, and edit official sponsors with direct logo &amp; featured media uploads. Active sponsors showcase on <code className="text-[#d8b4fe]">/get-involved/sponsors</code> with interactive hover-reveal cursor previews powered by their uploaded media.
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">

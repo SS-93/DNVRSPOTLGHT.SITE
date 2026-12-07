@@ -19,6 +19,7 @@ import {
   Wand2,
 } from "lucide-react";
 import ArcList, { type ArcListHandle, type ArcListItem } from "@/components/react-bits/arc-list";
+import BendingMarquee from "@/components/react-bits/bending-marquee";
 import GlassCoins from "@/components/react-bits/glass-coins";
 import CustomCursor from "@/components/react-bits/custom-cursor";
 import SubscribeForm from "@/components/forms/SubscribeForm";
@@ -35,6 +36,7 @@ type StageMode = "coins" | "reel" | "minimal";
 
 interface HeroActionBase {
   key: string;
+  shortLabel: string;
   title: string;
   subtitle: string;
   href: string;
@@ -85,8 +87,9 @@ export default function HeroPreviewClient({
     () => [
       {
         key: "nominate",
-        title: "Nominate",
-        subtitle: "Put Denver artists, creatives & community leaders on the Season 04 ballot",
+        shortLabel: "Nominate",
+        title: "Nominate an Artist",
+        subtitle: "Put Denver talent on the Season 04 ballot",
         href: "/awards/nominate",
         ctaLabel: "Open Nominations",
         eyebrow: "01 · Official Ballot",
@@ -94,28 +97,31 @@ export default function HeroPreviewClient({
       },
       {
         key: "perform",
+        shortLabel: "Submit to Perform",
         title: "Submit to Perform",
-        subtitle: "Apply for the Awards Ceremony mainstage & Spotlight Connects live sets",
+        subtitle: "Apply for the Ceremony & Connects stage",
         href: "/get-involved/performers",
         ctaLabel: "Apply to Perform",
         eyebrow: "02 · Live Stage",
-        badge: "Performers & DJs",
+        badge: "Artists & DJs",
       },
       {
         key: "recommend",
+        shortLabel: "Recommend Categories",
         title: "Recommend a Category",
         subtitle: categorySubmissionsEnabled
-          ? "Propose a new discipline, genre, or community honor for the committee"
-          : "Category suggestions preview · toggle live anytime in Backstage Categories",
+          ? "Propose a new discipline or community honor"
+          : "Category suggestions · manage anytime in Backstage",
         href: "/awards/suggest",
         ctaLabel: "Recommend a Category",
         eyebrow: "03 · Shape the Ballot",
-        badge: categorySubmissionsEnabled ? "Accepting Ideas" : "Paused in Backstage",
+        badge: categorySubmissionsEnabled ? "Open Now" : "Paused",
       },
       {
         key: "awards",
+        shortLabel: "Explore Awards",
         title: "Explore the Awards",
-        subtitle: "Ceremony timeline, voting rounds, red carpet details & official rules",
+        subtitle: "Timeline, voting rounds & ceremony details",
         href: "/events/awards",
         ctaLabel: "View Ceremony Details",
         eyebrow: "04 · The Ceremony",
@@ -123,8 +129,9 @@ export default function HeroPreviewClient({
       },
       {
         key: "hall-of-fame",
+        shortLabel: "Hall of Fame",
         title: "Hall of Fame",
-        subtitle: "Enter the 3D Passage archive & request early access for Season inductees",
+        subtitle: "3D Passage archive & early-access list",
         href: "/awards/hall-of-fame",
         ctaLabel: "Enter Hall of Fame",
         eyebrow: "05 · Legacy Archive",
@@ -164,6 +171,26 @@ export default function HeroPreviewClient({
     });
   }, [galleryPool.length]);
 
+  const marqueeItems = useMemo(
+    () => [
+      "NOMINATE AN ARTIST",
+      "SUBMIT TO PERFORM",
+      "RECOMMEND A CATEGORY",
+      "SEASON 04 AWARDS",
+    ],
+    [],
+  );
+
+  const marqueeRoutes = useMemo(
+    () => ({
+      "NOMINATE AN ARTIST": "/awards/nominate",
+      "SUBMIT TO PERFORM": "/get-involved/performers",
+      "RECOMMEND A CATEGORY": "/awards/suggest",
+      "SEASON 04 AWARDS": "/events/awards",
+    }),
+    [],
+  );
+
   return (
     <div className="relative bg-black text-white">
       <CustomCursor
@@ -175,10 +202,11 @@ export default function HeroPreviewClient({
         circleDamping={22}
         elastic
       />
+
       {/* =====================================================================
-          CINEMA STAGE HERO (Higgsfield-inspired obsidian studio frame)
+          CINEMA STAGE HERO (Glass Coins WebGL2 Backdrop + Masthead)
       ====================================================================== */}
-      <section className="relative isolate min-h-[92vh] overflow-hidden border-b border-purple-500/20">
+      <section className="relative isolate overflow-hidden border-b border-purple-500/20">
         {/* Background Stage Layer */}
         <div className="pointer-events-none absolute inset-0 -z-20">
           {stageMode === "coins" ? (
@@ -227,7 +255,7 @@ export default function HeroPreviewClient({
           className="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(circle_at_75%_35%,rgba(213,10,231,0.14),transparent_55%)]"
         />
 
-        {/* Floating Top Preview Control Deck (Higgsfield HUD Pill) */}
+        {/* Floating Top Preview Control Deck */}
         <div className="relative z-20 mx-auto max-w-7xl px-4 pt-5 sm:px-8">
           <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-purple-500/30 bg-black/75 px-4 py-2.5 shadow-[0_12px_40px_rgba(0,0,0,0.65)] backdrop-blur-xl">
             <div className="flex flex-wrap items-center gap-2.5">
@@ -305,176 +333,229 @@ export default function HeroPreviewClient({
           </div>
         </div>
 
-        {/* Main Hero Composition */}
-        <div className="relative z-10 mx-auto max-w-7xl px-4 pb-16 pt-10 sm:px-8 md:pt-12">
-          {/* Editorial Masthead */}
-          <div className="mx-auto flex max-w-4xl flex-col items-center text-center">
-            <div className="flex flex-wrap items-center justify-center gap-3">
-              <Image
-                src={logoUrl}
-                alt={orgName}
-                width={176}
-                height={96}
-                priority
-                className="h-11 w-auto object-contain sm:h-12"
-              />
-              <span className="h-4 w-px bg-purple-500/40" aria-hidden="true" />
-              <span className="font-mono text-[11px] uppercase tracking-[0.22em] text-[#d8b4fe]">
-                The {edition} · {when}
+        {/* Editorial Masthead */}
+        <div className="relative z-10 mx-auto max-w-5xl px-4 pb-10 pt-12 text-center sm:px-8 md:pt-16">
+          <div className="flex flex-wrap items-center justify-center gap-3">
+            <Image
+              src={logoUrl}
+              alt={orgName}
+              width={176}
+              height={96}
+              priority
+              className="h-12 w-auto object-contain sm:h-14"
+            />
+            <span className="h-5 w-px bg-purple-500/40" aria-hidden="true" />
+            <span className="font-mono text-xs uppercase tracking-[0.24em] text-[#d8b4fe]">
+              The {edition} · {when}
+            </span>
+          </div>
+
+          <h1 className="mt-6 font-impact text-[clamp(2.75rem,8vw,6rem)] uppercase leading-[0.92] tracking-[0.015em] text-white drop-shadow-[0_10px_35px_rgba(0,0,0,0.85)]">
+            <span className="ds-sweep">{title}</span>
+          </h1>
+
+          <p className="mx-auto mt-5 max-w-2xl text-sm leading-relaxed text-neutral-300 sm:text-base">
+            {body}
+          </p>
+
+          {/* Telemetry Pill Strip */}
+          <div className="mt-6 flex flex-wrap items-center justify-center gap-2.5 font-mono text-[11px] uppercase tracking-wider text-neutral-300">
+            <span className="rounded-full border border-white/10 bg-black/70 px-3.5 py-1 backdrop-blur-md">
+              {place}
+            </span>
+            {stats.openCategories > 0 ? (
+              <span className="rounded-full border border-purple-500/35 bg-purple-950/40 px-3.5 py-1 text-[#f5d0fe] backdrop-blur-md">
+                {stats.openCategories} Live Categories
               </span>
+            ) : null}
+            {stats.galleryCount > 0 ? (
+              <span className="rounded-full border border-purple-500/35 bg-black/70 px-3.5 py-1 text-purple-200 backdrop-blur-md">
+                {stats.galleryCount} Gallery Frames
+              </span>
+            ) : null}
+            {stats.nominations > 0 ? (
+              <span className="rounded-full border border-white/10 bg-black/70 px-3.5 py-1 text-neutral-300 backdrop-blur-md">
+                {stats.nominations.toLocaleString()} Nominations Logged
+              </span>
+            ) : null}
+          </div>
+        </div>
+
+        {/* ===================================================================
+            BENDING MARQUEE RIBBON — SIGNIFIES THE INTERACTIVE AWARDS STAGE
+        ==================================================================== */}
+        <div className="relative z-10 w-full border-y border-purple-500/25 bg-black/60 backdrop-blur-md">
+          <div className="h-[112px] w-full sm:h-[126px]">
+            <BendingMarquee
+              items={marqueeItems}
+              itemRoutes={marqueeRoutes}
+              separator="✦"
+              panelWidth={520}
+              panelHeight={110}
+              bend={44}
+              depth={-150}
+              perspective={820}
+              speed={18}
+              rows={1}
+              itemGap={34}
+              bandPadding={16}
+              fontSize={22}
+              fontWeight={700}
+              letterSpacing={2}
+              color="#f5d0fe"
+              bandColor="rgba(22, 6, 36, 0.92)"
+              markSway={16}
+              pauseOnHover
+            />
+          </div>
+        </div>
+
+        {/* ===================================================================
+            DEFINED AWARDS INTERACTIVE SECTION (ArcList Card Wheel Carousel)
+        ==================================================================== */}
+        <div className="relative z-10 mx-auto max-w-7xl px-4 pb-20 pt-12 sm:px-8">
+          {/* Clear Section Definition Header */}
+          <div className="mb-8 flex flex-col items-start justify-between gap-5 lg:flex-row lg:items-end">
+            <div className="max-w-2xl space-y-2.5">
+              <div className="inline-flex items-center gap-2 rounded-full border border-[#D50AE7]/40 bg-[#D50AE7]/10 px-3.5 py-1 font-mono text-[11px] font-semibold uppercase tracking-[0.22em] text-[#f5d0fe]">
+                <span className="h-1.5 w-1.5 rounded-full bg-[#D50AE7]" />
+                Awards Interactive Hub · Public Participation
+              </div>
+              <h2 className="font-heading text-3xl font-extrabold tracking-tight text-white sm:text-4xl">
+                Nominate, Perform, or Recommend a Category
+              </h2>
+              <p className="text-sm leading-relaxed text-neutral-300">
+                Use the interactive carousel below or select a pathway directly to nominate Denver artists,
+                submit to perform live, or propose a new award category for Season 04.
+              </p>
             </div>
 
-            <h1 className="mt-5 font-impact text-[clamp(2.5rem,7.8vw,5.75rem)] uppercase leading-[0.92] tracking-[0.015em] text-white drop-shadow-[0_10px_35px_rgba(0,0,0,0.85)]">
-              <span className="ds-sweep">{title}</span>
-            </h1>
-
-            <p className="mt-4 max-w-2xl text-sm leading-relaxed text-neutral-300 sm:text-base">
-              {body}
-            </p>
-
-            {/* Telemetry Pill Strip */}
-            <div className="mt-5 flex flex-wrap items-center justify-center gap-2 font-mono text-[11px] uppercase tracking-wider text-neutral-300">
-              <span className="rounded-full border border-white/10 bg-black/70 px-3 py-1 backdrop-blur-md">
-                {place}
-              </span>
-              {stats.openCategories > 0 ? (
-                <span className="rounded-full border border-purple-500/35 bg-purple-950/40 px-3 py-1 text-[#f5d0fe] backdrop-blur-md">
-                  {stats.openCategories} Live Categories
-                </span>
-              ) : null}
-              {stats.galleryCount > 0 ? (
-                <span className="rounded-full border border-purple-500/35 bg-black/70 px-3 py-1 text-purple-200 backdrop-blur-md">
-                  {stats.galleryCount} Gallery Frames Synced
-                </span>
-              ) : null}
-              {stats.nominations > 0 ? (
-                <span className="rounded-full border border-white/10 bg-black/70 px-3 py-1 text-neutral-300 backdrop-blur-md">
-                  {stats.nominations.toLocaleString()} Nominations Logged
-                </span>
-              ) : null}
+            {/* Obvious Direct Pathway Switcher Pills */}
+            <div className="flex flex-wrap items-center gap-2">
+              {pairedItems.map((entry, idx) => (
+                <button
+                  key={entry.action.key}
+                  type="button"
+                  onClick={() => arcRef.current?.goTo(idx)}
+                  className={`cursor-pointer rounded-full border px-4 py-2 font-mono text-[11px] font-semibold uppercase tracking-wider transition ${
+                    activeIndex === idx
+                      ? "border-[#D50AE7] bg-[#D50AE7]/25 text-white shadow-[0_0_20px_rgba(213,10,231,0.35)]"
+                      : "border-white/15 bg-black/70 text-neutral-300 hover:border-purple-400/60 hover:text-white"
+                  }`}
+                >
+                  {String(idx + 1).padStart(2, "0")} · {entry.action.shortLabel}
+                </button>
+              ))}
             </div>
           </div>
 
-          {/* =================================================================
-              ARCLIST HERO ACTION STAGE (Live Random Gallery Photos + Actions)
-          ================================================================== */}
-          <div className="mt-9 rounded-[28px] border border-purple-500/30 bg-black/70 shadow-[0_30px_110px_rgba(0,0,0,0.85)] backdrop-blur-xl">
+          {/* Interactive Stage Frame */}
+          <div className="overflow-hidden rounded-[28px] border border-purple-500/35 bg-black/78 shadow-[0_32px_120px_rgba(0,0,0,0.9)] backdrop-blur-xl">
             {/* Inner Stage Header Bar */}
-            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/10 px-5 py-3.5 sm:px-7">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/10 px-5 py-4 sm:px-8">
               <div className="flex items-center gap-2.5">
                 <span className="h-2 w-2 rounded-full bg-[#D50AE7] shadow-[0_0_12px_#D50AE7]" />
                 <span className="font-mono text-[11px] font-semibold uppercase tracking-[0.2em] text-purple-200">
-                  Choose Your Path · Scroll, Drag or Click
+                  Scroll, Drag or Click Any Option to Enter
                 </span>
               </div>
-              <div className="flex items-center gap-2">
-                <span className="hidden font-mono text-[10px] uppercase tracking-widest text-neutral-400 sm:inline">
-                  {hasLiveGallery
-                    ? "Live Supabase Gallery Feed"
-                    : "Archive Preview Mode"}
+              <div className="flex items-center gap-2.5">
+                <span className="hidden rounded-full border border-purple-500/30 bg-purple-950/35 px-3 py-1 font-mono text-[10px] uppercase tracking-widest text-purple-200 sm:inline-block">
+                  {hasLiveGallery ? "Live Gallery Feed" : "Curated Archive Feed"}
                 </span>
                 <button
                   type="button"
+                  onClick={handleShufflePhotos}
+                  aria-label="Shuffle live gallery photos"
+                  title="Swap live gallery photos"
+                  className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-full border border-white/15 bg-white/5 px-3 font-mono text-[10px] uppercase tracking-wider text-neutral-200 transition hover:border-[#D50AE7] hover:text-white"
+                >
+                  <Shuffle className="h-3.5 w-3.5 text-[#D50AE7]" />
+                  <span className="hidden sm:inline">Shuffle</span>
+                </button>
+                <button
+                  type="button"
                   onClick={() => arcRef.current?.previous()}
-                  aria-label="Previous action"
-                  className="inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-full border border-white/15 bg-white/5 text-neutral-300 transition hover:border-purple-400 hover:text-white"
+                  aria-label="Previous option"
+                  className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-full border border-white/15 bg-white/5 text-neutral-300 transition hover:border-purple-400 hover:text-white"
                 >
                   <ChevronLeft className="h-4 w-4" />
                 </button>
                 <button
                   type="button"
                   onClick={() => arcRef.current?.next()}
-                  aria-label="Next action"
-                  className="inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded-full border border-white/15 bg-white/5 text-neutral-300 transition hover:border-purple-400 hover:text-white"
+                  aria-label="Next option"
+                  className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-full border border-white/15 bg-white/5 text-neutral-300 transition hover:border-purple-400 hover:text-white"
                 >
                   <ChevronRight className="h-4 w-4" />
                 </button>
               </div>
             </div>
 
-            {/* Kinetic ArcList Canvas */}
-            <div className="h-[460px] w-full sm:h-[520px]">
+            {/* Kinetic ArcList Canvas — Large Feature Photo + Generous Vertical Spacing */}
+            <div className="h-[560px] w-full sm:h-[620px]">
               <ArcList
                 ref={arcRef}
                 items={arcItems}
                 orientation="auto"
                 imageSide="left"
-                curve={0.62}
-                spacing={1.08}
+                curve={0.44}
+                spacing={118}
+                gap={84}
                 visible={5}
-                fade={0.78}
-                shrink={0.28}
-                blur={0.35}
-                fontSize={42}
+                fade={0.76}
+                shrink={0.22}
+                blur={0.25}
+                fontSize={36}
                 fontWeight={700}
                 backgroundColor="transparent"
-                textColor="rgba(216, 180, 254, 0.34)"
+                textColor="rgba(216, 180, 254, 0.36)"
                 activeColor="#ffffff"
                 indicator
                 subtitles
                 autoplay
-                interval={5.5}
+                interval={6}
                 pauseOnHover
                 loop
                 wheel
                 draggable
-                imageWidth={0.44}
-                imageAspect={4 / 3}
-                imageRadius={18}
+                imageWidth={500}
+                imageAspect={1.15}
+                imageRadius={22}
                 transition="blur"
                 onChange={(idx) => setActiveIndex(idx)}
                 className="h-full w-full"
               />
             </div>
 
-            {/* Active Action Dock (Higgsfield-style bottom command bar) */}
+            {/* Active Action Dock */}
             {activeEntry ? (
-              <div className="flex flex-col items-start justify-between gap-4 border-t border-white/10 bg-gradient-to-r from-purple-950/35 via-black/90 to-black/90 px-5 py-4 sm:flex-row sm:items-center sm:px-7">
-                <div className="min-w-0 space-y-1">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span className="font-mono text-[10px] font-semibold uppercase tracking-[0.2em] text-[#D50AE7]">
+              <div className="flex flex-col items-start justify-between gap-4 border-t border-white/10 bg-gradient-to-r from-purple-950/40 via-black/90 to-black/90 px-5 py-5 sm:flex-row sm:items-center sm:px-8">
+                <div className="min-w-0 space-y-1.5">
+                  <div className="flex flex-wrap items-center gap-2.5">
+                    <span className="font-mono text-[11px] font-semibold uppercase tracking-[0.2em] text-[#D50AE7]">
                       {activeEntry.action.eyebrow}
                     </span>
                     {activeEntry.action.badge ? (
-                      <span className="rounded-full border border-purple-500/40 bg-purple-950/50 px-2 py-0.5 font-mono text-[10px] uppercase tracking-wider text-purple-200">
+                      <span className="rounded-full border border-purple-500/40 bg-purple-950/50 px-2.5 py-0.5 font-mono text-[10px] uppercase tracking-wider text-purple-200">
                         {activeEntry.action.badge}
                       </span>
                     ) : null}
                   </div>
                   <p className="truncate text-xs text-neutral-400">
-                    Gallery Frame:{" "}
+                    Featured Photo:{" "}
                     <span className="text-neutral-200">{activeEntry.photo?.title}</span>{" "}
                     <span className="text-neutral-500">· {activeEntry.photo?.credit}</span>
                   </p>
                 </div>
 
-                <div className="flex w-full flex-wrap items-center gap-2.5 sm:w-auto sm:justify-end">
-                  {/* Direct Quick-Select Pills for all 3 Core Hero CTAs */}
-                  <div className="hidden items-center gap-1.5 lg:flex">
-                    {pairedItems.slice(0, 3).map((entry, idx) => (
-                      <button
-                        key={entry.action.key}
-                        type="button"
-                        onClick={() => arcRef.current?.goTo(idx)}
-                        className={`cursor-pointer rounded-full border px-3 py-1.5 font-mono text-[10px] uppercase tracking-wider transition ${
-                          activeIndex === idx
-                            ? "border-[#D50AE7] bg-[#D50AE7]/20 text-white"
-                            : "border-white/10 bg-white/5 text-neutral-400 hover:border-purple-400/50 hover:text-white"
-                        }`}
-                      >
-                        {entry.action.title}
-                      </button>
-                    ))}
-                  </div>
-
-                  <Link
-                    href={activeEntry.action.href}
-                    className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-gradient-to-r from-[#9333ea] to-[#D50AE7] px-6 py-2.5 font-mono text-xs font-semibold uppercase tracking-wider text-white shadow-[0_0_28px_rgba(213,10,231,0.45)] transition hover:brightness-110 sm:w-auto"
-                  >
-                    {activeEntry.action.ctaLabel}
-                    <ArrowRight className="h-4 w-4" />
-                  </Link>
-                </div>
+                <Link
+                  href={activeEntry.action.href}
+                  className="inline-flex w-full shrink-0 items-center justify-center gap-2 rounded-full bg-gradient-to-r from-[#9333ea] to-[#D50AE7] px-7 py-3 font-mono text-xs font-semibold uppercase tracking-wider text-white shadow-[0_0_30px_rgba(213,10,231,0.45)] transition hover:brightness-110 sm:w-auto"
+                >
+                  {activeEntry.action.ctaLabel}
+                  <ArrowRight className="h-4 w-4" />
+                </Link>
               </div>
             ) : null}
           </div>
@@ -482,7 +563,7 @@ export default function HeroPreviewClient({
       </section>
 
       {/* =====================================================================
-          BELOW THE FOLD: HIGGSFIELD-INSPIRED EDITORIAL MEDIA BENTO STRIP
+          BELOW THE FOLD: EDITORIAL MEDIA BENTO STRIP
       ====================================================================== */}
       <section className="mx-auto max-w-7xl px-4 py-16 sm:px-8">
         <div className="flex flex-wrap items-end justify-between gap-4">
@@ -532,7 +613,7 @@ export default function HeroPreviewClient({
             </div>
             <h3 className="mt-4 font-heading text-lg font-bold text-white">3D Event Gallery</h3>
             <p className="mt-1.5 text-xs leading-relaxed text-neutral-400">
-              Orbit ceremony portraits, red carpet frames &amp; Connects nights in our WebGL2 globe.
+              Orbit ceremony portraits, red carpet frames &amp; Connects nights in our interactive globe.
             </p>
           </Link>
 

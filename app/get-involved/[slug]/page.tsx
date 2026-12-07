@@ -9,13 +9,12 @@ import Section from "@/components/ui/Section";
 import PageHeader from "@/components/ui/PageHeader";
 import FormSection from "@/components/ui/FormSection";
 import SilkWaves from "@/components/ui/silk-waves";
+import SponsorsShowcaseClient from "@/components/sponsors/SponsorsShowcaseClient";
 import { involvementTracks } from "@/config/content";
 import { getSupabaseAdmin } from "@/lib/server/supabase-admin";
 import {
   DEFAULT_SPONSORS_CMS,
   normalizeSponsorsCms,
-  SPONSOR_TIER_LABELS,
-  SPONSOR_TIER_ORDER,
 } from "@/lib/sponsors-config";
 
 export const dynamic = "force-dynamic";
@@ -52,12 +51,7 @@ export default async function InvolvementTrackPage({ params }: Params) {
     }
   }
 
-  const activeSponsors = sponsorsCms.sponsors.filter((s) => s.active);
-  const groupedSponsors = SPONSOR_TIER_ORDER.map((tier) => ({
-    tier,
-    label: SPONSOR_TIER_LABELS[tier],
-    items: activeSponsors.filter((s) => s.tier === tier),
-  })).filter((g) => g.items.length > 0);
+  const hasDeckLink = Boolean(track.slug === "sponsors" && sponsorsCms.deckUrl);
 
   return (
     <>
@@ -75,9 +69,10 @@ export default async function InvolvementTrackPage({ params }: Params) {
             {track.slug === "sponsors" && sponsorsCms.intro ? sponsorsCms.intro : track.body}
           </p>
 
-          {track.slug === "sponsors" && sponsorsCms.deckUrl ? (
+          {hasDeckLink && sponsorsCms.deckUrl ? (
             <div className="mt-6">
               <a
+                id="sponsor-deck-cta"
                 href={sponsorsCms.deckUrl}
                 target="_blank"
                 rel="noopener noreferrer"
@@ -90,80 +85,13 @@ export default async function InvolvementTrackPage({ params }: Params) {
           ) : null}
         </Section>
 
-        {/* Live Sponsors Showcase (editable in Backstage -> Sponsors with logo & banner uploads) */}
-        {track.slug === "sponsors" && groupedSponsors.length > 0 ? (
+        {/* Live Sponsors Showcase with CustomCursor hover media preview (driven by Backstage Sponsors CRM) */}
+        {track.slug === "sponsors" ? (
           <Section size="lg" className="pt-0">
-            <div className="space-y-10">
-              {groupedSponsors.map((group) => (
-                <div key={group.tier} className="space-y-4">
-                  <div className="flex items-center gap-3">
-                    <h2 className="font-mono text-xs font-semibold uppercase tracking-[0.22em] text-[#d8b4fe]">
-                      {group.label}s
-                    </h2>
-                    <div className="h-px flex-1 bg-gradient-to-r from-[#a855f7]/40 via-white/10 to-transparent" />
-                  </div>
-                  <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-                    {group.items.map((sp) => {
-                      const cardInner = (
-                        <div className="flex h-full flex-col overflow-hidden rounded-2xl border border-white/15 bg-neutral-950/85 backdrop-blur-xl transition hover:border-[#D50AE7]/60 hover:shadow-[0_0_24px_rgba(213,10,231,0.18)]">
-                          {sp.bannerUrl ? (
-                            <div className="aspect-[16/9] w-full overflow-hidden border-b border-white/10 bg-black">
-                              {/* eslint-disable-next-line @next/next/no-img-element */}
-                              <img
-                                src={sp.bannerUrl}
-                                alt={sp.name}
-                                className="h-full w-full object-cover"
-                              />
-                            </div>
-                          ) : null}
-                          <div className="flex flex-1 flex-col justify-between gap-3 p-5">
-                            <div className="flex items-center gap-3">
-                              {sp.logoUrl ? (
-                                <div className="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-white/15 bg-black p-2">
-                                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                                  <img
-                                    src={sp.logoUrl}
-                                    alt={`${sp.name} logo`}
-                                    className="h-full w-full object-contain"
-                                  />
-                                </div>
-                              ) : null}
-                              <div>
-                                <h3 className="font-heading text-lg font-bold text-white">
-                                  {sp.name}
-                                </h3>
-                                <span className="font-mono text-[10px] uppercase tracking-wider text-[#a855f7]">
-                                  {group.label}
-                                </span>
-                              </div>
-                            </div>
-                            {sp.description ? (
-                              <p className="text-xs leading-relaxed text-neutral-400">
-                                {sp.description}
-                              </p>
-                            ) : null}
-                          </div>
-                        </div>
-                      );
-
-                      return sp.websiteUrl ? (
-                        <a
-                          key={sp.id}
-                          href={sp.websiteUrl}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="block"
-                        >
-                          {cardInner}
-                        </a>
-                      ) : (
-                        <div key={sp.id}>{cardInner}</div>
-                      );
-                    })}
-                  </div>
-                </div>
-              ))}
-            </div>
+            <SponsorsShowcaseClient
+              sponsors={sponsorsCms.sponsors}
+              hasDeckLink={hasDeckLink}
+            />
           </Section>
         ) : null}
 
