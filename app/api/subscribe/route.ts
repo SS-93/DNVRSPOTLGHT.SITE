@@ -1,16 +1,14 @@
 import { NextResponse } from "next/server";
 import { sendSubscribeEmails } from "@/lib/email";
 import { allow, clientIp, isHoneypotTripped, LIMITS } from "@/lib/formGuard";
+import { getSupabaseAdmin } from "@/lib/server/supabase-admin";
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 /**
- * Mailing-list signup for the next season's dates.
- *
- * Kept separate from /api/inquiries on purpose. That route persists first and
- * treats a database failure as fatal, which is correct for an inquiry — losing
- * one silently would be worse than erroring. A signup has the opposite balance:
- * the delivery IS the record, so nothing here can be blocked by storage.
+ * Mailing-list & launch notification signup (Homepage + Hall of Fame Notify).
+ * Persists to Supabase `inquiries` (non-fatally so storage hiccups never block
+ * email confirmation) so all signups are viewable and exportable in Backstage CRM.
  */
 export async function POST(req: Request) {
   let body: unknown;
@@ -28,15 +26,41 @@ export async function POST(req: Request) {
     );
   }
 
-  const email = String((body as Record<string, unknown>)?.email ?? "").trim().slice(0, 254);
+  const record = (body as Record<string, unknown>) ?? {};
+  const email = String(record.email ?? "").trim().toLowerCase().slice(0, 254);
+  const name = String(record.name ?? "").trim().slice(0, 120);
+  const sourcePage = String(record.source_page ?? "/").trim().slice(0, 120) || "/";
+  const topicRaw = String(record.topic ?? "newsletter_signup").trim().slice(0, 60);
+  const interestType =
+    topicRaw === "hall_of_fame_notify" ? "hall_of_fame_notify" : "newsletter_signup";
+
   if (!EMAIL_RE.test(email)) {
     return NextResponse.json({ error: "Enter a valid email address" }, { status: 400 });
   }
 
+  // Persist non-fatally to Supabase so Backstage Users & Exports captures every signup
+  try {
+    const admin = getSupabaseAdmin();
+    if (admin) {
+      await admin.from("inquiries").insert({
+        name: name || email.split("@")[0] || "Subscriber",
+        email,
+        interest_type: interestType,
+        message:
+          interestType === "hall_of_fame_notify"
+            ? "Requested notification when the Denver Spotlight Hall of Fame launches."
+            : "Signed up for Denver Spotlight season & announcement updates.",
+        status: "new",
+        source_page: sourcePage,
+        consent_to_contact: true,
+      });
+    }
+  } catch (dbErr) {
+    console.warn("[subscribe] non-fatal DB persist warning:", dbErr);
+  }
+
   try {
     const { sent } = await sendSubscribeEmails(email);
-    // `sent: false` means Resend isn't configured locally — the same graceful
-    // dev-mode degradation the inquiry flow uses. Still a success to the caller.
     return NextResponse.json({ ok: true, emailed: sent });
   } catch (e) {
     console.error("[subscribe] send failed:", e);

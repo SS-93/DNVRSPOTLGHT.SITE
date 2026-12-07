@@ -10,13 +10,29 @@ import InquiryForm from "@/components/forms/InquiryForm";
 import FormSection from "@/components/ui/FormSection";
 import SilkWaves from "@/components/ui/silk-waves";
 import { artistFund } from "@/config/content";
+import { getSupabaseAdmin } from "@/lib/server/supabase-admin";
+import { normalizeDonateConfig } from "@/lib/donate-config";
+
+export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
   title: "Artist Fund",
   description: artistFund.body,
 };
 
-export default function ArtistFundPage() {
+export default async function ArtistFundPage() {
+  const admin = getSupabaseAdmin();
+  let donateLive = false;
+  if (admin) {
+    const { data: orgData } = await admin
+      .from("organizations")
+      .select("config_overrides")
+      .limit(1)
+      .maybeSingle();
+    const overrides = (orgData?.config_overrides as Record<string, unknown>) ?? {};
+    donateLive = normalizeDonateConfig(overrides.donate_cms).isPublished;
+  }
+
   return (
     <>
       <SiteMenu />
@@ -32,11 +48,12 @@ export default function ArtistFundPage() {
             <Card>
               <h3 className="font-heading text-title text-ink">Donate</h3>
               <p className="mt-2 text-body text-ink-muted">
-                Online giving is launching soon. Leave your info below and we&rsquo;ll follow up when
-                it&rsquo;s live.
+                {donateLive
+                  ? "Support local Denver artists directly through our live online giving portals."
+                  : "Online giving is launching soon. Leave your info below and we’ll follow up when it’s live."}
               </p>
-              <Button href="#apply" variant="ghost" size="sm" className="mt-4">
-                Notify Me
+              <Button href={donateLive ? "/donate" : "#apply"} variant="ghost" size="sm" className="mt-4">
+                {donateLive ? "Donate Online →" : "Notify Me"}
               </Button>
             </Card>
           </div>

@@ -382,7 +382,7 @@ export default function HallOfFameManager({
                 <p className="text-neutral-400">
                   Create titled Hall of Fame albums for Award Years or any other series (like{" "}
                   <span className="text-[#d8b4fe]">Spotlight Connects</span>). Each album gets its own
-                  shareable URL at <code className="text-[#d8b4fe]">/awards/hall-of-fame/[slug]</code> and
+                  shareable URL at <code className="text-[#d8b4fe]">/awards/hall-of-fame/[album-name]</code> and
                   preloads your chosen view theme (<strong>3D Globe</strong>, <strong>Passage Tunnel</strong>, or{" "}
                   <strong>Editorial Grid</strong>) while keeping all three view toggles available to visitors.
                 </p>
@@ -487,7 +487,7 @@ export default function HallOfFameManager({
                         Theme: {themeMeta.label}
                       </span>
                       <span className="rounded-full border border-neutral-800 bg-neutral-900 px-2.5 py-1 font-mono text-neutral-400">
-                        Intro: {col.showIntro ? "Astral Shell (5.5s)" : "Direct Open"}
+                        Intro: {col.showIntro ? "Astral Shell (7.7s)" : "Direct Open"}
                       </span>
                     </div>
 
@@ -704,7 +704,7 @@ export default function HallOfFameManager({
 
               <div className="space-y-1">
                 <label className="block font-mono text-xs uppercase tracking-wider text-neutral-300">
-                  Custom URL Slug <span className="text-[#a855f7]">*</span>
+                  Custom Web Address (URL) <span className="text-[#a855f7]">*</span>
                 </label>
                 <div className="flex items-center overflow-hidden rounded-lg border border-neutral-800 bg-neutral-900 focus-within:border-purple-500">
                   <span className="border-r border-neutral-800 bg-black/60 px-3 py-2 font-mono text-xs text-neutral-500">
@@ -800,7 +800,7 @@ export default function HallOfFameManager({
                     defaultChecked={editingCollection?.showIntro ?? true}
                     className="h-4 w-4 accent-[#D50AE7]"
                   />
-                  Show 5.5s Astral Shell intro first
+                  Show 7.7s Astral Shell intro first
                 </label>
 
                 <select

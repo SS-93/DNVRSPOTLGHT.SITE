@@ -7,9 +7,24 @@ import { cn } from "@/lib/utils";
 
 type Status = "idle" | "submitting" | "success" | "error";
 
-/** Email-only capture for the next run of dates. Deliberately one field — the
- *  ask is small, so the form should look small. */
-export default function SubscribeForm({ className }: { className?: string }) {
+export interface SubscribeFormProps {
+  className?: string;
+  sourcePage?: string;
+  topic?: "newsletter_signup" | "hall_of_fame_notify";
+  buttonLabel?: string;
+  placeholder?: string;
+  successMessage?: string;
+}
+
+/** Email capture for announcements & launch notifications. */
+export default function SubscribeForm({
+  className,
+  sourcePage = "/",
+  topic = "newsletter_signup",
+  buttonLabel = "Email me",
+  placeholder = "you@email.com",
+  successMessage = "You’re on the list! We’ll notify you as soon as it goes live.",
+}: SubscribeFormProps) {
   const [status, setStatus] = useState<Status>("idle");
   const [error, setError] = useState("");
 
@@ -25,7 +40,12 @@ export default function SubscribeForm({ className }: { className?: string }) {
       const res = await fetch("/api/subscribe", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email, company_website }),
+        body: JSON.stringify({
+          email,
+          company_website,
+          source_page: sourcePage,
+          topic,
+        }),
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "Something went wrong");
@@ -38,8 +58,13 @@ export default function SubscribeForm({ className }: { className?: string }) {
 
   if (status === "success") {
     return (
-      <p className={cn("text-body text-ink", className)}>
-        You&rsquo;re on the list. Check your inbox for a confirmation.
+      <p
+        className={cn(
+          "rounded-xl border border-emerald-500/40 bg-emerald-950/35 px-4 py-3 text-sm font-medium text-emerald-200",
+          className,
+        )}
+      >
+        {successMessage}
       </p>
     );
   }
@@ -54,15 +79,15 @@ export default function SubscribeForm({ className }: { className?: string }) {
             <input type="text" name="company_website" tabIndex={-1} autoComplete="off" />
           </label>
         </div>
-        <label htmlFor="subscribe-email" className="sr-only">
+        <label htmlFor={`subscribe-email-${topic}`} className="sr-only">
           Email address
         </label>
         <input
-          id="subscribe-email"
+          id={`subscribe-email-${topic}`}
           name="email"
           type="email"
           required
-          placeholder="you@email.com"
+          placeholder={placeholder}
           className={cn(
             fieldClassName,
             "sm:flex-1 focus:border-[#d8b4fe] focus:ring-1 focus:ring-[#d8b4fe]/50",
@@ -71,15 +96,14 @@ export default function SubscribeForm({ className }: { className?: string }) {
         <Button
           type="submit"
           disabled={status === "submitting"}
-          className="group relative overflow-hidden border border-white/25 bg-gradient-to-r from-white/15 via-[#a855f7]/35 to-white/15 backdrop-blur-xl text-white hover:border-white/45 hover:from-white/25 hover:via-[#a855f7]/45 hover:to-white/25 hover:shadow-[0_0_24px_rgba(168,85,247,0.4)] transition-all duration-300"
+          className="group relative shrink-0 overflow-hidden border border-white/25 bg-gradient-to-r from-white/15 via-[#a855f7]/35 to-white/15 text-white backdrop-blur-xl transition-all duration-300 hover:border-white/45 hover:from-white/25 hover:via-[#a855f7]/45 hover:to-white/25 hover:shadow-[0_0_24px_rgba(168,85,247,0.4)]"
         >
-          {/* Subtle horizontal highlight */}
           <span
-            className="pointer-events-none absolute inset-0 -translate-x-full group-hover:translate-x-full transition-transform duration-1000 bg-gradient-to-r from-transparent via-white/30 to-transparent"
+            className="pointer-events-none absolute inset-0 -translate-x-full bg-gradient-to-r from-transparent via-white/30 to-transparent transition-transform duration-1000 group-hover:translate-x-full"
             aria-hidden="true"
           />
           <span className="relative z-10">
-            {status === "submitting" ? "Adding…" : "Email me"}
+            {status === "submitting" ? "Saving…" : buttonLabel}
           </span>
         </Button>
       </div>

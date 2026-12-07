@@ -467,3 +467,107 @@ Return ONLY valid Markdown (no outer code fences around the entire document) usi
     };
   }
 }
+
+export interface AudienceChorusQueryInput {
+  question: string;
+  totals: {
+    uniqueUsers: number;
+    multiChannelUsers: number;
+    totalActions: number;
+    totalSignupsAndNotify: number;
+    totalVotes: number;
+    totalNominations: number;
+  };
+  breakdown: Array<{
+    segment: string;
+    label: string;
+    uniqueUsers: number;
+    totalEvents: number;
+    sharePct: number;
+  }>;
+  topUsers: Array<{
+    displayName: string;
+    email: string;
+    organization: string | null;
+    totalActions: number;
+    segments: string[];
+    recentHighlights: string[];
+  }>;
+}
+
+function buildDeterministicAudienceAnswer(input: AudienceChorusQueryInput): string {
+  const { totals, breakdown, topUsers } = input;
+  const activeSegments = [...breakdown]
+    .filter((b) => b.uniqueUsers > 0)
+    .sort((a, b) => b.uniqueUsers - a.uniqueUsers);
+
+  const top3 = activeSegments
+    .slice(0, 3)
+    .map((b) => `${b.label} (${b.uniqueUsers} users, ${b.totalEvents} events)`)
+    .join("; ");
+
+  const powerUsers = topUsers
+    .slice(0, 5)
+    .map(
+      (u) =>
+        `- ${u.displayName} (${u.email}) — ${u.totalActions} actions across ${u.segments.join(", ")}`,
+    )
+    .join("\n");
+
+  return [
+    `Denver Spotlight Audience Snapshot: ${totals.uniqueUsers} unique community emails recorded across ${totals.totalActions} total interactions (${totals.multiChannelUsers} multi-channel participants active in 2+ areas).`,
+    top3
+      ? `Top active channels: ${top3}.`
+      : "No recorded community activity yet — once votes, nominations, signups, or inquiries arrive they will populate here automatically.",
+    `Waitlist & launch notifications: ${totals.totalSignupsAndNotify} users on Hall of Fame Notify or Email Signups. Total nominations: ${totals.totalNominations}; total votes cast: ${totals.totalVotes}.`,
+    powerUsers ? `Most engaged records:\n${powerUsers}` : "",
+    "Tip: Use the segment pills above to filter any cohort and click Export CSV for immediate Mailchimp, Resend, or spreadsheet outreach.",
+  ]
+    .filter(Boolean)
+    .join("\n\n");
+}
+
+/**
+ * Chorus AI Audience Analyst: Answers natural-language staff questions about
+ * Backstage users, usage behavior across voting/nominating/categories/sponsors/contact,
+ * and suggests targeted community outreach actions.
+ */
+export async function analyzeAudienceWithChorus(
+  input: AudienceChorusQueryInput,
+): Promise<{ success: boolean; answer: string }> {
+  const fallback = buildDeterministicAudienceAnswer(input);
+  const client = getClient();
+  if (!client) {
+    return { success: true, answer: fallback };
+  }
+
+  try {
+    const model = client.getGenerativeModel({ model: env.geminiModel });
+    const prompt = `You are "Chorus", the audience intelligence analyst inside Denver Spotlight Backstage CRM.
+Answer the staff member's question using ONLY the live database metrics and user summary below. Do not invent numbers or contacts.
+
+STYLE RULES:
+- Clear, actionable, human tone.
+- Avoid excessive markdown asterisks (**). Use crisp paragraphs and clean bullet points (- ).
+- Highlight concrete numbers, cross-channel behavior insights (e.g. people who nominated AND subscribed, sponsor leads, Hall of Fame notify waitlist), and practical next steps.
+
+LIVE AUDIENCE TOTALS:
+${JSON.stringify(input.totals, null, 2)}
+
+USAGE BEHAVIOR BREAKDOWN BY SEGMENT:
+${JSON.stringify(input.breakdown, null, 2)}
+
+TOP / RECENT MATCHING USERS (up to 40):
+${JSON.stringify(input.topUsers.slice(0, 40), null, 2)}
+
+STAFF QUESTION:
+${input.question}`;
+
+    const result = await model.generateContent(prompt);
+    const text = result.response.text()?.trim();
+    return { success: true, answer: text || fallback };
+  } catch (err) {
+    console.error("[gemini] analyzeAudienceWithChorus error:", err);
+    return { success: true, answer: fallback };
+  }
+}

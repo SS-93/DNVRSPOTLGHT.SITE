@@ -191,6 +191,7 @@ export const org: OrganizationConfig = {
         { label: "Volunteers", href: "/get-involved/volunteers" },
         { label: "Paparazzi", href: "/get-involved/paparazzi" },
         { label: "Performers", href: "/get-involved/performers" },
+        { label: "Donate", href: "/donate" },
       ],
     },
     { label: "Contact", href: "/contact" },

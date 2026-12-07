@@ -196,7 +196,7 @@ function AlbumEditRow({
           />
           <div className="flex items-center justify-between pt-1">
             <span className="text-[11px] text-neutral-500 font-mono">
-              Slug <strong className="text-neutral-300">{album.slug}</strong> stays stable so existing photos remain linked.
+              Album URL <strong className="text-neutral-300">/{album.slug}</strong> stays stable so existing photos remain linked.
             </span>
             <Submit pending={pending}>Save Album</Submit>
           </div>
@@ -776,7 +776,7 @@ export default function MediaManager({
 
               <div className="flex items-center justify-between pt-1">
                 <span className="text-xs text-neutral-500">
-                  A clean URL slug is generated automatically from the album title.
+                  A clean hyphenated web address is generated automatically from the album title.
                 </span>
                 <Submit pending={albumCreatePending}>Create Album</Submit>
               </div>

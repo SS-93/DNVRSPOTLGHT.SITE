@@ -1387,7 +1387,7 @@ function AddCategoryPanel({
                       className="w-full rounded-md border border-neutral-700 bg-neutral-900 px-3 py-2 text-sm text-white outline-none placeholder:text-neutral-500 focus:border-[#a855f7]"
                     />
                     <span className="block text-xs text-neutral-500">
-                      Slugs auto-generate from each name. Description and eligibility are left blank — fill them in
+                      Web URLs auto-generate from each name (words separated by hyphens). Description and eligibility are left blank — fill them in
                       from the Pending Edits list after.
                     </span>
                   </label>
@@ -1419,9 +1419,17 @@ function AddCategoryPanel({
 interface CategoryDraft {
   name: string;
   group_tag: string;
-  slug: string;
   description: string;
   eligibility: string;
+}
+
+function toHyphenUrl(name: string): string {
+  return name
+    .toLowerCase()
+    .trim()
+    .replace(/[^\w\s-]/g, "")
+    .replace(/[\s_-]+/g, "-")
+    .replace(/^-+|-+$/g, "");
 }
 
 interface Question {
@@ -1436,7 +1444,14 @@ interface Question {
 
 function buildWizardQuestions(groupTags: readonly string[]): Question[] {
   return [
-    { key: "name", label: "Category Name", placeholder: "e.g. Best Live Performance", required: true, type: "text" },
+    {
+      key: "name",
+      label: "Category Name",
+      placeholder: "e.g. Best Live Performance",
+      required: true,
+      type: "text",
+      hint: "The category URL is automatically generated from this name with hyphens between words.",
+    },
     {
       key: "group_tag",
       label: "Award Group Tag",
@@ -1445,14 +1460,6 @@ function buildWizardQuestions(groupTags: readonly string[]): Question[] {
       type: "select",
       options: groupTags,
       hint: "Groups this award cleanly on /events/awards and the nomination form.",
-    },
-    {
-      key: "slug",
-      label: "URL",
-      placeholder: "e.g. best-live-performance",
-      required: false,
-      type: "text",
-      hint: "Leave blank to auto-generate from the name.",
     },
     {
       key: "description",
@@ -1486,7 +1493,6 @@ function CategoryWizard({
   const blankDraft = (): CategoryDraft => ({
     name: "",
     group_tag: "",
-    slug: "",
     description: "",
     eligibility: "",
   });
@@ -1523,10 +1529,11 @@ function CategoryWizard({
         <Alert tone="success">Added so far: {addedNames.join(", ")}</Alert>
       ) : null}
 
-      {/* Carry every field not on screen as a hidden input */}
+      {/* Carry every field not on screen as a hidden input + auto-generated hyphenated URL */}
       {questions.filter((item) => item.key !== q.key).map((item) => (
         <input key={item.key} type="hidden" name={item.key} value={draft[item.key]} />
       ))}
+      <input type="hidden" name="slug" value={toHyphenUrl(draft.name)} />
       <input type="hidden" name="sort_order" value={nextSortOrder} />
 
       <div className="mt-4">
@@ -1591,6 +1598,11 @@ function CategoryWizard({
                 className="w-full rounded-md border border-neutral-700 bg-neutral-900 px-3 py-2 text-white outline-none placeholder:text-neutral-500 focus:border-[#a855f7]"
               />
             )}
+            {q.key === "name" && draft.name.trim() ? (
+              <span className="block font-mono text-[11px] text-[#d8b4fe]">
+                Auto URL: /awards/{toHyphenUrl(draft.name) || "category"}
+              </span>
+            ) : null}
             {q.hint ? <span className="block text-xs text-neutral-500">{q.hint}</span> : null}
           </label>
         </motion.div>
@@ -1742,7 +1754,7 @@ function CategoryRow({
                 <p className="font-mono text-xs text-neutral-500">Eligibility: {category.eligibility}</p>
               ) : null}
               <div className="font-mono text-[11px] text-neutral-500">
-                Slug: <span className="text-neutral-400">{category.slug}</span>
+                URL: <span className="text-neutral-400">/{category.slug}</span>
                 {typeof category.finalist_count === "number" ? ` · Finalists: ${category.finalist_count}` : ""}
               </div>
             </div>

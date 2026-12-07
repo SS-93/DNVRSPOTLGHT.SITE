@@ -50,7 +50,7 @@ export default function HallOfFameExperience({
   // Skip intro under prefers-reduced-motion
   const effectiveStage = prefersReduced ? "globe" : stage;
 
-  // Allow pressing Enter key during the intro stage OR auto-enter after 5.5 seconds
+  // Allow pressing Enter key during the intro stage OR auto-enter after 7.7 seconds
   useEffect(() => {
     if (effectiveStage !== "intro") return;
     const onKeyDown = (e: KeyboardEvent) => {
@@ -61,7 +61,7 @@ export default function HallOfFameExperience({
     };
     const autoTimer = window.setTimeout(() => {
       setStage("globe");
-    }, 5500);
+    }, 7700);
     window.addEventListener("keydown", onKeyDown);
     return () => {
       window.removeEventListener("keydown", onKeyDown);
@@ -189,12 +189,15 @@ export default function HallOfFameExperience({
                 className="h-full w-full"
                 colors={["#D50AE7", "#f5d0fe"]}
                 backgroundColor="#000000"
+                nodes={1100}
+                connections={3}
+                dpr={1.5}
                 radius={0.46}
                 originY={0.5}
                 spin={1.45}
                 tilt={22}
-                lineOpacity={0.78}
-                nodeSize={0.95}
+                lineOpacity={0.82}
+                nodeSize={1.05}
               >
                 {/* Centered Hero Overlay */}
                 <div className="flex h-full w-full flex-col items-center justify-between px-6 py-10 text-center">
@@ -229,12 +232,12 @@ export default function HallOfFameExperience({
                         <span className="transition-transform group-hover:translate-x-1">&rarr;</span>
                       </button>
 
-                      {/* 5.5-second smooth intro progress hairline */}
+                      {/* 7.7-second smooth intro progress hairline */}
                       <div className="h-0.5 w-44 overflow-hidden rounded-full bg-white/15">
                         <motion.div
                           initial={{ scaleX: 0 }}
                           animate={{ scaleX: 1 }}
-                          transition={{ duration: 5.5, ease: "linear" }}
+                          transition={{ duration: 7.7, ease: "linear" }}
                           className="h-full w-full origin-left bg-gradient-to-r from-[#9333ea] via-[#D50AE7] to-[#f5d0fe]"
                         />
                       </div>
@@ -242,7 +245,7 @@ export default function HallOfFameExperience({
                   </div>
 
                   <p className="font-mono text-[10px] uppercase tracking-[0.22em] text-neutral-400">
-                    Drag or click the shell to pulse · Entering automatically in 5.5s
+                    Drag or click the shell to pulse · Entering automatically in 7.7s
                   </p>
                 </div>
               </AstralShell>

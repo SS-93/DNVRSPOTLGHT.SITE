@@ -45,9 +45,24 @@ export default function Footer() {
             </a>
           ))}
         </div>
-        <p className="text-xs text-ink-faint">
-          © 2026 {org.name}. <span className="text-primary">Powered by Buckets.</span>
-        </p>
+        <div className="flex flex-col items-center gap-2.5 pt-1">
+          <p className="text-xs text-ink-faint">© 2026 {org.name}.</p>
+          <Link
+            href="/buckets"
+            className="group inline-flex items-center gap-1.5 font-mono text-[11px] tracking-[0.14em] text-white/30 transition-colors duration-300 hover:text-white/70"
+            title="Powered by buckets.media"
+          >
+            <svg
+              aria-hidden="true"
+              viewBox="0 0 24 24"
+              fill="currentColor"
+              className="h-3 w-3 text-neutral-300/45 transition-all duration-300 group-hover:scale-110 group-hover:text-white/80"
+            >
+              <path d="M13 2 4.5 13.5h6L9.5 22 19.5 10.5h-6L13 2z" />
+            </svg>
+            <span>Powered by buckets.media</span>
+          </Link>
+        </div>
       </div>
     </footer>
   );
