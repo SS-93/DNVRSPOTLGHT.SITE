@@ -1,8 +1,9 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import { ChevronLeft, ChevronRight, Download, MapPin, X } from "lucide-react";
+import { ArrowRight, ChevronLeft, ChevronRight, Download, MapPin, Sparkles, X } from "lucide-react";
+import BendGallery, { type BendGalleryImage } from "@/components/react-bits/bend-gallery";
 import type { GalleryAlbum } from "@/lib/actions/media";
 
 export interface GalleryPhoto {
@@ -28,10 +29,82 @@ export default function GalleryClient({
 }) {
   const [activeTag, setActiveTag] = useState("all");
   const [selectedIndex, setSelectedIndex] = useState<number | null>(null);
+  const [introVisible, setIntroVisible] = useState(() => initialPhotos.some((p) => p.kind !== "video"));
+  const [introExiting, setIntroExiting] = useState(false);
   const touchStartX = useRef<number | null>(null);
   const touchStartY = useRef<number | null>(null);
 
-  const activeAlbum = activeTag === "all" ? null : albums.find((a) => a.slug === activeTag) ?? null;
+  const introImages: BendGalleryImage[] = useMemo(
+    () =>
+      initialPhotos
+        .filter((p) => p.kind !== "video")
+        .slice(0, 18)
+        .map((p) => ({
+          src: p.url,
+          alt: p.title,
+        })),
+    [initialPhotos],
+  );
+
+  const enterGallery = useCallback(() => {
+    if (introExiting || !introVisible) return;
+    setIntroExiting(true);
+    window.setTimeout(() => {
+      setIntroVisible(false);
+      setIntroExiting(false);
+    }, 450);
+  }, [introExiting, introVisible]);
+
+  // Allow Enter / Escape to dismiss the BendGallery intro curtain
+  useEffect(() => {
+    if (!introVisible) return;
+    const onIntroKey = (e: KeyboardEvent) => {
+      if (e.key === "Enter" || e.key === "Escape") {
+        e.preventDefault();
+        enterGallery();
+      }
+    };
+    window.addEventListener("keydown", onIntroKey);
+    return () => window.removeEventListener("keydown", onIntroKey);
+  }, [introVisible, enterGallery]);
+
+  const albumSlots = useMemo(
+    () => [
+      {
+        slug: "all",
+        title: "All Event Media",
+        description:
+          "Moments from Denver Spotlight ceremonies, monthly showcases, and behind-the-scenes community gatherings.",
+      },
+      ...albums.map((a) => ({
+        slug: a.slug,
+        title: a.title,
+        description: a.description || "",
+      })),
+    ],
+    [albums],
+  );
+
+  const activeAlbumIndex = useMemo(() => {
+    const idx = albumSlots.findIndex((a) => a.slug === activeTag);
+    return idx >= 0 ? idx : 0;
+  }, [albumSlots, activeTag]);
+
+  const activeSlot = albumSlots[activeAlbumIndex] ?? albumSlots[0];
+
+  const prevAlbum = useCallback(() => {
+    if (albumSlots.length <= 1) return;
+    const nextIdx = (activeAlbumIndex - 1 + albumSlots.length) % albumSlots.length;
+    setActiveTag(albumSlots[nextIdx]!.slug);
+    setSelectedIndex(null);
+  }, [activeAlbumIndex, albumSlots]);
+
+  const nextAlbum = useCallback(() => {
+    if (albumSlots.length <= 1) return;
+    const nextIdx = (activeAlbumIndex + 1) % albumSlots.length;
+    setActiveTag(albumSlots[nextIdx]!.slug);
+    setSelectedIndex(null);
+  }, [activeAlbumIndex, albumSlots]);
 
   const filtered =
     activeTag === "all"
@@ -89,17 +162,95 @@ export default function GalleryClient({
 
   return (
     <div className="space-y-10">
+      {/* Full-Screen BendGallery Tile Intro Curtain */}
+      {introVisible && introImages.length > 0 ? (
+        <div
+          className={`fixed inset-0 z-50 bg-black transition-opacity duration-500 ${
+            introExiting ? "pointer-events-none opacity-0" : "opacity-100"
+          }`}
+        >
+          <BendGallery
+            images={introImages}
+            infinite={introImages.length > 2}
+            itemWidth={320}
+            aspectRatio={4 / 5}
+            gap={-72}
+            borderRadius={14}
+            grayscale={0.15}
+            perspective={920}
+            bendAngle={66}
+            bendCurve={0.58}
+            depth={620}
+            depthFocus={6}
+            lift={38}
+            fade={0.92}
+            fadeCurve={2.6}
+            autoScroll={0.34}
+            pauseOnHover
+            vignette
+            vignetteColor="rgba(0, 0, 0, 0.78)"
+            backgroundColor="#000000"
+            className="h-full w-full"
+          >
+            {/* Dark purple-black radial readability scrim */}
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_center,rgba(0,0,0,0.68)_0%,rgba(0,0,0,0.38)_50%,rgba(0,0,0,0.88)_100%)]"
+            />
+
+            {/* Centered Intro Overlay */}
+            <div className="pointer-events-none relative z-20 flex h-full w-full flex-col items-center justify-center px-6 text-center">
+              <span className="inline-flex items-center gap-2 rounded-full border border-[#D50AE7]/45 bg-black/65 px-4 py-1.5 font-mono text-[11px] font-semibold uppercase tracking-[0.26em] text-[#f5d0fe] backdrop-blur-xl">
+                <Sparkles className="h-3.5 w-3.5 text-[#D50AE7]" />
+                Denver Spotlight · Visual Archives
+              </span>
+
+              <h2 className="mt-5 font-impact text-[clamp(2.75rem,8vw,5.5rem)] uppercase leading-[0.92] tracking-wide text-white drop-shadow-[0_12px_40px_rgba(0,0,0,0.9)]">
+                The Event Gallery
+              </h2>
+
+              <p className="mt-4 max-w-lg text-sm leading-relaxed text-neutral-300 sm:text-base">
+                Ceremony portraits, red carpet frames, and live showcase moments across Denver.
+              </p>
+
+              <div className="pointer-events-auto mt-8 flex flex-wrap items-center justify-center gap-3">
+                <button
+                  type="button"
+                  onClick={enterGallery}
+                  className="inline-flex cursor-pointer items-center gap-2.5 rounded-full border border-[#f5d0fe]/35 bg-gradient-to-r from-[#9333ea] to-[#D50AE7] px-8 py-3.5 font-mono text-xs font-semibold uppercase tracking-[0.2em] text-white shadow-[0_0_38px_rgba(213,10,231,0.55)] transition hover:-translate-y-0.5 hover:brightness-110"
+                >
+                  Enter Gallery
+                  <ArrowRight className="h-4 w-4" />
+                </button>
+              </div>
+            </div>
+          </BendGallery>
+        </div>
+      ) : null}
+
       {/* Page Header */}
-      <div className="space-y-3">
-        <span className="font-mono text-xs font-semibold uppercase tracking-[0.25em] text-[#a855f7]">
-          Visual Archives
-        </span>
-        <h1 className="font-heading text-4xl font-extrabold tracking-tight sm:text-5xl lg:text-6xl text-white">
-          The Event Gallery
-        </h1>
-        <p className="max-w-2xl text-base text-neutral-400 sm:text-lg">
-          Moments from Denver Spotlight ceremonies, monthly showcases, and behind-the-scenes community gatherings.
-        </p>
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <div className="space-y-3">
+          <span className="font-mono text-xs font-semibold uppercase tracking-[0.25em] text-[#a855f7]">
+            Visual Archives
+          </span>
+          <h1 className="font-heading text-4xl font-extrabold tracking-tight sm:text-5xl lg:text-6xl text-white">
+            The Event Gallery
+          </h1>
+          <p className="max-w-2xl text-base text-neutral-400 sm:text-lg">
+            Moments from Denver Spotlight ceremonies, monthly showcases, and behind-the-scenes community gatherings.
+          </p>
+        </div>
+        {introImages.length > 0 ? (
+          <button
+            type="button"
+            onClick={() => setIntroVisible(true)}
+            className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-white/15 bg-white/[0.04] px-4 py-2 font-mono text-[11px] uppercase tracking-wider text-purple-200 backdrop-blur-md transition hover:border-[#D50AE7]/60 hover:text-white"
+          >
+            <Sparkles className="h-3.5 w-3.5 text-[#D50AE7]" />
+            Replay Tile Intro
+          </button>
+        ) : null}
       </div>
 
       {isCuratedDefaults ? (
@@ -112,39 +263,92 @@ export default function GalleryClient({
         </div>
       ) : null}
 
-      {/* Dynamic Album Filter Tabs */}
-      <div className="space-y-3 border-b border-white/10 pb-4">
-        <div className="flex flex-wrap gap-2">
-          <button
-            type="button"
-            onClick={() => handleSelectTab("all")}
-            className={`rounded-full px-4 py-2 font-mono text-xs uppercase tracking-wider transition ${
-              activeTag === "all"
-                ? "bg-[#a855f7] text-black font-bold shadow-[0_0_16px_rgba(168,85,247,0.4)]"
-                : "border border-white/15 bg-white/5 text-neutral-300 hover:border-white/30 hover:text-white"
-            }`}
-          >
-            All Event Media
-          </button>
+      {/* Editorial Line-and-Title Album Selector (matches submission form StepStatusBar) */}
+      <div className="space-y-4 pt-2" role="region" aria-label="Album selector">
+        {/* Line Header with Prev / Next Album Arrows */}
+        <div className="flex items-center gap-3 sm:gap-5">
+          <span
+            aria-hidden="true"
+            className="h-px flex-1 bg-gradient-to-r from-transparent via-[#2563eb]/50 to-[#a855f7]/80"
+          />
 
-          {albums.map((album) => (
+          <div className="flex shrink-0 items-center gap-3 sm:gap-4">
             <button
-              key={album.id}
               type="button"
-              onClick={() => handleSelectTab(album.slug)}
-              className={`rounded-full px-4 py-2 font-mono text-xs uppercase tracking-wider transition ${
-                activeTag === album.slug
-                  ? "bg-[#a855f7] text-black font-bold shadow-[0_0_16px_rgba(168,85,247,0.4)]"
-                  : "border border-white/15 bg-white/5 text-neutral-300 hover:border-white/30 hover:text-white"
-              }`}
+              onClick={prevAlbum}
+              disabled={albumSlots.length <= 1}
+              aria-label="Previous album"
+              title="Previous album"
+              className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-full border border-white/15 bg-white/[0.04] text-neutral-300 transition hover:border-[#a855f7] hover:bg-purple-950/50 hover:text-white disabled:cursor-not-allowed disabled:opacity-35"
             >
-              {album.title}
+              <ChevronLeft className="h-4 w-4" />
             </button>
-          ))}
+
+            <span className="whitespace-nowrap font-mono text-[11px] uppercase tracking-[0.25em] text-neutral-400">
+              Album {activeAlbumIndex + 1}{" "}
+              <span className="text-neutral-600">/</span> {albumSlots.length}
+              <span className="mx-2 text-neutral-600">·</span>
+              <span className="text-[#d8b4fe]">
+                {filtered.length} {filtered.length === 1 ? "Frame" : "Frames"}
+              </span>
+            </span>
+
+            <button
+              type="button"
+              onClick={nextAlbum}
+              disabled={albumSlots.length <= 1}
+              aria-label="Next album"
+              title="Next album"
+              className="inline-flex h-8 w-8 cursor-pointer items-center justify-center rounded-full border border-white/15 bg-white/[0.04] text-neutral-300 transition hover:border-[#a855f7] hover:bg-purple-950/50 hover:text-white disabled:cursor-not-allowed disabled:opacity-35"
+            >
+              <ChevronRight className="h-4 w-4" />
+            </button>
+          </div>
+
+          <span
+            aria-hidden="true"
+            className="h-px flex-1 bg-gradient-to-l from-transparent via-[#94a3b8]/50 to-[#a855f7]/80"
+          />
         </div>
 
-        {activeAlbum?.description ? (
-          <p className="text-xs text-neutral-400 max-w-2xl">{activeAlbum.description}</p>
+        {/* Centered Album Name & Description Below the Line Selector */}
+        {activeSlot ? (
+          <div className="mx-auto max-w-2xl space-y-1.5 text-center">
+            <h2 className="font-heading text-2xl font-bold tracking-tight text-white sm:text-3xl">
+              {activeSlot.title}
+            </h2>
+            {activeSlot.description ? (
+              <p className="text-sm leading-relaxed text-neutral-400">
+                {activeSlot.description}
+              </p>
+            ) : null}
+          </div>
+        ) : null}
+
+        {/* Subtle Direct-Jump Text Index (No Floating Bubbles) */}
+        {albumSlots.length > 1 ? (
+          <div className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2 border-b border-white/10 pb-4 pt-1 font-mono text-[11px] uppercase tracking-[0.2em]">
+            {albumSlots.map((slot, idx) => {
+              const isActive = slot.slug === activeTag;
+              return (
+                <button
+                  key={slot.slug}
+                  type="button"
+                  onClick={() => handleSelectTab(slot.slug)}
+                  className={`relative cursor-pointer pb-1.5 transition ${
+                    isActive
+                      ? "font-semibold text-white after:absolute after:inset-x-0 after:bottom-0 after:h-[2px] after:bg-gradient-to-r after:from-[#9333ea] after:via-[#D50AE7] after:to-[#a855f7]"
+                      : "text-neutral-500 hover:text-purple-200"
+                  }`}
+                >
+                  <span className="mr-1.5 text-[10px] text-[#a855f7]/80">
+                    {String(idx + 1).padStart(2, "0")}
+                  </span>
+                  {slot.title}
+                </button>
+              );
+            })}
+          </div>
         ) : null}
       </div>
 
@@ -252,7 +456,7 @@ export default function GalleryClient({
                   {selectedIndex + 1} / {filtered.length}
                 </span>
                 <span className="truncate text-[#a855f7] font-semibold">
-                  {activeAlbum ? activeAlbum.title : selectedPhoto.event}
+                  {activeTag !== "all" && activeSlot ? activeSlot.title : selectedPhoto.event}
                 </span>
               </div>
 
