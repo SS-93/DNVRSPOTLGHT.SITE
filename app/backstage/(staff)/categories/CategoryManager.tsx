@@ -34,7 +34,7 @@ import {
   reorderAwardGroupTagsAction,
   type CategoryFormState,
 } from "@/lib/actions/categories";
-import { AWARD_GROUP_TAGS } from "@/lib/awards-tags";
+import { AWARD_GROUP_TAGS, groupCategoriesByTag } from "@/lib/awards-tags";
 import { Alert, Card, Field, Submit } from "@/components/backstage/ui";
 
 export interface CategoryItem {
@@ -162,8 +162,9 @@ export default function CategoryManager({
     };
   }, []);
 
-  // Group tag filter for Active Categories
+  // Group tag filter & display layout for Active Categories
   const [tagFilter, setTagFilter] = useState<string>("ALL");
+  const [listMode, setListMode] = useState<"by_tag" | "flat">("by_tag");
 
   // Pending approval queue sub-filter
   const [suggestionFilter, setSuggestionFilter] = useState<SuggestionFilter>("pending");
@@ -312,6 +313,64 @@ export default function CategoryManager({
       setReorderError("Failed to save new category order. Reverted.");
     }
   };
+
+  const applySubsetReorder = async (subset: CategoryItem[], fromSubIdx: number, toSubIdx: number) => {
+    if (fromSubIdx === toSubIdx) return;
+    if (fromSubIdx < 0 || toSubIdx < 0 || fromSubIdx >= subset.length || toSubIdx >= subset.length) {
+      return;
+    }
+
+    const previousOrder = orderedCategories;
+    const subsetIds = new Set(subset.map((c) => c.id));
+    const slotIndices: number[] = [];
+    const slotItems: CategoryItem[] = [];
+    orderedCategories.forEach((item, idx) => {
+      if (subsetIds.has(item.id)) {
+        slotIndices.push(idx);
+        slotItems.push(item);
+      }
+    });
+
+    const [moved] = slotItems.splice(fromSubIdx, 1);
+    if (!moved) return;
+    slotItems.splice(toSubIdx, 0, moved);
+
+    const nextFullOrder = [...orderedCategories];
+    slotIndices.forEach((slotIdx, i) => {
+      const replacement = slotItems[i];
+      if (replacement) nextFullOrder[slotIdx] = replacement;
+    });
+
+    const withUpdatedSort = nextFullOrder.map((cat, idx) => ({
+      ...cat,
+      sort_order: idx + 1,
+    }));
+
+    setOrderedCategories(withUpdatedSort);
+    setReorderStatus("saving");
+    setReorderError(null);
+    if (savedTimerRef.current) clearTimeout(savedTimerRef.current);
+
+    try {
+      const res = await reorderCategoriesAction(withUpdatedSort.map((c) => c.id));
+      if (res.error) {
+        setOrderedCategories(previousOrder);
+        setReorderStatus("error");
+        setReorderError(res.error);
+      } else {
+        setReorderStatus("saved");
+        savedTimerRef.current = setTimeout(() => {
+          setReorderStatus("idle");
+        }, 2500);
+      }
+    } catch {
+      setOrderedCategories(previousOrder);
+      setReorderStatus("error");
+      setReorderError("Failed to save new category order. Reverted.");
+    }
+  };
+
+  const groupedVisibleCategories = groupCategoriesByTag(visibleCategories, managedTags);
 
   const handleDropOnCategory = (targetId: string) => {
     const sourceId = draggingId;
@@ -644,14 +703,42 @@ export default function CategoryManager({
                   ) : null}
                 </div>
 
-                <button
-                  type="button"
-                  onClick={() => setTab("tags")}
-                  className="inline-flex shrink-0 items-center gap-1.5 rounded-md border border-[#a855f7]/40 bg-[#9333ea]/15 px-2.5 py-1 font-mono text-[10px] font-semibold uppercase tracking-wider text-[#d8b4fe] transition hover:border-[#a855f7] hover:bg-[#9333ea]/30 hover:text-white"
-                >
-                  <Pencil className="h-3 w-3" />
-                  Edit Tags
-                </button>
+                <div className="flex shrink-0 items-center gap-2">
+                  {effectiveTagFilter === "ALL" ? (
+                    <div className="flex items-center rounded-md border border-neutral-800 bg-neutral-950 p-0.5">
+                      <button
+                        type="button"
+                        onClick={() => setListMode("by_tag")}
+                        className={`rounded px-2 py-0.5 font-mono text-[10px] uppercase tracking-wider transition ${
+                          listMode === "by_tag"
+                            ? "bg-[#9333ea] font-semibold text-white"
+                            : "text-neutral-400 hover:text-white"
+                        }`}
+                      >
+                        By Tag Order
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setListMode("flat")}
+                        className={`rounded px-2 py-0.5 font-mono text-[10px] uppercase tracking-wider transition ${
+                          listMode === "flat"
+                            ? "bg-[#9333ea] font-semibold text-white"
+                            : "text-neutral-400 hover:text-white"
+                        }`}
+                      >
+                        Flat Order
+                      </button>
+                    </div>
+                  ) : null}
+                  <button
+                    type="button"
+                    onClick={() => setTab("tags")}
+                    className="inline-flex shrink-0 items-center gap-1.5 rounded-md border border-[#a855f7]/40 bg-[#9333ea]/15 px-2.5 py-1 font-mono text-[10px] font-semibold uppercase tracking-wider text-[#d8b4fe] transition hover:border-[#a855f7] hover:bg-[#9333ea]/30 hover:text-white"
+                  >
+                    <Pencil className="h-3 w-3" />
+                    Edit Tags
+                  </button>
+                </div>
               </div>
             ) : null}
 
@@ -685,6 +772,121 @@ export default function CategoryManager({
                   </button>
                 </div>
               </Card>
+            ) : effectiveTagFilter === "ALL" && listMode === "by_tag" ? (
+              <div className="space-y-6">
+                {groupedVisibleCategories.map((group) => {
+                  const managedIdx = managedTags.indexOf(group.tag);
+                  const canReorderTag = managedIdx !== -1;
+                  return (
+                    <div
+                      key={group.tag}
+                      className="space-y-3 rounded-xl border border-neutral-800/80 bg-neutral-950/50 p-4"
+                    >
+                      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-neutral-800/80 pb-2.5">
+                        <div className="flex items-center gap-2.5">
+                          {canReorderTag ? (
+                            <span className="rounded bg-[#9333ea]/25 px-2 py-0.5 font-mono text-[10px] font-bold text-[#d8b4fe]">
+                              Tag #{managedIdx + 1}
+                            </span>
+                          ) : null}
+                          <h3 className="font-mono text-xs font-semibold uppercase tracking-widest text-white">
+                            {group.tag}
+                          </h3>
+                          <span className="rounded-full bg-neutral-900 px-2 py-0.5 font-mono text-[10px] text-neutral-400">
+                            {group.items.length} {group.items.length === 1 ? "category" : "categories"}
+                          </span>
+                        </div>
+
+                        {canReorderTag ? (
+                          <div className="flex items-center gap-1">
+                            <button
+                              type="button"
+                              disabled={managedIdx === 0}
+                              onClick={() => void handleMoveTag(managedIdx, managedIdx - 1)}
+                              className="inline-flex items-center gap-1 rounded border border-neutral-800 bg-neutral-900 px-2 py-0.5 font-mono text-[10px] text-neutral-300 transition hover:border-[#a855f7] hover:text-white disabled:opacity-25"
+                              title="Move tag section earlier in display order"
+                            >
+                              <ArrowUp className="h-3 w-3" />
+                              Up
+                            </button>
+                            <button
+                              type="button"
+                              disabled={managedIdx === managedTags.length - 1}
+                              onClick={() => void handleMoveTag(managedIdx, managedIdx + 1)}
+                              className="inline-flex items-center gap-1 rounded border border-neutral-800 bg-neutral-900 px-2 py-0.5 font-mono text-[10px] text-neutral-300 transition hover:border-[#a855f7] hover:text-white disabled:opacity-25"
+                              title="Move tag section later in display order"
+                            >
+                              <ArrowDown className="h-3 w-3" />
+                              Down
+                            </button>
+                          </div>
+                        ) : null}
+                      </div>
+
+                      <div className="space-y-2.5">
+                        {group.items.map((c, subIdx) => {
+                          const isEditing = editingId === c.id;
+                          const isDragging = draggingId === c.id;
+                          const isDragOver =
+                            dragOverId === c.id && draggingId !== null && draggingId !== c.id;
+
+                          return (
+                            <div
+                              key={c.id}
+                              id={`category-${c.id}`}
+                              draggable={!isEditing}
+                              onDragStart={(e) => {
+                                if (isEditing) return;
+                                setDraggingId(c.id);
+                                e.dataTransfer.effectAllowed = "move";
+                                e.dataTransfer.setData("text/plain", c.id);
+                              }}
+                              onDragOver={(e) => {
+                                if (!draggingId || draggingId === c.id) return;
+                                e.preventDefault();
+                                e.dataTransfer.dropEffect = "move";
+                                if (dragOverId !== c.id) setDragOverId(c.id);
+                              }}
+                              onDragLeave={() => {
+                                if (dragOverId === c.id) setDragOverId(null);
+                              }}
+                              onDrop={(e) => {
+                                e.preventDefault();
+                                handleDropOnCategory(c.id);
+                              }}
+                              onDragEnd={() => {
+                                setDraggingId(null);
+                                setDragOverId(null);
+                              }}
+                              className={`rounded-xl transition-all ${
+                                isDragging ? "opacity-45 scale-[0.99]" : ""
+                              } ${
+                                isDragOver
+                                  ? "ring-2 ring-[#a855f7] shadow-[0_0_24px_rgba(168,85,247,0.3)]"
+                                  : ""
+                              }`}
+                            >
+                              {isDragOver ? (
+                                <div className="mb-1.5 h-0.5 w-full rounded-full bg-gradient-to-r from-transparent via-[#a855f7] to-transparent" />
+                              ) : null}
+                              <CategoryRow
+                                category={c}
+                                groupTags={managedTags}
+                                isEditing={isEditing}
+                                onToggleEdit={() => setEditingId(isEditing ? null : c.id)}
+                                canMoveUp={subIdx > 0}
+                                canMoveDown={subIdx < group.items.length - 1}
+                                onMoveUp={() => void applySubsetReorder(group.items, subIdx, subIdx - 1)}
+                                onMoveDown={() => void applySubsetReorder(group.items, subIdx, subIdx + 1)}
+                              />
+                            </div>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
             ) : (
               <div className="space-y-3">
                 {visibleCategories.map((c, visibleIdx) => {
@@ -1707,17 +1909,36 @@ function TagManagerPanel({
             const awardCount = categories.filter((c) => c.group_tag?.trim() === tag).length;
             const otherTags = tags.filter((t) => t !== tag);
             return (
-              <TagRow
+              <div
                 key={tag}
-                tag={tag}
-                index={idx}
-                totalTags={tags.length}
-                awardCount={awardCount}
-                otherTags={otherTags}
-                onMoveUp={() => onMoveTag(idx, idx - 1)}
-                onMoveDown={() => onMoveTag(idx, idx + 1)}
-                onJumpToTagFilter={() => onJumpToTagFilter(tag)}
-              />
+                draggable
+                onDragStart={(e) => {
+                  e.dataTransfer.effectAllowed = "move";
+                  e.dataTransfer.setData("text/plain", String(idx));
+                }}
+                onDragOver={(e) => {
+                  e.preventDefault();
+                  e.dataTransfer.dropEffect = "move";
+                }}
+                onDrop={(e) => {
+                  e.preventDefault();
+                  const fromIdx = Number(e.dataTransfer.getData("text/plain"));
+                  if (Number.isInteger(fromIdx) && fromIdx !== idx) {
+                    onMoveTag(fromIdx, idx);
+                  }
+                }}
+              >
+                <TagRow
+                  tag={tag}
+                  index={idx}
+                  totalTags={tags.length}
+                  awardCount={awardCount}
+                  otherTags={otherTags}
+                  onMoveUp={() => onMoveTag(idx, idx - 1)}
+                  onMoveDown={() => onMoveTag(idx, idx + 1)}
+                  onJumpToTagFilter={() => onJumpToTagFilter(tag)}
+                />
+              </div>
             );
           })}
         </div>

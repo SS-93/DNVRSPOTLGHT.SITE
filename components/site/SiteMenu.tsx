@@ -13,6 +13,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { motion, AnimatePresence, useReducedMotion } from "motion/react";
 import { ArrowLeft, Menu, X } from "lucide-react";
 import { org, visibleNav, type NavItem } from "@/config/organization";
+import { DEFAULT_SITE_BANNER, type SiteBannerConfig } from "@/lib/site-banner";
 import BendingMarquee from "@/components/react-bits/bending-marquee";
 import StaggeredText from "@/components/react-bits/staggered-text";
 import { cn } from "@/lib/utils";
@@ -64,6 +65,26 @@ export default function SiteMenu({
   const router = useRouter();
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
+  const [banner, setBanner] = useState<SiteBannerConfig>(DEFAULT_SITE_BANNER);
+  const mono = variant === "wireframe";
+
+  useEffect(() => {
+    if (mono || !marquee) return;
+    let active = true;
+    fetch("/api/site-banner", { cache: "no-store" })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data: SiteBannerConfig | null) => {
+        if (active && data && typeof data.text === "string") {
+          setBanner(data);
+        }
+      })
+      .catch(() => {
+        // Keep default announcement text on offline/network error
+      });
+    return () => {
+      active = false;
+    };
+  }, [mono, marquee]);
   // Hydration-safe reduced motion: the server render and the first client
   // render both assume "motion allowed" so the markup matches; the user's
   // reduced-motion preference is applied only after mount.
@@ -78,7 +99,6 @@ export default function SiteMenu({
   const dialogRef = useRef<HTMLDivElement>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
   const wasOpen = useRef(false);
-  const mono = variant === "wireframe";
 
   const close = useCallback(() => setOpen(false), []);
 
@@ -200,32 +220,54 @@ export default function SiteMenu({
             </Link>
           </motion.div>
 
-          {marquee && (
+          {marquee && (mono || banner.enabled) && (
             <motion.div
               {...hideOnOpen}
               className="mx-4 hidden h-10 max-w-[700px] flex-1 items-center justify-center overflow-hidden px-4 md:flex lg:max-w-[780px]"
             >
-              <BendingMarquee
-                items={items.map((item) => item.label.toUpperCase())}
-                itemRoutes={Object.fromEntries(
-                  items.map((item) => [item.label.toUpperCase(), item.href]),
-                )}
-                panelHeight={38}
-                panelWidth={380}
-                bend={24}
-                depth={-35}
-                perspective={700}
-                fontSize={12}
-                fontWeight={500}
-                letterSpacing={1.5}
-                color="#ffffff"
-                bandColor="transparent"
-                bandPadding={4}
-                separator="✳"
-                pauseOnHover={true}
-                fit={false}
-                fontFamily='"Geist Mono Variable", monospace, sans-serif'
-              />
+              {mono ? (
+                <BendingMarquee
+                  items={items.map((item) => item.label.toUpperCase())}
+                  itemRoutes={Object.fromEntries(
+                    items.map((item) => [item.label.toUpperCase(), item.href]),
+                  )}
+                  panelHeight={38}
+                  panelWidth={380}
+                  bend={24}
+                  depth={-35}
+                  perspective={700}
+                  fontSize={12}
+                  fontWeight={500}
+                  letterSpacing={1.5}
+                  color="#ffffff"
+                  bandColor="transparent"
+                  bandPadding={4}
+                  separator="✳"
+                  pauseOnHover={true}
+                  fit={false}
+                  fontFamily='"Geist Mono Variable", monospace, sans-serif'
+                />
+              ) : (
+                <BendingMarquee
+                  items={[banner.text.toUpperCase()]}
+                  itemRoutes={{ [banner.text.toUpperCase()]: banner.href || "/awards/nominate" }}
+                  panelHeight={38}
+                  panelWidth={420}
+                  bend={22}
+                  depth={-35}
+                  perspective={700}
+                  fontSize={12}
+                  fontWeight={600}
+                  letterSpacing={1.4}
+                  color="#f5d0fe"
+                  bandColor="transparent"
+                  bandPadding={4}
+                  separator="✦"
+                  pauseOnHover={true}
+                  fit={false}
+                  fontFamily='"Geist Mono Variable", monospace, sans-serif'
+                />
+              )}
             </motion.div>
           )}
 
@@ -249,6 +291,17 @@ export default function SiteMenu({
             <span className="relative z-10 inline font-medium">Menu</span>
           </button>
         </div>
+
+        {/* Mobile running announcement strip */}
+        {marquee && !mono && banner.enabled ? (
+          <Link
+            href={banner.href || "/awards/nominate"}
+            className="-mx-6 flex items-center justify-center gap-2 border-t border-white/10 bg-purple-950/35 px-4 py-1.5 text-center font-mono text-[11px] font-medium tracking-wide text-[#f5d0fe] transition hover:bg-purple-900/45 md:hidden"
+          >
+            <span className="truncate">{banner.text}</span>
+            <span aria-hidden="true" className="shrink-0 text-[#D50AE7]">&rarr;</span>
+          </Link>
+        ) : null}
       </nav>
 
       <AnimatePresence>

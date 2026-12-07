@@ -504,8 +504,8 @@ export default function ZineManager({
                   disabled={submitting}
                   className="w-full rounded-md border border-neutral-700 bg-neutral-900 px-3 py-2 text-sm text-white outline-none focus:border-[#a855f7]"
                 >
-                  <option value="carousel">Interactive Slide Carousel (Spreads)</option>
-                  <option value="pdf">Document Spread with PDF Download</option>
+                  <option value="pdf">Digital Flipbook PDF (Auto-turns every PDF page)</option>
+                  <option value="carousel">Digital Flipbook from Image Spreads</option>
                   <option value="video">Motion Video Edition (MOV/MP4)</option>
                 </select>
               </div>
@@ -610,7 +610,7 @@ export default function ZineManager({
                   </div>
                 ) : (
                   <span className="block text-[11px] text-neutral-500">
-                    Upload a full-resolution PDF for download or an MP4/MOV motion edition.
+                    Upload a full-resolution PDF — every page automatically turns in the 3D digital flipbook — or upload an MP4/MOV motion edition.
                   </span>
                 )}
               </div>

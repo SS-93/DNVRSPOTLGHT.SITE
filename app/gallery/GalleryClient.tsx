@@ -1,8 +1,10 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import { ChevronLeft, ChevronRight, Download, MapPin, X } from "lucide-react";
+import { ChevronLeft, ChevronRight, Download, Globe, LayoutGrid, MapPin, X } from "lucide-react";
+import HallOfFameGlobe, { type GlobeMenuItem } from "@/components/awards/HallOfFameGlobe";
+import WebGLBoundary from "@/components/site/WebGLBoundary";
 import type { GalleryAlbum } from "@/lib/actions/media";
 
 export interface GalleryPhoto {
@@ -27,16 +29,40 @@ export default function GalleryClient({
   isCuratedDefaults: boolean;
 }) {
   const [activeTag, setActiveTag] = useState("all");
+  const [viewMode, setViewMode] = useState<"globe" | "grid">("globe");
   const [selectedIndex, setSelectedIndex] = useState<number | null>(null);
   const touchStartX = useRef<number | null>(null);
   const touchStartY = useRef<number | null>(null);
 
   const activeAlbum = activeTag === "all" ? null : albums.find((a) => a.slug === activeTag) ?? null;
 
-  const filtered =
-    activeTag === "all"
-      ? initialPhotos
-      : initialPhotos.filter((p) => p.tag === activeTag);
+  const filtered = useMemo(
+    () =>
+      activeTag === "all"
+        ? initialPhotos
+        : initialPhotos.filter((p) => p.tag === activeTag),
+    [activeTag, initialPhotos],
+  );
+
+  // Globe uses image assets (videos still appear in Grid & Lightbox)
+  const globeItems: GlobeMenuItem[] = useMemo(
+    () =>
+      filtered.map((photo) => ({
+        id: photo.id,
+        image: photo.kind === "video" ? "" : photo.url,
+        title: photo.title,
+        description: [photo.event, photo.location].filter(Boolean).join(" · "),
+      })),
+    [filtered],
+  );
+
+  const handleGlobeSelect = useCallback(
+    (item: GlobeMenuItem) => {
+      const idx = filtered.findIndex((p) => p.id === item.id);
+      if (idx >= 0) setSelectedIndex(idx);
+    },
+    [filtered],
+  );
 
   const selectedPhoto =
     selectedIndex !== null && selectedIndex >= 0 && selectedIndex < filtered.length
@@ -112,35 +138,64 @@ export default function GalleryClient({
         </div>
       ) : null}
 
-      {/* Dynamic Album Filter Tabs */}
+      {/* Dynamic Album Filter Tabs + 3D Globe / Grid Toggle */}
       <div className="space-y-3 border-b border-white/10 pb-4">
-        <div className="flex flex-wrap gap-2">
-          <button
-            type="button"
-            onClick={() => handleSelectTab("all")}
-            className={`rounded-full px-4 py-2 font-mono text-xs uppercase tracking-wider transition ${
-              activeTag === "all"
-                ? "bg-[#a855f7] text-black font-bold shadow-[0_0_16px_rgba(168,85,247,0.4)]"
-                : "border border-white/15 bg-white/5 text-neutral-300 hover:border-white/30 hover:text-white"
-            }`}
-          >
-            All Event Media
-          </button>
-
-          {albums.map((album) => (
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex flex-wrap gap-2">
             <button
-              key={album.id}
               type="button"
-              onClick={() => handleSelectTab(album.slug)}
-              className={`rounded-full px-4 py-2 font-mono text-xs uppercase tracking-wider transition ${
-                activeTag === album.slug
+              onClick={() => handleSelectTab("all")}
+              className={`cursor-pointer rounded-full px-4 py-2 font-mono text-xs uppercase tracking-wider transition ${
+                activeTag === "all"
                   ? "bg-[#a855f7] text-black font-bold shadow-[0_0_16px_rgba(168,85,247,0.4)]"
                   : "border border-white/15 bg-white/5 text-neutral-300 hover:border-white/30 hover:text-white"
               }`}
             >
-              {album.title}
+              All Event Media
             </button>
-          ))}
+
+            {albums.map((album) => (
+              <button
+                key={album.id}
+                type="button"
+                onClick={() => handleSelectTab(album.slug)}
+                className={`cursor-pointer rounded-full px-4 py-2 font-mono text-xs uppercase tracking-wider transition ${
+                  activeTag === album.slug
+                    ? "bg-[#a855f7] text-black font-bold shadow-[0_0_16px_rgba(168,85,247,0.4)]"
+                    : "border border-white/15 bg-white/5 text-neutral-300 hover:border-white/30 hover:text-white"
+                }`}
+              >
+                {album.title}
+              </button>
+            ))}
+          </div>
+
+          <div className="flex items-center gap-1 rounded-full border border-white/15 bg-black/70 p-1">
+            <button
+              type="button"
+              onClick={() => setViewMode("globe")}
+              className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full px-3 py-1.5 font-mono text-[11px] uppercase tracking-wider transition ${
+                viewMode === "globe"
+                  ? "bg-[#D50AE7] font-semibold text-white shadow-[0_0_14px_rgba(213,10,231,0.45)]"
+                  : "text-neutral-400 hover:text-white"
+              }`}
+            >
+              <Globe className="h-3.5 w-3.5" />
+              3D Globe
+            </button>
+            <button
+              type="button"
+              onClick={() => setViewMode("grid")}
+              className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full px-3 py-1.5 font-mono text-[11px] uppercase tracking-wider transition ${
+                viewMode === "grid"
+                  ? "bg-[#D50AE7] font-semibold text-white shadow-[0_0_14px_rgba(213,10,231,0.45)]"
+                  : "text-neutral-400 hover:text-white"
+              }`}
+            >
+              <LayoutGrid className="h-3.5 w-3.5" />
+              Grid
+            </button>
+          </div>
         </div>
 
         {activeAlbum?.description ? (
@@ -148,13 +203,51 @@ export default function GalleryClient({
         ) : null}
       </div>
 
-      {/* Photo Grid */}
+      {/* 3D Globe or Grid Photo Display */}
       {filtered.length === 0 ? (
         <div className="rounded-xl border border-white/10 bg-neutral-950/60 px-6 py-16 text-center space-y-2">
           <p className="text-sm font-medium text-white">No photos in this album yet.</p>
           <p className="text-xs text-neutral-500">
             Check back soon or explore another album above.
           </p>
+        </div>
+      ) : viewMode === "globe" ? (
+        <div className="relative h-[68vh] min-h-[540px] w-full overflow-hidden rounded-2xl border border-purple-500/25 bg-black shadow-[0_0_60px_rgba(168,85,247,0.12)]">
+          {/* Cosmic violet radial glow */}
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 z-0 bg-[radial-gradient(ellipse_at_center,rgba(213,10,231,0.14)_0%,rgba(147,51,234,0.05)_45%,transparent_72%)]"
+          />
+
+          {/* Subtle watermark album title */}
+          <div className="pointer-events-none absolute left-1/2 top-5 z-[2] -translate-x-1/2 text-center">
+            <span className="font-mono text-[10px] uppercase tracking-[0.25em] text-neutral-500">
+              {activeAlbum ? activeAlbum.title : "All Event Media"} · {filtered.length} Photos
+            </span>
+          </div>
+
+          <div className="relative z-[1] h-full w-full">
+            <WebGLBoundary
+              fallback={
+                <div className="flex h-full flex-col items-center justify-center p-8 text-center">
+                  <p className="text-sm text-neutral-400">
+                    WebGL2 is unavailable on this browser. Switch to Grid view above to browse the gallery.
+                  </p>
+                </div>
+              }
+            >
+              <HallOfFameGlobe
+                key={`${activeTag}-${filtered.length}`}
+                items={globeItems}
+                scale={0.95}
+                onItemAction={handleGlobeSelect}
+              />
+            </WebGLBoundary>
+          </div>
+
+          <div className="pointer-events-none absolute bottom-2 left-1/2 z-[2] -translate-x-1/2 font-mono text-[10px] uppercase tracking-[0.18em] text-neutral-500">
+            Drag sphere to explore · Click ↗ to open carousel
+          </div>
         </div>
       ) : (
         <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">

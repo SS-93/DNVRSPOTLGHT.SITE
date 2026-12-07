@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Inter, Baloo_2, Anton } from "next/font/google";
 import "@fontsource-variable/geist-mono";
 import { org } from "@/config/organization";
@@ -15,6 +15,13 @@ const baloo = Baloo_2({
   display: "swap",
 });
 const anton = Anton({ subsets: ["latin"], variable: "--font-anton", weight: "400", display: "swap" });
+
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  viewportFit: "cover",
+  themeColor: "#000000",
+};
 
 export const metadata: Metadata = {
   metadataBase: new URL(`https://${org.domain}`),
@@ -40,7 +47,7 @@ export default function RootLayout({
       lang="en"
       className={`${inter.variable} ${baloo.variable} ${anton.variable} h-full antialiased`}
     >
-      <body className="min-h-full flex flex-col bg-background text-white">
+      <body className="min-h-full flex flex-col overflow-x-clip bg-background text-white">
         {/* Mounted once, fixed behind every page — see SiteBackground.tsx for
             why it never needs remounting per-route and how it stays behind
             every component's own opaque surface. */}

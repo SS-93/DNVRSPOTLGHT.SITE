@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { requireStaff } from "@/lib/server/auth";
 import { getSupabaseAdmin } from "@/lib/server/supabase-admin";
 import HallOfFameManager from "./HallOfFameManager";
-import type { HallOfFameInductee } from "@/lib/actions/hall-of-fame";
+import type { HallOfFameCollection, HallOfFameInductee } from "@/lib/actions/hall-of-fame";
 
 export const dynamic = "force-dynamic";
 
@@ -15,6 +15,7 @@ export default async function BackstageHofPage() {
   const admin = getSupabaseAdmin();
 
   let inductees: HallOfFameInductee[] = [];
+  let collections: HallOfFameCollection[] = [];
 
   if (admin) {
     const { data: orgData } = await admin
@@ -23,11 +24,14 @@ export default async function BackstageHofPage() {
       .eq("id", staff.orgId)
       .maybeSingle();
 
-    const overrides = (orgData?.config_overrides as Record<string, any>) ?? {};
+    const overrides = (orgData?.config_overrides as Record<string, unknown>) ?? {};
     if (Array.isArray(overrides.hall_of_fame)) {
-      inductees = overrides.hall_of_fame;
+      inductees = overrides.hall_of_fame as HallOfFameInductee[];
+    }
+    if (Array.isArray(overrides.hall_of_fame_collections)) {
+      collections = overrides.hall_of_fame_collections as HallOfFameCollection[];
     }
   }
 
-  return <HallOfFameManager inductees={inductees} />;
+  return <HallOfFameManager inductees={inductees} collections={collections} />;
 }

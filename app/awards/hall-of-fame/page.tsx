@@ -12,10 +12,10 @@ export const metadata: Metadata = {
 };
 
 /**
- * Temporarily displaying an Under Construction view while the Hall of Fame
- * inductee archive is being finalized in Backstage. HallOfFameClient.tsx
- * remains intact in this directory so the full interactive archive can be
- * restored once curation is complete.
+ * Preserves the public "Under Construction" view while the Hall of Fame
+ * inductee archive is being finalized in Backstage. The full interactive
+ * experience (Bend Gallery intro + 3D Globe / Passage / Grid modes) is
+ * staged at /awards/hall-of-fame/preview (HallOfFameExperience.tsx).
  */
 export default function HallOfFamePage() {
   return (

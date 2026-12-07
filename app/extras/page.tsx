@@ -31,25 +31,49 @@ export default function ExtrasPage() {
       <main className="flex-1">
         <Section size="narrow">
           <PageHeader eyebrow="More" title="Extras" description={`More from ${org.name}.`} />
-          <div className="mb-8 rounded-2xl border border-purple-500/40 bg-gradient-to-br from-purple-950/40 via-neutral-950 to-black p-6 sm:p-8 backdrop-blur-md">
-            <div className="flex flex-wrap items-center justify-between gap-4">
-              <div className="space-y-2 max-w-xl">
+          <div className="mb-8 grid gap-4 md:grid-cols-2">
+            <div className="flex flex-col justify-between gap-4 rounded-2xl border border-purple-500/40 bg-gradient-to-br from-purple-950/40 via-neutral-950 to-black p-6 backdrop-blur-md">
+              <div className="space-y-2">
                 <span className="font-mono text-xs font-semibold uppercase tracking-widest text-[#a855f7]">
                   Featured Publication
                 </span>
-                <h2 className="font-heading text-2xl font-bold text-white sm:text-3xl">
+                <h2 className="font-heading text-2xl font-bold text-white">
                   Denver Spotlight Cultural Zine
                 </h2>
                 <p className="text-sm text-neutral-300">
-                  Explore our independent editorial issues, artist photo essays, and cultural retrospectives celebrating the creative underground.
+                  Flip through our interactive 3D digital zine issues, artist photo essays, and cultural retrospectives.
                 </p>
               </div>
-              <a
-                href="/zine"
-                className="inline-flex items-center gap-2 rounded-full border border-purple-500 bg-purple-600 px-6 py-3 font-mono text-xs font-bold uppercase tracking-wider text-white shadow-[0_0_20px_rgba(168,85,247,0.4)] transition hover:bg-purple-500"
-              >
-                Read Zine Carousel &rarr;
-              </a>
+              <div>
+                <a
+                  href="/zine"
+                  className="inline-flex items-center gap-2 rounded-full border border-purple-500 bg-purple-600 px-5 py-2.5 font-mono text-xs font-bold uppercase tracking-wider text-white shadow-[0_0_20px_rgba(168,85,247,0.4)] transition hover:bg-purple-500"
+                >
+                  Open Digital Flipbook &rarr;
+                </a>
+              </div>
+            </div>
+
+            <div className="flex flex-col justify-between gap-4 rounded-2xl border border-[#D50AE7]/40 bg-gradient-to-br from-[#D50AE7]/15 via-neutral-950 to-black p-6 backdrop-blur-md">
+              <div className="space-y-2">
+                <span className="font-mono text-xs font-semibold uppercase tracking-widest text-[#d8b4fe]">
+                  Spotlight Audio
+                </span>
+                <h2 className="font-heading text-2xl font-bold text-white">
+                  Spotlight Spotify Playlists
+                </h2>
+                <p className="text-sm text-neutral-300">
+                  Stream Denver&apos;s creative pulse and submit your music to be featured on our official curated rotations.
+                </p>
+              </div>
+              <div>
+                <a
+                  href="/playlists"
+                  className="inline-flex items-center gap-2 rounded-full border border-[#D50AE7] bg-[#D50AE7]/20 px-5 py-2.5 font-mono text-xs font-bold uppercase tracking-wider text-white transition hover:bg-[#D50AE7]"
+                >
+                  Listen &amp; Submit Music &rarr;
+                </a>
+              </div>
             </div>
           </div>
 

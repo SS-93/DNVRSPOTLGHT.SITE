@@ -1,7 +1,8 @@
 "use client";
 
-import { useActionState, useEffect, useMemo, useRef, useState } from "react";
+import { useActionState, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
+import { Check, ChevronDown } from "lucide-react";
 import { submitPublicNominationAction } from "@/lib/actions/nominations";
 import { groupCategoriesByTag } from "@/lib/awards-tags";
 import DenverSpotlightReceipt, { type LedgerTransaction } from "@/components/awards/DenverSpotlightReceipt";
@@ -44,6 +45,12 @@ export default function NominateForm({
     () => groupCategoriesByTag(categories, groupTags),
     [categories, groupTags],
   );
+  // Accordion state: first tag auto-opens; completed sections auto-close & auto-open the next section
+  const [openTags, setOpenTags] = useState<string[]>(() =>
+    groupedCategories[0] ? [groupedCategories[0].tag] : [],
+  );
+  const [completedTags, setCompletedTags] = useState<string[]>([]);
+  const autoAdvanceTimerRef = useRef<number | null>(null);
   const [formDataSnapshot, setFormDataSnapshot] = useState<{
     candidateName: string;
     discipline: string;
@@ -59,28 +66,85 @@ export default function NominateForm({
   const formRef = useRef<HTMLFormElement>(null);
   const cardRefs = useRef<(HTMLDivElement | null)[]>([]);
 
-  const measure = (idx: number) => {
+  const measure = useCallback((idx: number) => {
     const el = cardRefs.current[idx];
     if (el) setCardHeight(Math.max(MIN_CARD_HEIGHT, el.scrollHeight));
-  };
+  }, []);
 
-  // Re-measure the active card after layout settles (e.g. first paint, or a
-  // viewport resize that reflows the 2-column field grids to 1 column).
+  // Re-measure the active card after layout settles and whenever accordions expand/collapse.
   useEffect(() => {
     measure(step);
     const raf = window.requestAnimationFrame(() => measure(step));
     const onResize = () => measure(step);
     window.addEventListener("resize", onResize);
+
+    const activeEl = cardRefs.current[step];
+    let ro: ResizeObserver | null = null;
+    if (activeEl && typeof ResizeObserver !== "undefined") {
+      ro = new ResizeObserver(() => measure(step));
+      ro.observe(activeEl);
+    }
+
     return () => {
       window.cancelAnimationFrame(raf);
       window.removeEventListener("resize", onResize);
+      ro?.disconnect();
     };
-  }, [step, categories.length]);
+  }, [step, categories.length, openTags, measure]);
 
-  const toggleCategory = (id: string) => {
-    setSelectedCategories((prev) =>
-      prev.includes(id) ? prev.filter((c) => c !== id) : [...prev, id]
+  useEffect(() => {
+    return () => {
+      if (autoAdvanceTimerRef.current !== null) {
+        window.clearTimeout(autoAdvanceTimerRef.current);
+      }
+    };
+  }, []);
+
+  const advanceToNextTag = useCallback(
+    (currentTag: string) => {
+      setCompletedTags((prev) => (prev.includes(currentTag) ? prev : [...prev, currentTag]));
+      const currentIdx = groupedCategories.findIndex((g) => g.tag === currentTag);
+      const nextGroup =
+        groupedCategories
+          .slice(currentIdx + 1)
+          .find((g) => !completedTags.includes(g.tag)) ??
+        groupedCategories[currentIdx + 1];
+
+      setOpenTags((prev) => {
+        const withoutCurrent = prev.filter((t) => t !== currentTag);
+        if (nextGroup && !withoutCurrent.includes(nextGroup.tag)) {
+          return [...withoutCurrent, nextGroup.tag];
+        }
+        return withoutCurrent;
+      });
+    },
+    [groupedCategories, completedTags],
+  );
+
+  const toggleAccordionTag = (tag: string) => {
+    setOpenTags((prev) =>
+      prev.includes(tag) ? prev.filter((t) => t !== tag) : [...prev, tag],
     );
+  };
+
+  const toggleCategory = (id: string, groupTag: string) => {
+    setSelectedCategories((prev) => {
+      const next = prev.includes(id) ? prev.filter((c) => c !== id) : [...prev, id];
+      const group = groupedCategories.find((g) => g.tag === groupTag);
+      if (group && group.items.length > 0) {
+        const allCheckedInSection = group.items.every((item) => next.includes(item.id));
+        if (allCheckedInSection) {
+          if (autoAdvanceTimerRef.current !== null) {
+            window.clearTimeout(autoAdvanceTimerRef.current);
+          }
+          autoAdvanceTimerRef.current = window.setTimeout(() => {
+            advanceToNextTag(groupTag);
+            autoAdvanceTimerRef.current = null;
+          }, 360);
+        }
+      }
+      return next;
+    });
   };
 
   const handleFormSubmit = (e: React.FormEvent<HTMLFormElement>) => {
@@ -384,50 +448,165 @@ export default function NominateForm({
                   step === 1 ? "opacity-100" : "pointer-events-none select-none opacity-0"
                 }`}
               >
-                <p className="text-sm text-zinc-400">
-                  Select the categories that best match their work. You can select more than one.
-                </p>
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <p className="text-sm text-zinc-400">
+                    Categories are organized by tag. Complete a section to auto-advance to the next, or open any tag below.
+                  </p>
+                  {groupedCategories.length > 1 ? (
+                    <div className="flex items-center gap-2">
+                      <span className="rounded-full border border-[#a855f7]/40 bg-[#a855f7]/15 px-3 py-1 font-mono text-[11px] font-semibold text-[#d8b4fe]">
+                        {selectedCategories.length} selected
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setOpenTags(
+                            openTags.length === groupedCategories.length
+                              ? []
+                              : groupedCategories.map((g) => g.tag),
+                          )
+                        }
+                        className="cursor-pointer rounded-full border border-white/15 bg-white/5 px-3 py-1 font-mono text-[10px] uppercase tracking-wider text-zinc-300 transition hover:border-[#a855f7] hover:text-white"
+                      >
+                        {openTags.length === groupedCategories.length ? "Collapse All" : "Expand All"}
+                      </button>
+                    </div>
+                  ) : null}
+                </div>
+
+                {/* Hidden inputs guarantee every selected category submits even when its accordion is collapsed */}
+                {selectedCategories.map((id) => (
+                  <input key={`selected-${id}`} type="hidden" name="category_ids" value={id} />
+                ))}
 
                 {groupedCategories.length > 0 ? (
-                  <div className="mt-6 space-y-6">
-                    {groupedCategories.map((group) => (
-                      <div key={group.tag} className="space-y-3">
-                        <div className="flex items-center gap-3">
-                          <h3 className="font-mono text-[11px] font-semibold uppercase tracking-widest text-[#d8b4fe]">
-                            {group.tag}
-                          </h3>
-                          <div className="h-px flex-1 bg-gradient-to-r from-[#a855f7]/40 via-white/10 to-transparent" />
-                        </div>
-                        <div className="grid gap-3 sm:grid-cols-2">
-                          {group.items.map((c) => {
-                            const checked = selectedCategories.includes(c.id);
-                            return (
-                              <label
-                                key={c.id}
-                                className={`flex cursor-pointer items-start gap-3 rounded-card border p-4 transition-colors ${
-                                  checked
-                                    ? "border-[#a855f7] bg-[#a855f7]/15 text-white"
-                                    : "border-white/10 bg-black/60 text-zinc-300 hover:border-[#a855f7]/40"
+                  <div className="mt-6 space-y-3">
+                    {groupedCategories.map((group, groupIdx) => {
+                      const isOpen = openTags.includes(group.tag);
+                      const selectedInGroup = group.items.filter((c) =>
+                        selectedCategories.includes(c.id),
+                      ).length;
+                      const allFilledInGroup =
+                        group.items.length > 0 && selectedInGroup === group.items.length;
+                      const isDone = allFilledInGroup || completedTags.includes(group.tag);
+                      const hasNextSection = groupIdx < groupedCategories.length - 1;
+
+                      return (
+                        <div
+                          key={group.tag}
+                          className={`overflow-hidden rounded-xl border transition-colors ${
+                            isOpen
+                              ? "border-[#a855f7]/60 bg-black/75 shadow-[0_0_24px_rgba(168,85,247,0.14)]"
+                              : isDone || selectedInGroup > 0
+                                ? "border-[#a855f7]/35 bg-purple-950/15"
+                                : "border-white/10 bg-black/50"
+                          }`}
+                        >
+                          <button
+                            type="button"
+                            onClick={() => toggleAccordionTag(group.tag)}
+                            aria-expanded={isOpen}
+                            className="flex w-full cursor-pointer items-center justify-between gap-3 px-4 py-3.5 text-left transition hover:bg-white/[0.03]"
+                          >
+                            <div className="flex min-w-0 items-center gap-3">
+                              <span
+                                className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full font-mono text-[11px] font-bold ${
+                                  isDone
+                                    ? "bg-[#D50AE7] text-white"
+                                    : isOpen
+                                      ? "border border-[#a855f7] bg-[#a855f7]/25 text-[#d8b4fe]"
+                                      : "border border-white/15 bg-white/5 text-zinc-400"
                                 }`}
                               >
-                                <input
-                                  type="checkbox"
-                                  name="category_ids"
-                                  value={c.id}
-                                  checked={checked}
-                                  onChange={() => toggleCategory(c.id)}
-                                  className="mt-1 h-4 w-4 rounded border-zinc-700 bg-zinc-900 accent-[#a855f7] focus:ring-[#a855f7]"
-                                />
-                                <div>
-                                  <span className="block font-medium text-white">{c.name}</span>
-                                  {c.description && <span className="mt-1 block text-xs text-zinc-400">{c.description}</span>}
-                                </div>
-                              </label>
-                            );
-                          })}
+                                {isDone ? <Check className="h-3.5 w-3.5" /> : groupIdx + 1}
+                              </span>
+                              <div className="min-w-0">
+                                <h3 className="truncate font-mono text-xs font-semibold uppercase tracking-widest text-white">
+                                  {group.tag}
+                                </h3>
+                                <p className="font-mono text-[10px] text-zinc-500">
+                                  {group.items.length}{" "}
+                                  {group.items.length === 1 ? "category" : "categories"}
+                                </p>
+                              </div>
+                            </div>
+
+                            <div className="flex shrink-0 items-center gap-2.5">
+                              {selectedInGroup > 0 ? (
+                                <span className="rounded-full border border-[#D50AE7]/50 bg-[#D50AE7]/20 px-2.5 py-0.5 font-mono text-[10px] font-semibold text-[#d8b4fe]">
+                                  {selectedInGroup} / {group.items.length} selected
+                                </span>
+                              ) : isDone ? (
+                                <span className="rounded-full border border-white/15 bg-white/5 px-2.5 py-0.5 font-mono text-[10px] text-zinc-400">
+                                  Reviewed
+                                </span>
+                              ) : null}
+                              <ChevronDown
+                                className={`h-4 w-4 text-zinc-400 transition-transform duration-200 ${
+                                  isOpen ? "rotate-180 text-[#d8b4fe]" : ""
+                                }`}
+                              />
+                            </div>
+                          </button>
+
+                          {isOpen ? (
+                            <div className="border-t border-white/10 p-4 space-y-4">
+                              <div className="grid gap-3 sm:grid-cols-2">
+                                {group.items.map((c) => {
+                                  const checked = selectedCategories.includes(c.id);
+                                  return (
+                                    <label
+                                      key={c.id}
+                                      className={`flex cursor-pointer items-start gap-3 rounded-card border p-4 transition-colors ${
+                                        checked
+                                          ? "border-[#a855f7] bg-[#a855f7]/15 text-white"
+                                          : "border-white/10 bg-black/60 text-zinc-300 hover:border-[#a855f7]/40"
+                                      }`}
+                                    >
+                                      <input
+                                        type="checkbox"
+                                        checked={checked}
+                                        onChange={() => toggleCategory(c.id, group.tag)}
+                                        className="mt-1 h-4 w-4 rounded border-zinc-700 bg-zinc-900 accent-[#a855f7] focus:ring-[#a855f7]"
+                                      />
+                                      <div>
+                                        <span className="block font-medium text-white">{c.name}</span>
+                                        {c.description && (
+                                          <span className="mt-1 block text-xs text-zinc-400">
+                                            {c.description}
+                                          </span>
+                                        )}
+                                      </div>
+                                    </label>
+                                  );
+                                })}
+                              </div>
+
+                              <div className="flex flex-wrap items-center justify-between gap-2 border-t border-white/10 pt-3">
+                                <span className="font-mono text-[10px] uppercase tracking-wider text-zinc-500">
+                                  {allFilledInGroup
+                                    ? "All categories in this section selected"
+                                    : selectedInGroup > 0
+                                      ? `${selectedInGroup} selected in ${group.tag}`
+                                      : "Select any that apply, or continue to the next tag"}
+                                </span>
+                                <button
+                                  type="button"
+                                  onClick={() => advanceToNextTag(group.tag)}
+                                  className="cursor-pointer rounded-full border border-[#a855f7]/60 bg-[#9333ea]/25 px-4 py-1.5 font-mono text-[11px] font-semibold uppercase tracking-wider text-[#d8b4fe] transition hover:bg-[#9333ea]/50 hover:text-white"
+                                >
+                                  {hasNextSection
+                                    ? selectedInGroup > 0
+                                      ? "Done — Next Section →"
+                                      : "Skip to Next Section →"
+                                    : "Done with Section ✓"}
+                                </button>
+                              </div>
+                            </div>
+                          ) : null}
                         </div>
-                      </div>
-                    ))}
+                      );
+                    })}
                   </div>
                 ) : (
                   <div className="mt-6 rounded border border-dashed border-white/15 p-6 text-center text-zinc-400">

@@ -168,6 +168,7 @@ export const org: OrganizationConfig = {
       label: "Events",
       href: "/events",
       children: [
+        { label: "Denver Spotlight Awards", href: "/events/awards" },
         { label: "Spotlight Connects", href: "/events/spotlight-connects" },
       ],
     },
@@ -204,6 +205,7 @@ export const org: OrganizationConfig = {
       children: [
         { label: "Hall of Fame", href: "/awards/hall-of-fame" },
         { label: "Cultural Zine", href: "/zine" },
+        { label: "Playlists", href: "/playlists" },
         { label: "Artist Fund", href: "/artist-fund" },
         { label: "Gallery", href: "/gallery" },
         { label: "Awards Home", href: "/wf/home", preview: true },
