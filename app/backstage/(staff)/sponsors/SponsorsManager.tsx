@@ -1,11 +1,12 @@
 "use client";
 
-import { useActionState, useState } from "react";
-import { Award, ExternalLink, ImageIcon, Pencil, Plus, Trash2, X } from "lucide-react";
+import { useActionState, useOptimistic, useState, useTransition } from "react";
+import { Award, ExternalLink, ImageIcon, LayoutGrid, ListOrdered, Pencil, Plus, Trash2, X } from "lucide-react";
 import {
   saveSponsorAction,
   deleteSponsorAction,
   saveSponsorsCopyAction,
+  reorderSponsorsAction,
   type SponsorActionState,
 } from "@/lib/actions/sponsors";
 import {
@@ -15,10 +16,14 @@ import {
   type SponsorsCmsConfig,
 } from "@/lib/sponsors-config";
 import { Alert, Card, Field, Submit } from "@/components/backstage/ui";
+import OrderedCrudTable, { type OrderedCrudItem } from "@/components/backstage/OrderedCrudTable";
 
 export default function SponsorsManager({ config }: { config: SponsorsCmsConfig }) {
   const [modalOpen, setModalOpen] = useState(false);
   const [editing, setEditing] = useState<SponsorItem | null>(null);
+  const [viewMode, setViewMode] = useState<"table" | "cards">("table");
+  const [orderedSponsors, setOptimisticSponsors] = useOptimistic(config.sponsors);
+  const [reorderPending, startReorder] = useTransition();
 
   const [copyState, copyAction, copyPending] = useActionState<SponsorActionState, FormData>(
     saveSponsorsCopyAction,
@@ -74,14 +79,87 @@ export default function SponsorsManager({ config }: { config: SponsorsCmsConfig 
 
       {/* Sponsors List */}
       <div className="space-y-4">
-        <h2 className="text-sm font-semibold uppercase tracking-wider text-neutral-300">
-          Sponsors &amp; Partners ({config.sponsors.length})
-        </h2>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h2 className="text-sm font-semibold uppercase tracking-wider text-neutral-300">
+            Sponsors &amp; Partners ({orderedSponsors.length})
+          </h2>
+          <div className="inline-flex rounded-full border border-white/10 bg-neutral-950 p-0.5 font-mono text-[10px] uppercase tracking-wider">
+            <button
+              type="button"
+              onClick={() => setViewMode("table")}
+              className={`inline-flex cursor-pointer items-center gap-1 rounded-full px-3 py-1 transition ${
+                viewMode === "table"
+                  ? "bg-purple-600 text-white"
+                  : "text-neutral-400 hover:text-white"
+              }`}
+            >
+              <ListOrdered className="h-3 w-3" />
+              Ordered Table
+            </button>
+            <button
+              type="button"
+              onClick={() => setViewMode("cards")}
+              className={`inline-flex cursor-pointer items-center gap-1 rounded-full px-3 py-1 transition ${
+                viewMode === "cards"
+                  ? "bg-purple-600 text-white"
+                  : "text-neutral-400 hover:text-white"
+              }`}
+            >
+              <LayoutGrid className="h-3 w-3" />
+              Media Cards
+            </button>
+          </div>
+        </div>
 
         {sponsorState.message ? <Alert tone="success">{sponsorState.message}</Alert> : null}
         {sponsorState.error ? <Alert>{sponsorState.error}</Alert> : null}
 
-        {config.sponsors.length === 0 ? (
+        {viewMode === "table" ? (
+          <OrderedCrudTable
+            title="Sponsor Display Order"
+            itemLabel="sponsors"
+            searchPlaceholder="Filter sponsors or tiers..."
+            emptyTitle="No sponsors added yet"
+            emptyDescription='Click "Add Sponsor / Partner" above to upload sponsor logos, featured campaign banners, and links.'
+            reorderDisabled={reorderPending}
+            items={orderedSponsors.map(
+              (sp): OrderedCrudItem & { raw: SponsorItem } => ({
+                id: sp.id,
+                title: sp.name,
+                subtitle: sp.description,
+                badge: SPONSOR_TIER_LABELS[sp.tier],
+                status: {
+                  label: sp.active ? "Visible on Site" : "Hidden",
+                  active: sp.active,
+                },
+                thumbnailUrl: sp.logoUrl ?? sp.bannerUrl,
+                thumbnailFit: sp.logoUrl ? "contain" : "cover",
+                href: sp.websiteUrl,
+                hrefLabel: "Website",
+                raw: sp,
+              }),
+            )}
+            onReorder={(orderedIds) => {
+              const byId = new Map(orderedSponsors.map((s) => [s.id, s]));
+              const next = orderedIds
+                .map((id) => byId.get(id))
+                .filter((s): s is SponsorItem => Boolean(s));
+              startReorder(async () => {
+                setOptimisticSponsors(next);
+                await reorderSponsorsAction(orderedIds);
+              });
+            }}
+            onEdit={(item) => {
+              setEditing(item.raw);
+              setModalOpen(true);
+            }}
+            onDelete={async (item) => {
+              const fd = new FormData();
+              fd.set("id", item.id);
+              await deleteSponsorAction(fd);
+            }}
+          />
+        ) : orderedSponsors.length === 0 ? (
           <Card>
             <div className="space-y-2 py-10 text-center text-neutral-400">
               <Award className="mx-auto h-8 w-8 text-purple-400" />
@@ -93,7 +171,7 @@ export default function SponsorsManager({ config }: { config: SponsorsCmsConfig 
           </Card>
         ) : (
           <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-            {config.sponsors.map((sp) => (
+            {orderedSponsors.map((sp) => (
               <Card key={sp.id} className="space-y-3">
                 {sp.bannerUrl ? (
                   <div className="h-28 w-full overflow-hidden rounded-lg border border-neutral-800 bg-black">

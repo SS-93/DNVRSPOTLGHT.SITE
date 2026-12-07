@@ -4,11 +4,9 @@ import { useActionState, useOptimistic, useState, useTransition } from "react";
 import {
   ExternalLink,
   Heart,
-  Pencil,
   Plus,
   ToggleLeft,
   ToggleRight,
-  Trash2,
   X,
 } from "lucide-react";
 import {
@@ -16,6 +14,7 @@ import {
   saveDonateCopyAction,
   saveDonationPortalAction,
   deleteDonationPortalAction,
+  reorderDonationPortalsAction,
   type DonateActionState,
 } from "@/lib/actions/donate";
 import {
@@ -25,10 +24,13 @@ import {
   type DonationPortal,
 } from "@/lib/donate-config";
 import { Alert, Card, Field, Submit } from "@/components/backstage/ui";
+import OrderedCrudTable, { type OrderedCrudItem } from "@/components/backstage/OrderedCrudTable";
 
 export default function DonateManager({ config }: { config: DonatePageConfig }) {
   const [published, setOptimisticPublished] = useOptimistic(config.isPublished);
   const [togglePending, startToggle] = useTransition();
+  const [orderedPortals, setOptimisticPortals] = useOptimistic(config.portals);
+  const [reorderPending, startReorder] = useTransition();
 
   const [modalOpen, setModalOpen] = useState(false);
   const [editingPortal, setEditingPortal] = useState<DonationPortal | null>(null);
@@ -147,87 +149,56 @@ export default function DonateManager({ config }: { config: DonatePageConfig }) 
         </div>
       </Card>
 
-      {/* Donation Portals List */}
+      {/* Donation Portals List (Ordered CRUD Table) */}
       <div className="space-y-4">
-        <h2 className="text-sm font-semibold uppercase tracking-wider text-neutral-300">
-          Donation Portals ({config.portals.length})
-        </h2>
-
         {portalState.message ? <Alert tone="success">{portalState.message}</Alert> : null}
         {portalState.error ? <Alert>{portalState.error}</Alert> : null}
 
-        {config.portals.length === 0 ? (
-          <Card>
-            <div className="space-y-2 py-10 text-center text-neutral-400">
-              <p className="text-sm font-semibold text-white">No donation portals added yet</p>
-              <p className="text-xs">
-                Click <strong className="text-white">Add Donation Portal</strong> to connect Cash App, PayPal, Venmo, Zelle, Stripe, or GoFundMe.
-              </p>
-            </div>
-          </Card>
-        ) : (
-          <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-            {config.portals.map((p) => (
-              <Card key={p.id} className="space-y-3">
-                <div className="flex items-start justify-between gap-2">
-                  <div>
-                    <span className="rounded-full border border-purple-500/35 bg-purple-950/35 px-2.5 py-0.5 font-mono text-[10px] uppercase text-[#d8b4fe]">
-                      {DONATION_PLATFORM_LABELS[p.platform]}
-                    </span>
-                    <h3 className="mt-1.5 text-base font-bold text-white">{p.label}</h3>
-                  </div>
-                  <div className="flex items-center gap-1">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setEditingPortal(p);
-                        setModalOpen(true);
-                      }}
-                      className="rounded border border-neutral-700 p-1.5 text-neutral-300 hover:border-purple-500 hover:text-white"
-                      title="Edit portal"
-                    >
-                      <Pencil className="h-3.5 w-3.5" />
-                    </button>
-                    <form action={deleteDonationPortalAction}>
-                      <input type="hidden" name="id" value={p.id} />
-                      <button
-                        type="submit"
-                        onClick={(e) => {
-                          if (!confirm(`Delete "${p.label}"?`)) e.preventDefault();
-                        }}
-                        className="rounded border border-neutral-800 p-1.5 text-neutral-500 hover:border-red-700 hover:text-red-400"
-                        title="Delete portal"
-                      >
-                        <Trash2 className="h-3.5 w-3.5" />
-                      </button>
-                    </form>
-                  </div>
-                </div>
-
-                {p.handle ? (
-                  <p className="font-mono text-xs text-[#f5d0fe]">{p.handle}</p>
-                ) : null}
-                {p.url ? (
-                  <a
-                    href={p.url}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="block truncate font-mono text-[11px] text-neutral-400 underline underline-offset-4 hover:text-white"
-                  >
-                    {p.url}
-                  </a>
-                ) : null}
-                {p.note ? <p className="text-xs text-neutral-400">{p.note}</p> : null}
-                {p.qrImageUrl ? (
-                  <div className="h-16 w-16 overflow-hidden rounded border border-neutral-700 bg-white p-1">
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img src={p.qrImageUrl} alt={`${p.label} QR`} className="h-full w-full object-contain" />
-                  </div>
-                ) : null}
-              </Card>
-            ))}
-          </div>
-        )}
+        <OrderedCrudTable
+          title="Donation Portals"
+          itemLabel="portals"
+          searchPlaceholder="Filter Cash App, PayPal, handles..."
+          emptyTitle="No donation portals added yet"
+          emptyDescription='Click "Add Donation Portal" to connect Cash App, PayPal, Venmo, Zelle, Stripe, or GoFundMe.'
+          reorderDisabled={reorderPending}
+          items={orderedPortals.map(
+            (p): OrderedCrudItem & { raw: DonationPortal } => ({
+              id: p.id,
+              title: p.label,
+              subtitle: p.note,
+              meta: p.handle,
+              badge: DONATION_PLATFORM_LABELS[p.platform],
+              status: {
+                label: p.active ? "Visible" : "Hidden",
+                active: p.active,
+              },
+              thumbnailUrl: p.qrImageUrl,
+              thumbnailFit: "contain",
+              href: p.url,
+              hrefLabel: "Portal Link",
+              raw: p,
+            }),
+          )}
+          onReorder={(orderedIds) => {
+            const byId = new Map(orderedPortals.map((p) => [p.id, p]));
+            const next = orderedIds
+              .map((id) => byId.get(id))
+              .filter((p): p is DonationPortal => Boolean(p));
+            startReorder(async () => {
+              setOptimisticPortals(next);
+              await reorderDonationPortalsAction(orderedIds);
+            });
+          }}
+          onEdit={(item) => {
+            setEditingPortal(item.raw);
+            setModalOpen(true);
+          }}
+          onDelete={async (item) => {
+            const fd = new FormData();
+            fd.set("id", item.id);
+            await deleteDonationPortalAction(fd);
+          }}
+        />
       </div>
 
       {/* Page Copy & Impact Editor */}

@@ -212,3 +212,46 @@ export async function deleteSponsorAction(fd: FormData): Promise<void> {
   revalidatePath("/events/awards");
   revalidatePath("/backstage/sponsors");
 }
+
+/** Staff action: Reorder sponsors */
+export async function reorderSponsorsAction(orderedIds: string[]): Promise<void> {
+  const staff = await assertStaff("content");
+  if (!orderedIds.length) return;
+
+  const admin = getSupabaseAdmin();
+  if (!admin) return;
+
+  const { data: orgData } = await admin
+    .from("organizations")
+    .select("config_overrides")
+    .eq("id", staff.orgId)
+    .maybeSingle();
+
+  const overrides = (orgData?.config_overrides as Record<string, unknown>) ?? {};
+  const current = normalizeSponsorsCms(overrides.sponsors_cms);
+  const rank = new Map(orderedIds.map((id, idx) => [id, idx + 1]));
+
+  const reordered = [...current.sponsors]
+    .map((s) => ({
+      ...s,
+      sortOrder: rank.get(s.id) ?? current.sponsors.length + 100,
+    }))
+    .sort((a, b) => a.sortOrder - b.sortOrder);
+
+  await admin
+    .from("organizations")
+    .update({
+      config_overrides: {
+        ...overrides,
+        sponsors_cms: {
+          ...current,
+          sponsors: reordered,
+        },
+      },
+    })
+    .eq("id", staff.orgId);
+
+  revalidatePath("/get-involved/sponsors");
+  revalidatePath("/events/awards");
+  revalidatePath("/backstage/sponsors");
+}

@@ -254,3 +254,45 @@ export async function deleteDonationPortalAction(fd: FormData): Promise<void> {
   revalidatePath("/donate");
   revalidatePath("/backstage/donate");
 }
+
+/** Staff action: Reorder donation portals */
+export async function reorderDonationPortalsAction(orderedIds: string[]): Promise<void> {
+  const staff = await assertStaff("content");
+  if (!orderedIds.length) return;
+
+  const admin = getSupabaseAdmin();
+  if (!admin) return;
+
+  const { data: orgData } = await admin
+    .from("organizations")
+    .select("config_overrides")
+    .eq("id", staff.orgId)
+    .maybeSingle();
+
+  const overrides = (orgData?.config_overrides as Record<string, unknown>) ?? {};
+  const current = normalizeDonateConfig(overrides.donate_cms);
+  const rank = new Map(orderedIds.map((id, idx) => [id, idx + 1]));
+
+  const reordered = [...current.portals]
+    .map((p) => ({
+      ...p,
+      sortOrder: rank.get(p.id) ?? current.portals.length + 100,
+    }))
+    .sort((a, b) => a.sortOrder - b.sortOrder);
+
+  await admin
+    .from("organizations")
+    .update({
+      config_overrides: {
+        ...overrides,
+        donate_cms: {
+          ...current,
+          portals: reordered,
+        },
+      },
+    })
+    .eq("id", staff.orgId);
+
+  revalidatePath("/donate");
+  revalidatePath("/backstage/donate");
+}

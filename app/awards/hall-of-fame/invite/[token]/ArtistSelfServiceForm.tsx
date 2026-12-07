@@ -1,8 +1,9 @@
 "use client";
 
 import { useActionState } from "react";
+import Link from "next/link";
 import { submitArtistHofProfileAction, type HallOfFameInductee, type HofActionState } from "@/lib/actions/hall-of-fame";
-import { Sparkles, CheckCircle2, Award, Upload } from "lucide-react";
+import { CheckCircle2, Award } from "lucide-react";
 
 export default function ArtistSelfServiceForm({
   inductee,
@@ -19,7 +20,7 @@ export default function ArtistSelfServiceForm({
   return (
     <div className="space-y-8">
       {/* Header Banner */}
-      <div className="rounded-2xl border border-purple-500/40 bg-gradient-to-br from-purple-950/40 via-neutral-950 to-black p-6 sm:p-8 backdrop-blur-md space-y-3 text-center sm:text-left">
+      <div className="rounded-2xl border border-purple-500/40 bg-black/70 bg-gradient-to-br from-purple-950/50 via-black/80 to-black/90 p-6 sm:p-8 shadow-[0_20px_70px_rgba(0,0,0,0.75)] backdrop-blur-xl space-y-3 text-center sm:text-left">
         <div className="inline-flex items-center gap-2 rounded-full border border-purple-500/50 bg-purple-950/60 px-3.5 py-1 text-xs font-semibold text-purple-300">
           <Award className="h-4 w-4 text-purple-400" />
           <span>Denver Spotlight Hall of Fame Inductee</span>
@@ -55,16 +56,16 @@ export default function ArtistSelfServiceForm({
             Your inductee card is officially published on the permanent Denver Spotlight Hall of Fame archive.
           </p>
           <div className="pt-2">
-            <a
+            <Link
               href="/awards/hall-of-fame"
               className="inline-block rounded-full bg-purple-600 px-5 py-2 font-mono text-xs font-semibold text-white hover:bg-purple-500"
             >
               View Hall of Fame &rarr;
-            </a>
+            </Link>
           </div>
         </div>
       ) : isPendingReview && !state.message ? (
-        <div className="rounded-xl border border-amber-500/30 bg-amber-950/20 p-6 text-center space-y-2">
+        <div className="rounded-xl border border-purple-500/40 bg-purple-950/40 backdrop-blur-xl p-6 text-center space-y-2">
           <h2 className="text-lg font-bold text-white">Submission Under Committee Review</h2>
           <p className="text-xs text-neutral-300">
             Thank you! Your profile has been submitted. The backstage editorial team is reviewing formatting and punctuation before publishing. You can update your submission below at any time.
@@ -73,7 +74,7 @@ export default function ArtistSelfServiceForm({
       ) : null}
 
       {/* Form */}
-      <form action={action} className="space-y-6 rounded-2xl border border-white/10 bg-neutral-950 p-6 sm:p-8">
+      <form action={action} className="space-y-6 rounded-2xl border border-purple-500/25 bg-black/78 p-6 sm:p-8 shadow-[0_24px_80px_rgba(0,0,0,0.8)] backdrop-blur-xl">
         <input type="hidden" name="token" value={token} />
 
         {/* Portrait Upload */}
@@ -83,6 +84,7 @@ export default function ArtistSelfServiceForm({
           </label>
           {inductee.portraitUrl ? (
             <div className="flex items-center gap-4 mb-2">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
                 src={inductee.portraitUrl}
                 alt={inductee.artistName}

@@ -2,7 +2,7 @@ import SiteMenu from "@/components/site/SiteMenu";
 import Footer from "@/components/site/Footer";
 import AwardsHero from "@/components/home/AwardsHero";
 import ArrivalIntro from "@/components/home/ArrivalIntro";
-import GlyphStream from "@/components/ui/glyph-stream";
+import CustomCursor from "@/components/react-bits/custom-cursor";
 
 export const dynamic = "force-dynamic";
 
@@ -13,29 +13,27 @@ export const dynamic = "force-dynamic";
  * ArrivalIntro plays the chrome-rings intro over the hero (full on a first
  * visit, 1.5s for repeat visitors) and zooms into it on Enter.
  *
- * GlyphStream paints a violet glyph trail over the hero: it follows the cursor
- * on desktop, wanders on its own (autoplay) when idle / on touch, and splashes
- * on click/tap. Its canvas is pointer-events:none, so the form and buttons stay
- * fully clickable; it renders nothing under prefers-reduced-motion.
+ * CustomCursor renders a smooth spring-physics Cosmic Noir circle + center dot
+ * cursor across the homepage hero (replacing the old GlyphStream trail).
  */
 export default function Home() {
   return (
     <>
+      <CustomCursor
+        circleSize={42}
+        dotSize={7}
+        circleColor="rgba(213, 10, 231, 0.85)"
+        dotColor="#f5d0fe"
+        circleStiffness={190}
+        circleDamping={22}
+        elastic
+      />
       <SiteMenu />
       <main className="flex-1">
         <ArrivalIntro>
-          <GlyphStream
-            className="min-h-screen"
-            colors={["#D50AE7", "#F262FF"]}
-            characters="VOTE NOW"
-            cellSize={12}
-            cellRadius={0}
-            edgeSoftness={0}
-            breakup={0.8}
-            autoplay
-          >
+          <div className="min-h-screen">
             <AwardsHero />
-          </GlyphStream>
+          </div>
         </ArrivalIntro>
       </main>
       <Footer />
