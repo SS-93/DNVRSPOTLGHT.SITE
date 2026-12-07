@@ -19,7 +19,6 @@ import {
   Wand2,
 } from "lucide-react";
 import ArcList, { type ArcListHandle, type ArcListItem } from "@/components/react-bits/arc-list";
-import BendingMarquee from "@/components/react-bits/bending-marquee";
 import GlassCoins from "@/components/react-bits/glass-coins";
 import CustomCursor from "@/components/react-bits/custom-cursor";
 import SubscribeForm from "@/components/forms/SubscribeForm";
@@ -38,7 +37,8 @@ interface HeroActionBase {
   key: string;
   shortLabel: string;
   title: string;
-  subtitle: string;
+  wheelSubtitle: string;
+  description: string;
   href: string;
   ctaLabel: string;
   eyebrow: string;
@@ -88,57 +88,41 @@ export default function HeroPreviewClient({
       {
         key: "nominate",
         shortLabel: "Nominate",
-        title: "Nominate an Artist",
-        subtitle: "Put Denver talent on the Season 04 ballot",
+        title: "Nominate",
+        wheelSubtitle: "01 · Start a nomination",
+        description:
+          "Yourself, your band, your venue, or someone you admire. Every nomination is reviewed the same way.",
         href: "/awards/nominate",
-        ctaLabel: "Open Nominations",
-        eyebrow: "01 · Official Ballot",
+        ctaLabel: "Start a nomination",
+        eyebrow: "01 · Nominations",
         badge: stats.openCategories > 0 ? `${stats.openCategories} Open Categories` : "Open Now",
       },
       {
         key: "perform",
         shortLabel: "Submit to Perform",
         title: "Submit to Perform",
-        subtitle: "Apply for the Ceremony & Connects stage",
+        wheelSubtitle: "02 · Apply to perform",
+        description:
+          "Want to play the ceremony? Performers apply through a separate flow: your act, links and availability.",
         href: "/get-involved/performers",
-        ctaLabel: "Apply to Perform",
-        eyebrow: "02 · Live Stage",
-        badge: "Artists & DJs",
+        ctaLabel: "Apply to perform",
+        eyebrow: "02 · On stage",
+        badge: "Performers & Acts",
       },
       {
-        key: "recommend",
-        shortLabel: "Recommend Categories",
-        title: "Recommend a Category",
-        subtitle: categorySubmissionsEnabled
-          ? "Propose a new discipline or community honor"
-          : "Category suggestions · manage anytime in Backstage",
+        key: "suggest",
+        shortLabel: "Submit a Category",
+        title: "Submit a Category",
+        wheelSubtitle: "03 · Suggest a category",
+        description:
+          "Think the show is missing an award? Propose a category for the 4th Annual and tell us who it would honor.",
         href: "/awards/suggest",
-        ctaLabel: "Recommend a Category",
-        eyebrow: "03 · Shape the Ballot",
+        ctaLabel: "Suggest a category",
+        eyebrow: "03 · Categories",
         badge: categorySubmissionsEnabled ? "Open Now" : "Paused",
       },
-      {
-        key: "awards",
-        shortLabel: "Explore Awards",
-        title: "Explore the Awards",
-        subtitle: "Timeline, voting rounds & ceremony details",
-        href: "/events/awards",
-        ctaLabel: "View Ceremony Details",
-        eyebrow: "04 · The Ceremony",
-        badge: when,
-      },
-      {
-        key: "hall-of-fame",
-        shortLabel: "Hall of Fame",
-        title: "Hall of Fame",
-        subtitle: "3D Passage archive & early-access list",
-        href: "/awards/hall-of-fame",
-        ctaLabel: "Enter Hall of Fame",
-        eyebrow: "05 · Legacy Archive",
-        badge: "3D Passage",
-      },
     ],
-    [categorySubmissionsEnabled, stats.openCategories, when],
+    [categorySubmissionsEnabled, stats.openCategories],
   );
 
   // Pair each ArcList action with a live photo from the shuffled gallery pool
@@ -151,7 +135,7 @@ export default function HeroPreviewClient({
         photo,
         arcItem: {
           title: action.title,
-          subtitle: action.subtitle,
+          subtitle: action.wheelSubtitle,
           image: photo?.url,
           alt: photo ? `${photo.title} — ${photo.credit}` : action.title,
           href: action.href,
@@ -170,26 +154,6 @@ export default function HeroPreviewClient({
       return (prev + step) % galleryPool.length;
     });
   }, [galleryPool.length]);
-
-  const marqueeItems = useMemo(
-    () => [
-      "NOMINATE AN ARTIST",
-      "SUBMIT TO PERFORM",
-      "RECOMMEND A CATEGORY",
-      "SEASON 04 AWARDS",
-    ],
-    [],
-  );
-
-  const marqueeRoutes = useMemo(
-    () => ({
-      "NOMINATE AN ARTIST": "/awards/nominate",
-      "SUBMIT TO PERFORM": "/get-involved/performers",
-      "RECOMMEND A CATEGORY": "/awards/suggest",
-      "SEASON 04 AWARDS": "/events/awards",
-    }),
-    [],
-  );
 
   return (
     <div className="relative bg-black text-white">
@@ -382,55 +346,26 @@ export default function HeroPreviewClient({
         </div>
 
         {/* ===================================================================
-            BENDING MARQUEE RIBBON — SIGNIFIES THE INTERACTIVE AWARDS STAGE
+            DEFINED AWARDS INTERACTIVE SECTION (3 Core Pathways on ArcList)
         ==================================================================== */}
-        <div className="relative z-10 w-full border-y border-purple-500/25 bg-black/60 backdrop-blur-md">
-          <div className="h-[112px] w-full sm:h-[126px]">
-            <BendingMarquee
-              items={marqueeItems}
-              itemRoutes={marqueeRoutes}
-              separator="✦"
-              panelWidth={520}
-              panelHeight={110}
-              bend={44}
-              depth={-150}
-              perspective={820}
-              speed={18}
-              rows={1}
-              itemGap={34}
-              bandPadding={16}
-              fontSize={22}
-              fontWeight={700}
-              letterSpacing={2}
-              color="#f5d0fe"
-              bandColor="rgba(22, 6, 36, 0.92)"
-              markSway={16}
-              pauseOnHover
-            />
-          </div>
-        </div>
-
-        {/* ===================================================================
-            DEFINED AWARDS INTERACTIVE SECTION (ArcList Card Wheel Carousel)
-        ==================================================================== */}
-        <div className="relative z-10 mx-auto max-w-7xl px-4 pb-20 pt-12 sm:px-8">
+        <div className="relative z-10 mx-auto max-w-7xl px-4 pb-20 pt-8 sm:px-8">
           {/* Clear Section Definition Header */}
           <div className="mb-8 flex flex-col items-start justify-between gap-5 lg:flex-row lg:items-end">
             <div className="max-w-2xl space-y-2.5">
               <div className="inline-flex items-center gap-2 rounded-full border border-[#D50AE7]/40 bg-[#D50AE7]/10 px-3.5 py-1 font-mono text-[11px] font-semibold uppercase tracking-[0.22em] text-[#f5d0fe]">
                 <span className="h-1.5 w-1.5 rounded-full bg-[#D50AE7]" />
-                Awards Interactive Hub · Public Participation
+                Take Part in the Awards
               </div>
               <h2 className="font-heading text-3xl font-extrabold tracking-tight text-white sm:text-4xl">
-                Nominate, Perform, or Recommend a Category
+                Nominate, Submit to Perform, or Submit a Category
               </h2>
               <p className="text-sm leading-relaxed text-neutral-300">
-                Use the interactive carousel below or select a pathway directly to nominate Denver artists,
-                submit to perform live, or propose a new award category for Season 04.
+                Choose one of the three official Season 04 pathways below — every nomination,
+                performer application, and category proposal is reviewed by the committee.
               </p>
             </div>
 
-            {/* Obvious Direct Pathway Switcher Pills */}
+            {/* Obvious Direct Pathway Switcher Pills (3 core options only) */}
             <div className="flex flex-wrap items-center gap-2">
               {pairedItems.map((entry, idx) => (
                 <button
@@ -492,21 +427,21 @@ export default function HeroPreviewClient({
               </div>
             </div>
 
-            {/* Kinetic ArcList Canvas — Large Feature Photo + Generous Vertical Spacing */}
-            <div className="h-[560px] w-full sm:h-[620px]">
+            {/* Kinetic ArcList Canvas — Large Feature Photo + Generous Vertical Spacing (3 Options Only) */}
+            <div className="h-[540px] w-full sm:h-[600px]">
               <ArcList
                 ref={arcRef}
                 items={arcItems}
                 orientation="auto"
                 imageSide="left"
-                curve={0.44}
-                spacing={118}
-                gap={84}
-                visible={5}
-                fade={0.76}
-                shrink={0.22}
-                blur={0.25}
-                fontSize={36}
+                curve={0.4}
+                spacing={132}
+                gap={88}
+                visible={3}
+                fade={0.72}
+                shrink={0.18}
+                blur={0.2}
+                fontSize={40}
                 fontWeight={700}
                 backgroundColor="transparent"
                 textColor="rgba(216, 180, 254, 0.36)"
@@ -531,7 +466,7 @@ export default function HeroPreviewClient({
             {/* Active Action Dock */}
             {activeEntry ? (
               <div className="flex flex-col items-start justify-between gap-4 border-t border-white/10 bg-gradient-to-r from-purple-950/40 via-black/90 to-black/90 px-5 py-5 sm:flex-row sm:items-center sm:px-8">
-                <div className="min-w-0 space-y-1.5">
+                <div className="min-w-0 max-w-2xl space-y-1.5">
                   <div className="flex flex-wrap items-center gap-2.5">
                     <span className="font-mono text-[11px] font-semibold uppercase tracking-[0.2em] text-[#D50AE7]">
                       {activeEntry.action.eyebrow}
@@ -542,10 +477,13 @@ export default function HeroPreviewClient({
                       </span>
                     ) : null}
                   </div>
-                  <p className="truncate text-xs text-neutral-400">
+                  <p className="text-sm leading-relaxed text-neutral-200">
+                    {activeEntry.action.description}
+                  </p>
+                  <p className="truncate text-[11px] text-neutral-500">
                     Featured Photo:{" "}
-                    <span className="text-neutral-200">{activeEntry.photo?.title}</span>{" "}
-                    <span className="text-neutral-500">· {activeEntry.photo?.credit}</span>
+                    <span className="text-neutral-300">{activeEntry.photo?.title}</span> ·{" "}
+                    {activeEntry.photo?.credit}
                   </p>
                 </div>
 

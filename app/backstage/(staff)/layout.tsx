@@ -33,7 +33,7 @@ export default async function BackstageStaffLayout({ children }: { children: Rea
   ).map(({ href, label, group }) => ({ href, label, group }));
 
   return (
-    <div className="relative z-10 min-h-screen bg-black text-neutral-200">
+    <div data-backstage="true" className="relative z-10 min-h-screen bg-black text-neutral-200">
       <BackstageNav
         orgName={org.name}
         items={nav}

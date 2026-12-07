@@ -217,3 +217,173 @@ body {
 .ds-fade-in {
   animation: ds-fade-in 900ms cubic-bezier(0.16, 1, 0.3, 1) both;
 }
+
+/* ── Breathing Form Fields (Desktop/93 ElectricBorder + MagicBento aura) ─────
+   Gives static public form pages a living, breathing feel: a soft violet light
+   pulse orbits each field's border ring, paired with an ambient underglow and
+   gentle micro-lift on hover/focus. Scoped to public Cosmic Noir pages (never
+   alters monochrome /wf wireframes, /backstage admin, or /buckets teal). */
+@property --ds-ring-angle {
+  syntax: "<angle>";
+  initial-value: 0deg;
+  inherits: false;
+}
+
+@keyframes ds-ring-orbit {
+  from { --ds-ring-angle: 0deg; }
+  to   { --ds-ring-angle: 360deg; }
+}
+
+@keyframes ds-field-breathe {
+  0%, 100% {
+    box-shadow:
+      0 2px 14px rgba(147, 51, 234, 0.1),
+      0 0 0 1px rgba(168, 85, 247, 0.08),
+      inset 0 1px 0 rgba(255, 255, 255, 0.04);
+  }
+  50% {
+    box-shadow:
+      0 6px 24px rgba(213, 10, 231, 0.18),
+      0 0 14px rgba(168, 85, 247, 0.14),
+      inset 0 1px 0 rgba(245, 208, 254, 0.08);
+  }
+}
+
+@keyframes ds-cta-breathe {
+  0%, 100% {
+    box-shadow: 0 4px 20px rgba(147, 51, 234, 0.28);
+  }
+  50% {
+    box-shadow: 0 8px 32px rgba(213, 10, 231, 0.46), 0 0 22px rgba(168, 85, 247, 0.32);
+  }
+}
+
+main form input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]):not([type="range"]):not([type="file"]),
+main form textarea,
+main form select {
+  border: 1px solid transparent;
+  background-image:
+    linear-gradient(rgba(9, 7, 16, 0.9), rgba(9, 7, 16, 0.9)),
+    conic-gradient(
+      from var(--ds-ring-angle),
+      rgba(255, 255, 255, 0.14) 0deg,
+      rgba(255, 255, 255, 0.12) 235deg,
+      rgba(147, 51, 234, 0.48) 285deg,
+      rgba(213, 10, 231, 0.82) 325deg,
+      rgba(245, 208, 254, 0.92) 344deg,
+      rgba(168, 85, 247, 0.45) 356deg,
+      rgba(255, 255, 255, 0.14) 360deg
+    );
+  background-origin: border-box;
+  background-clip: padding-box, border-box;
+  transition:
+    transform 240ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 260ms ease,
+    background-color 220ms ease;
+  animation:
+    ds-ring-orbit 8.5s linear infinite,
+    ds-field-breathe 6.2s ease-in-out infinite;
+  will-change: transform, box-shadow;
+}
+
+/* Stagger neighboring fields so the page breathes organically rather than in unison */
+main form > div:nth-child(2n) input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]):not([type="file"]),
+main form > div:nth-child(2n) textarea,
+main form > div:nth-child(2n) select,
+main form label:nth-of-type(2n) input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]):not([type="file"]),
+main form label:nth-of-type(2n) textarea,
+main form label:nth-of-type(2n) select {
+  animation-delay: -2.4s, -1.8s;
+}
+
+main form > div:nth-child(3n) input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]):not([type="file"]),
+main form > div:nth-child(3n) textarea,
+main form > div:nth-child(3n) select,
+main form label:nth-of-type(3n) input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]):not([type="file"]),
+main form label:nth-of-type(3n) textarea,
+main form label:nth-of-type(3n) select {
+  animation-delay: -4.9s, -3.5s;
+}
+
+main form input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]):not([type="range"]):not([type="file"]):hover,
+main form textarea:hover,
+main form select:hover {
+  transform: translateY(-1.5px);
+  box-shadow:
+    0 10px 30px rgba(147, 51, 234, 0.28),
+    0 0 20px rgba(213, 10, 231, 0.24),
+    inset 0 1px 0 rgba(245, 208, 254, 0.12);
+}
+
+main form input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]):not([type="range"]):not([type="file"]):focus,
+main form textarea:focus,
+main form select:focus {
+  transform: translateY(-1.5px);
+  animation: ds-ring-orbit 3.6s linear infinite;
+  background-image:
+    linear-gradient(rgba(12, 8, 22, 0.94), rgba(12, 8, 22, 0.94)),
+    conic-gradient(
+      from var(--ds-ring-angle),
+      rgba(168, 85, 247, 0.35) 0deg,
+      rgba(147, 51, 234, 0.42) 200deg,
+      rgba(213, 10, 231, 0.95) 300deg,
+      rgba(245, 208, 254, 1) 340deg,
+      rgba(168, 85, 247, 0.35) 360deg
+    );
+  box-shadow:
+    0 0 0 3px rgba(213, 10, 231, 0.22),
+    0 12px 34px rgba(147, 51, 234, 0.36),
+    inset 0 1px 0 rgba(255, 255, 255, 0.14);
+}
+
+/* Gentle hover lift + breathing glow on public form submit buttons */
+main form button[type="submit"] {
+  transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 260ms ease, filter 200ms ease;
+  animation: ds-cta-breathe 5.5s ease-in-out infinite;
+}
+
+main form button[type="submit"]:hover:not(:disabled) {
+  transform: translateY(-2px);
+  box-shadow:
+    0 12px 34px rgba(213, 10, 231, 0.48),
+    0 0 24px rgba(168, 85, 247, 0.36);
+}
+
+main form button[type="submit"]:active:not(:disabled) {
+  transform: translateY(0px) scale(0.99);
+}
+
+/* Keep /wf wireframes, /backstage admin, and /buckets matrix-teal corridor completely clean */
+.wf-root form input,
+.wf-root form textarea,
+.wf-root form select,
+[data-backstage="true"] form input,
+[data-backstage="true"] form textarea,
+[data-backstage="true"] form select,
+[data-form-theme="buckets"] form input,
+[data-form-theme="buckets"] form textarea,
+[data-form-theme="buckets"] form select {
+  background-image: none;
+  background-origin: initial;
+  background-clip: initial;
+  animation: none;
+  transform: none;
+  box-shadow: none;
+  border-color: revert-layer;
+}
+
+.wf-root form button[type="submit"],
+[data-backstage="true"] form button[type="submit"],
+[data-form-theme="buckets"] form button[type="submit"] {
+  animation: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  main form input,
+  main form textarea,
+  main form select,
+  main form button[type="submit"] {
+    animation: none !important;
+    transform: none !important;
+  }
+}
