@@ -17,7 +17,7 @@ import { getPageCopy } from "@/lib/actions/page-copy";
  * so confirming the date/venue is a one-line edit there.
  */
 export default async function AwardsHero() {
-  const { edition, when, venue, city, nominationsStatus } = awardsSeason;
+  const { edition, title, when, venue, city } = awardsSeason;
   const place = venue ? `${venue} · ${city}` : `${city} · Venue announced soon`;
   const [categorySubmissionsEnabled, pageCopy] = await Promise.all([
     getCategorySubmissionsEnabled(),
@@ -97,13 +97,17 @@ export default async function AwardsHero() {
         >
           <p className="flex items-center gap-2 font-mono text-eyebrow uppercase text-[#a855f7]">
             <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-[#a855f7]" />
-            {nominationsStatus}
+            Voting &amp; Show Alerts
           </p>
           <p className="mt-2 text-body text-ink">
-            Get an email the moment nominations open — and be first to hear the date, venue and
-            tickets.
+            Get an email the moment Voting opens for the {edition} {title} — and be first to hear
+            when the award show date, venue, and tickets are announced.
           </p>
-          <SubscribeForm className="mt-4" />
+          <SubscribeForm
+            className="mt-4"
+            buttonLabel="Notify me"
+            successMessage="You’re on the list! We’ll email you the moment voting opens and the show is announced."
+          />
         </div>
 
         <nav

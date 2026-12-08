@@ -73,10 +73,11 @@ export default async function AwardsPage() {
             <Card className="mt-8">
               <p className="text-body text-ink-muted">
                 {awardsSeason.nominationsStatus}.{" "}
-                <Link href="/" className="text-[#a855f7] hover:underline">
+                <Link href="/#notify" className="text-[#a855f7] hover:underline">
                   Sign up on the homepage
                 </Link>{" "}
-                to get an email when they open, or get involved below.
+                to get an email the moment voting opens and the show is announced, or get involved
+                below.
               </p>
             </Card>
           )}
