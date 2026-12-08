@@ -2,6 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import PathChooser from "@/components/awards/PathChooser";
 import SubscribeForm from "@/components/forms/SubscribeForm";
+import LuminousType from "@/components/ui/luminous-type";
 import { awardsBody, awardsSeason } from "@/config/content";
 import { org } from "@/config/organization";
 import { getCategorySubmissionsEnabled } from "@/lib/actions/categories";
@@ -63,12 +64,30 @@ export default async function AwardsHero() {
           The {edition}
         </p>
 
-        <h1
-          className="ds-rise mt-2 font-impact text-[clamp(2.75rem,10vw,6.5rem)] uppercase leading-[0.92] tracking-[0.01em]"
-          style={{ animationDelay: "420ms" }}
-        >
-          <span className="ds-sweep">{pageCopy.title}</span>
-        </h1>
+        <div className="ds-rise mt-2 w-full" style={{ animationDelay: "420ms" }}>
+          <LuminousType
+            as="h1"
+            text={pageCopy.title}
+            className="font-impact uppercase"
+            fontSize="clamp(2.75rem, 10vw, 6.5rem)"
+            fontWeight={400}
+            letterSpacing="0.01em"
+            lineHeight={0.94}
+            align="center"
+            maxWidth=""
+            color="#ffffff"
+            tint="#d50ae7"
+            baseOpacity={0.28}
+            radius={2.6}
+            softness={0.65}
+            trail={0.72}
+            follow={0.55}
+            idle="sweep-rtl"
+            driftSpeed={1}
+            clickToReveal
+            interactive
+          />
+        </div>
 
         <div
           className="ds-rise mt-7 flex flex-col items-center gap-2 sm:flex-row sm:gap-4"
