@@ -640,3 +640,51 @@ export async function deleteAlbumAction(fd: FormData): Promise<void> {
   revalidatePath("/gallery");
   revalidatePath("/backstage/media");
 }
+
+/**
+ * Staff action: Persist drag-and-drop / arrow display order for gallery photos.
+ * Updates `media_assets.sort_order` sequentially and revalidates `/gallery`.
+ */
+export async function reorderMediaAssetsAction(orderedIds: string[]): Promise<{ error?: string }> {
+  const staff = await assertStaff("media");
+  if (!orderedIds.length) return {};
+
+  const admin = getSupabaseAdmin();
+  if (!admin) return { error: "Database client unavailable." };
+
+  const updates = orderedIds.map((id, idx) =>
+    admin
+      .from("media_assets")
+      .update({ sort_order: idx + 1 })
+      .eq("id", id)
+      .eq("org_id", staff.orgId),
+  );
+
+  const results = await Promise.all(updates);
+  const firstErr = results.find((r) => r.error)?.error;
+  if (firstErr) {
+    console.error("[media] reorder failed:", firstErr.message);
+    return { error: "Failed to save photo order: " + firstErr.message };
+  }
+
+  try {
+    const fp = await getFingerprint();
+    await admin.rpc("write_audit", {
+      p_org: staff.orgId,
+      p_actor_type: "staff",
+      p_actor_id: staff.userId,
+      p_action: "media.reordered",
+      p_entity: "media_assets",
+      p_entity_id: orderedIds[0] ?? staff.orgId,
+      p_before: null,
+      p_after: { count: orderedIds.length },
+      p_ip_hash: fp.ipHash,
+    });
+  } catch {
+    // non-fatal audit log
+  }
+
+  revalidatePath("/gallery");
+  revalidatePath("/backstage/media");
+  return {};
+}

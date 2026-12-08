@@ -20,9 +20,10 @@ export default async function BackstageMediaPage() {
       admin
         .from("media_assets")
         .select(
-          "id, bucket, storage_path, kind, mime, bytes, credit, location, alt_text, caption, tags, created_at, uploaded_by"
+          "id, bucket, storage_path, kind, mime, bytes, credit, location, alt_text, caption, tags, created_at, uploaded_by, sort_order"
         )
         .eq("org_id", staff.orgId)
+        .order("sort_order", { ascending: true, nullsFirst: false })
         .order("created_at", { ascending: false }),
       admin
         .from("gallery_albums")

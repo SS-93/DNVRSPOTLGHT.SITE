@@ -116,8 +116,9 @@ export default async function GalleryPage() {
         .order("created_at", { ascending: true }),
       admin
         .from("media_assets")
-        .select("id, storage_path, kind, caption, credit, location, alt_text, tags, created_at")
+        .select("id, storage_path, kind, caption, credit, location, alt_text, tags, created_at, sort_order")
         .eq("bucket", "media-public")
+        .order("sort_order", { ascending: true, nullsFirst: false })
         .order("created_at", { ascending: false }),
     ]);
 
