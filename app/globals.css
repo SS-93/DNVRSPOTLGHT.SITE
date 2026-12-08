@@ -258,46 +258,27 @@ body {
   }
 }
 
-/* ── Glowing Orbiting Circular Ring for Performer Type Pills ──────────────── */
+/* ── Performer Type Pills: clean dark unselected, glowing radial ring on selected ── */
 .ds-ring-pill {
   border-radius: 9999px;
-  border: 1px solid transparent;
-  background-image:
-    linear-gradient(rgba(9, 7, 16, 0.92), rgba(9, 7, 16, 0.92)),
-    conic-gradient(
-      from var(--ds-ring-angle),
-      rgba(255, 255, 255, 0.14) 0deg,
-      rgba(255, 255, 255, 0.12) 235deg,
-      rgba(147, 51, 234, 0.5) 285deg,
-      rgba(213, 10, 231, 0.85) 325deg,
-      rgba(245, 208, 254, 0.94) 344deg,
-      rgba(168, 85, 247, 0.48) 356deg,
-      rgba(255, 255, 255, 0.14) 360deg
-    );
-  background-origin: border-box;
-  background-clip: padding-box, border-box;
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  background: rgba(9, 7, 16, 0.86);
   transition:
-    transform 240ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 220ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 200ms ease,
     box-shadow 260ms ease,
     color 200ms ease;
-  animation:
-    ds-ring-orbit 8.5s linear infinite,
-    ds-field-breathe 6.2s ease-in-out infinite;
-  will-change: transform, box-shadow;
 }
 
 .ds-ring-pill:hover {
-  transform: translateY(-1.5px);
-  box-shadow:
-    0 10px 28px rgba(147, 51, 234, 0.3),
-    0 0 18px rgba(213, 10, 231, 0.26),
-    inset 0 1px 0 rgba(245, 208, 254, 0.14);
+  border-color: rgba(168, 85, 247, 0.55);
+  transform: translateY(-1px);
 }
 
 .ds-ring-pill[data-selected="true"] {
-  animation: ds-ring-orbit 3.8s linear infinite;
+  border: 1px solid transparent;
   background-image:
-    linear-gradient(rgba(48, 16, 76, 0.72), rgba(22, 10, 42, 0.92)),
+    radial-gradient(circle at 50% 45%, rgba(88, 28, 135, 0.72) 0%, rgba(22, 10, 42, 0.94) 100%),
     conic-gradient(
       from var(--ds-ring-angle),
       rgba(168, 85, 247, 0.45) 0deg,
@@ -306,10 +287,14 @@ body {
       rgba(245, 208, 254, 1) 340deg,
       rgba(168, 85, 247, 0.45) 360deg
     );
+  background-origin: border-box;
+  background-clip: padding-box, border-box;
+  animation: ds-ring-orbit 3.8s linear infinite;
   box-shadow:
     0 0 0 2px rgba(213, 10, 231, 0.25),
     0 10px 30px rgba(147, 51, 234, 0.38),
     inset 0 1px 0 rgba(255, 255, 255, 0.18);
+  will-change: transform, box-shadow;
 }
 
 main form input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]):not([type="range"]):not([type="file"]),

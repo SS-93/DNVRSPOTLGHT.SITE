@@ -188,15 +188,12 @@ export default function PerformerInterestForm({
               Type of Performer <span className="text-[#a855f7]">*</span>
             </legend>
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-              {PERFORMER_TYPES.map((type, idx) => {
+              {PERFORMER_TYPES.map((type) => {
                 const selected = performerType === type;
                 return (
                   <label
                     key={type}
                     data-selected={selected ? "true" : "false"}
-                    style={{
-                      animationDelay: `${-(idx * 1.15).toFixed(2)}s, ${-(idx * 0.85).toFixed(2)}s`,
-                    }}
                     className={`ds-ring-pill flex cursor-pointer items-center justify-center px-4 py-2.5 text-center text-sm ${
                       selected
                         ? "font-semibold text-white"
