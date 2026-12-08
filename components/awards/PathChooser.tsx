@@ -19,6 +19,11 @@ const PATHS = [
     cta: "Suggest a category",
     href: "/awards/suggest",
     live: true,
+    lotteryDirection: "edges" as const,
+    lotteryInterval: 6.4,
+    lotteryDuration: 0.55,
+    lotteryStagger: 0.05,
+    lotteryAccentColor: "#d8b4fe",
   },
   {
     key: "nominate",
@@ -28,6 +33,11 @@ const PATHS = [
     cta: "Start a nomination",
     href: "/awards/nominate",
     live: true,
+    lotteryDirection: "left" as const,
+    lotteryInterval: 5.2,
+    lotteryDuration: 0.48,
+    lotteryStagger: 0.065,
+    lotteryAccentColor: "#d50ae7",
   },
 ] as const;
 
@@ -38,6 +48,11 @@ const PERFORM = {
   cta: "Apply to perform",
   href: "/get-involved/performers",
   live: false,
+  lotteryDirection: "right" as const,
+  lotteryInterval: 7.5,
+  lotteryDuration: 0.58,
+  lotteryStagger: 0.045,
+  lotteryAccentColor: "#a855f7",
 };
 
 export default function PathChooser({
@@ -55,7 +70,7 @@ export default function PathChooser({
   return (
     <nav aria-label="Take part in the Awards" className={cn("w-full", className)}>
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-        {visiblePaths.map((p, index) => (
+        {visiblePaths.map((p) => (
           <Hero3DCard
             key={p.key}
             eyebrow={singleTopCard ? "01 · Nominations" : p.eyebrow}
@@ -66,7 +81,11 @@ export default function PathChooser({
             live={p.live}
             horizontal={singleTopCard}
             className={singleTopCard ? "sm:col-span-2" : undefined}
-            shimmerDelayMs={index * 1600}
+            lotteryDirection={p.lotteryDirection}
+            lotteryInterval={p.lotteryInterval}
+            lotteryDuration={p.lotteryDuration}
+            lotteryStagger={p.lotteryStagger}
+            lotteryAccentColor={p.lotteryAccentColor}
           />
         ))}
 
@@ -79,7 +98,11 @@ export default function PathChooser({
           live={PERFORM.live}
           horizontal
           className="sm:col-span-2"
-          shimmerDelayMs={visiblePaths.length * 1600}
+          lotteryDirection={PERFORM.lotteryDirection}
+          lotteryInterval={PERFORM.lotteryInterval}
+          lotteryDuration={PERFORM.lotteryDuration}
+          lotteryStagger={PERFORM.lotteryStagger}
+          lotteryAccentColor={PERFORM.lotteryAccentColor}
         />
       </div>
     </nav>

@@ -11,7 +11,6 @@ import {
 import { fieldClassName as inputCls } from "@/components/ui/Field";
 import Button from "@/components/ui/Button";
 import Card from "@/components/ui/Card";
-import SilkWaves from "@/components/ui/silk-waves";
 
 type Status = "idle" | "submitting" | "success" | "error";
 
@@ -84,10 +83,7 @@ export default function PerformerInterestForm({
 
   if (status === "success") {
     return (
-      <Card className="relative overflow-hidden bg-black/75 text-center backdrop-blur-md">
-        <div className="pointer-events-none absolute inset-0 z-0 overflow-hidden rounded-card">
-          <SilkWaves opacity={0.35} speed={0.7} scale={2.4} />
-        </div>
+      <Card className="relative overflow-hidden border-[#a855f7]/25 bg-black/75 text-center backdrop-blur-md">
         <div className="relative z-10 py-4">
           <span className="font-mono text-xs uppercase tracking-widest text-[#d8b4fe]">
             Performer Interest Received
@@ -104,11 +100,7 @@ export default function PerformerInterestForm({
 
   return (
     <form onSubmit={onSubmit}>
-      <Card className="relative flex flex-col gap-5 overflow-hidden bg-black/75 backdrop-blur-md">
-        <div className="pointer-events-none absolute inset-0 z-0 overflow-hidden rounded-card">
-          <SilkWaves opacity={0.45} speed={0.8} scale={2.2} />
-        </div>
-
+      <Card className="relative flex flex-col gap-5 overflow-hidden border-[#a855f7]/25 bg-black/75 backdrop-blur-md">
         <div className="relative z-10 flex flex-col gap-5">
           {/* Honeypot: invisible to people, tempting to bots. */}
           <div aria-hidden="true" className="absolute -left-[9999px] h-px w-px overflow-hidden">
@@ -195,16 +187,20 @@ export default function PerformerInterestForm({
             <legend className={labelCls}>
               Type of Performer <span className="text-[#a855f7]">*</span>
             </legend>
-            <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
-              {PERFORMER_TYPES.map((type) => {
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+              {PERFORMER_TYPES.map((type, idx) => {
                 const selected = performerType === type;
                 return (
                   <label
                     key={type}
-                    className={`flex cursor-pointer items-center justify-center rounded-xl border px-3 py-2.5 text-center text-sm transition ${
+                    data-selected={selected ? "true" : "false"}
+                    style={{
+                      animationDelay: `${-(idx * 1.15).toFixed(2)}s, ${-(idx * 0.85).toFixed(2)}s`,
+                    }}
+                    className={`ds-ring-pill flex cursor-pointer items-center justify-center px-4 py-2.5 text-center text-sm ${
                       selected
-                        ? "border-[#a855f7] bg-[#a855f7]/20 font-medium text-white shadow-[0_0_16px_rgba(168,85,247,0.2)]"
-                        : "border-white/15 bg-black/50 text-zinc-300 hover:border-[#a855f7]/50 hover:text-white"
+                        ? "font-semibold text-white"
+                        : "text-zinc-300 hover:text-white"
                     }`}
                   >
                     <input
