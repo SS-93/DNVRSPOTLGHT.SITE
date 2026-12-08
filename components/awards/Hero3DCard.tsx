@@ -30,18 +30,25 @@ const GUNMETAL_STOPS: ReadonlyArray<readonly [number, string]> = [
   [1, "#41444B"],
 ];
 
-const SOFT_SHEEN_BAND: ReadonlyArray<readonly [number, string]> = [
-  [0, "rgba(255,255,255,0)"],
-  [0.36, "rgba(255,255,255,0.04)"],
-  [0.5, "rgba(255,255,255,0.32)"],
-  [0.64, "rgba(255,255,255,0.04)"],
-  [1, "rgba(255,255,255,0)"],
+/**
+ * Reversed-order Cosmic Noir spectral sheen band across the brushed gunmetal
+ * surface: pale lavender -> bright magenta -> violet -> deep royal purple
+ * (inverted direction and hue order compared to the standard form fields).
+ */
+const REVERSED_SPECTRAL_BAND: ReadonlyArray<readonly [number, string]> = [
+  [0, "rgba(147,51,234,0)"],
+  [0.26, "rgba(245,208,254,0.18)"],
+  [0.42, "rgba(213,10,231,0.28)"],
+  [0.5, "rgba(255,255,255,0.34)"],
+  [0.58, "rgba(168,85,247,0.28)"],
+  [0.74, "rgba(147,51,234,0.16)"],
+  [1, "rgba(147,51,234,0)"],
 ];
 
 const SWEEP_MS = 2600;
 const SWEEP_GAP = 5200;
 const SWEEP_CYCLE = SWEEP_MS + SWEEP_GAP;
-const BAND_ANGLE = 0.36;
+const BAND_ANGLE = -0.36;
 
 const easeInOutCubic = (t: number) =>
   t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
@@ -192,7 +199,7 @@ export default function Hero3DCard({
       ctx.rotate(BAND_ANGLE);
 
       const bandGrad = ctx.createLinearGradient(-bandWidth / 2, 0, bandWidth / 2, 0);
-      for (const [pos, color] of SOFT_SHEEN_BAND) {
+      for (const [pos, color] of REVERSED_SPECTRAL_BAND) {
         bandGrad.addColorStop(pos, color);
       }
       ctx.fillStyle = bandGrad;
@@ -222,10 +229,11 @@ export default function Hero3DCard({
         const elapsed = ((now - startOrigin) % SWEEP_CYCLE + SWEEP_CYCLE) % SWEEP_CYCLE;
         if (elapsed < SWEEP_MS) {
           const progress = easeInOutCubic(elapsed / SWEEP_MS);
-          const sweepX = -0.35 + progress * 1.7;
+          // Sweep right-to-left (reversed direction) to match the counter-orbiting spectral border
+          const sweepX = 1.35 - progress * 1.7;
           const fade = Math.sin(progress * Math.PI);
           smoothSheenX = sweepX;
-          smoothSheenAlpha = fade * 0.78;
+          smoothSheenAlpha = fade * 0.85;
           drawSheenBand(sweepX, smoothSheenAlpha);
         } else if (smoothSheenAlpha > 0.01) {
           smoothSheenAlpha *= 0.86;
@@ -326,20 +334,20 @@ export default function Hero3DCard({
       onMouseEnter={handleMouseEnter}
       onMouseLeave={handleMouseLeave}
       className={cn(
-        "relative rounded-card transition-transform duration-300 ease-out will-change-transform",
+        "ds-hero-spectral-card transition-transform duration-300 ease-out will-change-transform",
         className,
       )}
       style={{
         transform,
         transformStyle: "preserve-3d",
+        animationDelay: shimmerDelayMs ? `${-shimmerDelayMs}ms, ${-Math.round(shimmerDelayMs * 0.65)}ms` : undefined,
       }}
     >
       <Link
         href={href}
         className={cn(
-          "group relative flex h-full flex-col overflow-hidden rounded-card border border-white/15 p-5 text-left shadow-[0_14px_38px_rgba(0,0,0,0.55),inset_0_1px_0_rgba(255,255,255,0.22)] transition-all duration-300 hover:border-[#c084fc]/65 hover:shadow-[0_18px_44px_rgba(0,0,0,0.65),0_0_32px_rgba(168,85,247,0.22),inset_0_1px_0_rgba(255,255,255,0.34)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#a855f7] sm:p-6",
+          "group relative flex h-full flex-col overflow-hidden rounded-[calc(var(--radius-card)-1.5px)] p-5 text-left shadow-[inset_0_1px_0_rgba(255,255,255,0.22)] transition-all duration-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#a855f7] sm:p-6",
           horizontal && "sm:flex-row sm:items-center sm:gap-6",
-          isHovered && "border-[#c084fc]/60",
         )}
         style={{
           transformStyle: "preserve-3d",
@@ -348,20 +356,20 @@ export default function Hero3DCard({
             "linear-gradient(135deg, #2A2C31 0%, #4A4D55 18%, #33363C 38%, #585B64 55%, #25272B 76%, #41444B 100%)",
         }}
       >
-        {/* Brushed Metallic Gunmetal Surface + Specular Sheen Canvas */}
+        {/* Brushed Metallic Gunmetal Surface + Reversed Spectral Sheen Canvas */}
         <canvas
           ref={canvasRef}
           aria-hidden="true"
-          className="pointer-events-none absolute inset-0 z-0 h-full w-full rounded-card"
+          className="pointer-events-none absolute inset-0 z-0 h-full w-full rounded-[calc(var(--radius-card)-1.5px)]"
         />
 
-        {/* Cosmic Noir Purple Edge Reflection following cursor on hover */}
+        {/* Inverted Spectral Edge Reflection following cursor on hover */}
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-0 z-10 rounded-card transition-opacity duration-300"
+          className="pointer-events-none absolute inset-0 z-10 rounded-[calc(var(--radius-card)-1.5px)] transition-opacity duration-300"
           style={{
             opacity: glare.opacity,
-            background: `radial-gradient(circle 320px at ${glare.x}% ${glare.y}%, rgba(216, 180, 254, 0.16) 0%, rgba(168, 85, 247, 0.14) 38%, rgba(213, 10, 231, 0.05) 62%, transparent 80%)`,
+            background: `radial-gradient(circle 340px at ${glare.x}% ${glare.y}%, rgba(147, 51, 234, 0.24) 0%, rgba(213, 10, 231, 0.16) 36%, rgba(245, 208, 254, 0.1) 62%, transparent 82%)`,
           }}
         />
 

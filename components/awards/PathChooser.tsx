@@ -50,7 +50,7 @@ export default function PathChooser({
   const visiblePaths = categorySubmissionsEnabled
     ? PATHS
     : PATHS.filter((p) => p.key !== "suggest");
-  const twoCardLayout = visiblePaths.length === 1;
+  const singleTopCard = visiblePaths.length === 1;
 
   return (
     <nav aria-label="Take part in the Awards" className={cn("w-full", className)}>
@@ -58,26 +58,28 @@ export default function PathChooser({
         {visiblePaths.map((p, index) => (
           <Hero3DCard
             key={p.key}
-            eyebrow={twoCardLayout ? "01 · Nominations" : p.eyebrow}
+            eyebrow={singleTopCard ? "01 · Nominations" : p.eyebrow}
             title={p.title}
             body={p.body}
             cta={p.cta}
             href={p.href}
             live={p.live}
-            shimmerDelayMs={index * 1500}
+            horizontal={singleTopCard}
+            className={singleTopCard ? "sm:col-span-2" : undefined}
+            shimmerDelayMs={index * 1600}
           />
         ))}
 
         <Hero3DCard
-          eyebrow={twoCardLayout ? "02 · On stage" : PERFORM.eyebrow}
+          eyebrow={singleTopCard ? "02 · On stage" : PERFORM.eyebrow}
           title={PERFORM.title}
           body={PERFORM.body}
           cta={PERFORM.cta}
           href={PERFORM.href}
           live={PERFORM.live}
-          horizontal={!twoCardLayout}
-          className={twoCardLayout ? undefined : "sm:col-span-2"}
-          shimmerDelayMs={visiblePaths.length * 1500}
+          horizontal
+          className="sm:col-span-2"
+          shimmerDelayMs={visiblePaths.length * 1600}
         />
       </div>
     </nav>
