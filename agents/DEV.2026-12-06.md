@@ -311,3 +311,16 @@
 | **Wave 2 (Parallel)** | Agent C (Category approval queue, submission toggle, 8 award group tags + public grouping) + Agent D (Zine signed-URL upload & edit, Gallery albums create/edit, Photo location tagging) | ~1 day |
 | **QA & Deploy** | Build verification, Supabase migrations applied, production smoke test across all forms/uploads/emails | ~0.5 day |
 | **Total** | Full delivery & production verification | **~2 days** (once Open Questions above are confirmed) |
+
+---
+
+## Completion Status & Final State Addendum (Updated 2026-12-08)
+
+All 18 items in this 12/06 plan (Agents A–E) were **completed, verified, and shipped to `main`**, followed by a second wave of client & Chorus-driven enhancements on **Dec 6–8, 2026** (through commit `1b1cd5e`).
+
+- **Note on Task 0 (Cursor):** Per subsequent client feedback, the homepage snake cursor (`GlyphStream`) was restored on `/` while keeping `CustomCursor` hover-reveal previews on `/get-involved/sponsors`.
+- **Note on Task 2 (Submission Form):** Verbiage updated from `nomination` → `submission`, max categories raised to **10** (UI + server + `seasons.rules`), and Instagram handle strictly required.
+- **Note on Task 9 (Hall of Fame):** Evolved from static Under Construction into a live **7.7s `AstralShell` orb intro → frosted-gloss `PassageGallery` Coming Soon + Notify signup**, with full album/theme curation (`3D Globe`, `Passage`, `Grid`) ready in Backstage.
+- **Note on Emails (Resend Quota):** Internal org-bound notifications to `dnvrspotlight@gmail.com` / `@denverspotlight.org` are now halted at the mailer layer to protect the 100/day Resend limit; all records persist in Supabase and export via the new Backstage Excel Report Generator (`/backstage/reports`).
+
+👉 **See [`agents/DEV.2026-12-08.md`](./DEV.2026-12-08.md)** for the full Dec 6–8 final-state timeline, complete live sitemap status, pending features/pages, and Chorus usage log.
