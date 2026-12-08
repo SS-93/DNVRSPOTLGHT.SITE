@@ -5,6 +5,9 @@ import Section from "@/components/ui/Section";
 import PageHeader from "@/components/ui/PageHeader";
 import LinkCard from "@/components/ui/LinkCard";
 import { pillars } from "@/config/content";
+import { getPageCopy } from "@/lib/actions/page-copy";
+
+export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
   title: "Events",
@@ -13,16 +16,17 @@ export const metadata: Metadata = {
 
 const eventPillars = pillars.filter((p) => p.href.startsWith("/events/"));
 
-export default function EventsPage() {
+export default async function EventsPage() {
+  const pageCopy = await getPageCopy("events");
   return (
     <>
       <SiteMenu />
       <main className="flex-1">
         <Section size="narrow">
           <PageHeader
-            eyebrow="Events"
-            title="What's On"
-            description="Two ways Denver Spotlight brings the community together."
+            eyebrow={pageCopy.eyebrow}
+            title={pageCopy.title}
+            description={pageCopy.description}
           />
           <div className="grid gap-4 sm:grid-cols-2">
             {eventPillars.map((p) => (

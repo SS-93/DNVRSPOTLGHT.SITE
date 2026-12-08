@@ -11,6 +11,7 @@ import { awardsBody, awardsSeason } from "@/config/content";
 import { getSupabaseAdmin } from "@/lib/server/supabase-admin";
 import { getOrgId } from "@/lib/server/org";
 import { getAwardGroupTags, getCategorySubmissionsEnabled } from "@/lib/actions/categories";
+import { getPageCopy } from "@/lib/actions/page-copy";
 import { groupCategoriesByTag } from "@/lib/awards-tags";
 
 export const dynamic = "force-dynamic";
@@ -33,9 +34,10 @@ interface PublicAwardCategory {
 export default async function AwardsPage() {
   const admin = getSupabaseAdmin();
   const orgId = await getOrgId();
-  const [categorySubmissionsEnabled, groupTags] = await Promise.all([
+  const [categorySubmissionsEnabled, groupTags, pageCopy] = await Promise.all([
     getCategorySubmissionsEnabled(),
     getAwardGroupTags(),
+    getPageCopy("awards"),
   ]);
 
   let categories: PublicAwardCategory[] = [];
@@ -61,11 +63,11 @@ export default async function AwardsPage() {
       <main className="flex-1 bg-black text-white selection:bg-[#D50AE7] selection:text-white">
         <Section size="narrow">
           <PageHeader
-            eyebrow={`The ${awardsSeason.edition}`}
-            title={awardsSeason.title}
+            eyebrow={pageCopy.eyebrow}
+            title={pageCopy.title}
             description={`${awardsSeason.when} · ${awardsSeason.venue ?? "Venue announced soon"} · ${awardsSeason.city}`}
           />
-          <p className="text-body-lg text-ink-muted">{awardsBody}</p>
+          <p className="text-body-lg text-ink-muted">{pageCopy.description || awardsBody}</p>
 
           {!org.buckets.concierto && (
             <Card className="mt-8">

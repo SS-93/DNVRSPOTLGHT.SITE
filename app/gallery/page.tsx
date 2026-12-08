@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { getSupabaseAdmin } from "@/lib/server/supabase-admin";
+import { getPageCopy } from "@/lib/actions/page-copy";
 import type { GalleryAlbum } from "@/lib/actions/media";
 import SiteMenu from "@/components/site/SiteMenu";
 import Footer from "@/components/site/Footer";
@@ -159,6 +160,7 @@ export default async function GalleryPage() {
   // Use uploaded photos if present, otherwise showcase defaults
   const finalPhotos = photos.length > 0 ? photos : FALLBACK_PHOTOS;
   const isCuratedDefaults = photos.length === 0;
+  const pageCopy = await getPageCopy("gallery");
 
   return (
     <div className="min-h-[100dvh] bg-black text-white selection:bg-[#d50ae7] selection:text-white">
@@ -168,6 +170,7 @@ export default async function GalleryPage() {
           initialPhotos={finalPhotos}
           albums={finalAlbums}
           isCuratedDefaults={isCuratedDefaults}
+          pageCopy={pageCopy}
         />
       </main>
       <Footer />

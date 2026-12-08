@@ -10,8 +10,10 @@ import {
 
 export default function PlaylistsClient({
   playlists,
+  pageCopy,
 }: {
   playlists: SpotifyPlaylistItem[];
+  pageCopy?: { eyebrow: string; title: string; description: string };
 }) {
   const [modalOpen, setModalOpen] = useState(false);
   const [submitState, submitAction, isPending] = useActionState<PlaylistActionState, FormData>(
@@ -31,14 +33,14 @@ export default function PlaylistsClient({
           <div className="max-w-2xl space-y-3">
             <span className="inline-flex items-center gap-2 rounded-full border border-purple-500/40 bg-purple-950/50 px-3.5 py-1 font-mono text-[11px] uppercase tracking-[0.22em] text-[#d8b4fe]">
               <Headphones className="h-3.5 w-3.5 text-[#D50AE7]" />
-              Denver Spotlight Audio
+              {pageCopy?.eyebrow || "Denver Spotlight Audio"}
             </span>
             <h1 className="font-heading text-3xl font-extrabold tracking-tight text-white sm:text-5xl">
-              Spotlight Spotify Playlists
+              {pageCopy?.title || "Spotlight Spotify Playlists"}
             </h1>
             <p className="text-sm leading-relaxed text-neutral-300 sm:text-base">
-              Tap into the sound of Denver. Curated rotations featuring Denver Spotlight Awards nominees,
-              Spotlight Connects performers, and independent artists across the Mile High City.
+              {pageCopy?.description ||
+                "Tap into the sound of Denver. Curated rotations featuring Denver Spotlight Awards nominees, Spotlight Connects performers, and independent artists across the Mile High City."}
             </p>
           </div>
 

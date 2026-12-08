@@ -140,8 +140,9 @@ function asText(rows: [string, string][]): string {
 }
 
 /**
- * Season/news signup. Resend is the system of record for now: the team
- * notification IS the signup.
+ * Season/news signup. Persisted in Supabase inquiries; team inbox emails are
+ * halted to preserve Resend's 100/day quota. Only the subscriber confirmation
+ * receipt is sent (rate-limited per recipient).
  */
 export async function sendSubscribeEmails(email: string): Promise<{ sent: boolean }> {
   const { resend, from, teamInbox } = config();
@@ -150,14 +151,7 @@ export async function sendSubscribeEmails(email: string): Promise<{ sent: boolea
     return { sent: false };
   }
 
-  await send(resend, {
-    from,
-    to: teamInbox,
-    replyTo: email,
-    subject: `New ${org.name} email signup`,
-    text: `${email} signed up for Denver Spotlight updates (Awards nominations, dates and news).\nSubmitted: ${denverTime()}`,
-  });
-
+  // Team inbox notification halted (all signups live in Backstage Users & Excel Reports).
   if (allow(`receipt:${email.toLowerCase()}`, LIMITS.receiptsPerRecipient.max, LIMITS.receiptsPerRecipient.windowMs)) {
     await send(resend, {
       from,
@@ -166,11 +160,11 @@ export async function sendSubscribeEmails(email: string): Promise<{ sent: boolea
       subject: `You're on the list — ${org.name}`,
       text:
         `Thanks for signing up for ${org.name} updates.\n\n` +
-        `We'll email you when Awards nominations open and when dates, venue and tickets are announced.\n\n` +
+        `We'll email you when Awards submissions & voting open and when dates, venue and tickets are announced.\n\n` +
         `Questions? Just reply to this email.\n\n— ${org.name}`,
       html: shell(
         "You're on the list",
-        `Thanks for signing up for ${escapeHtml(org.name)} updates. We'll email you when Awards nominations open and when dates, venue and tickets are announced.`,
+        `Thanks for signing up for ${escapeHtml(org.name)} updates. We'll email you when Awards submissions & voting open and when dates, venue and tickets are announced.`,
         [
           ["Email", email],
           ["Signed up", denverTime()],
@@ -178,9 +172,10 @@ export async function sendSubscribeEmails(email: string): Promise<{ sent: boolea
         "Questions? Just reply to this email.",
       ),
     });
+    return { sent: true };
   }
 
-  return { sent: true };
+  return { sent: false };
 }
 
 export async function sendInquiryEmails(inq: InquiryInput): Promise<{ sent: boolean; receipt: boolean }> {
@@ -191,27 +186,8 @@ export async function sendInquiryEmails(inq: InquiryInput): Promise<{ sent: bool
   }
 
   const label = formLabel(inq.interest_type);
-  const teamRows = detailRows(inq);
-  if (inq.source_page) teamRows.splice(teamRows.length - 1, 0, ["Source page", inq.source_page]);
 
-  const subjectName = inq.performer_details
-    ? `${inq.performer_details.artist_name} (${inq.name})`
-    : inq.name;
-
-  // 1) Team notification — always, regardless of receipt limits.
-  await send(resend, {
-    from,
-    to: teamInbox,
-    replyTo: inq.email,
-    subject: `New ${label} submission — ${subjectName}`,
-    text: asText(teamRows),
-    html: shell(
-      `New ${label} submission`,
-      `Reply to this email to respond to ${escapeHtml(inq.name)} directly.`,
-      teamRows,
-      "",
-    ),
-  });
+  // 1) Team notification halted to preserve Resend's 100/day limit (inquiries are saved in Supabase & Backstage).
 
   // 2) Receipt to the submitter, echoing what they sent (rate-limited per address).
   const okToSend = allow(
@@ -221,7 +197,7 @@ export async function sendInquiryEmails(inq: InquiryInput): Promise<{ sent: bool
   );
   if (!okToSend) {
     console.warn("[email] receipt suppressed — per-recipient limit reached");
-    return { sent: true, receipt: false };
+    return { sent: false, receipt: false };
   }
 
   const rows = detailRows(inq, RECEIPT_MESSAGE_CAP);

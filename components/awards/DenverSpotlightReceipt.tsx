@@ -71,7 +71,7 @@ export default function DenverSpotlightReceipt({
     return ledger.reduce((acc, tx) => acc + (tx.categoryCount || 1), 0);
   }, [ledger]);
 
-  const maxCategories = 3;
+  const maxCategories = currentTransaction.maxCategories ?? 10;
   const categoriesRemaining = Math.max(0, maxCategories - totalCategoriesSubmitted);
 
   // Build lines for ReceiptPrinter
@@ -90,7 +90,7 @@ export default function DenverSpotlightReceipt({
     ledger.forEach((tx, idx) => {
       res.push({
         type: "row",
-        label: `#0${idx + 1} ${tx.type.toUpperCase()}`,
+        label: `#0${idx + 1} ${tx.type === "nomination" ? "SUBMISSION" : tx.type.toUpperCase()}`,
         value: tx.categoryCount ? `${tx.categoryCount} cat` : "1 entry",
         bold: true,
       });
@@ -123,7 +123,7 @@ export default function DenverSpotlightReceipt({
     res.push({ type: "text", text: "denverspotlight.org", align: "center", muted: true });
 
     return res;
-  }, [ledger, totalCategoriesSubmitted, categoriesRemaining, currentTransaction.id]);
+  }, [ledger, totalCategoriesSubmitted, categoriesRemaining, maxCategories, currentTransaction.id]);
 
   // Generate self-contained HTML for download or email
   const generateReceiptHtml = () => {

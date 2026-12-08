@@ -5,6 +5,7 @@ import Footer from "@/components/site/Footer";
 import SuggestForm from "./SuggestForm";
 import SilkWaves from "@/components/ui/silk-waves";
 import { getCategorySubmissionsEnabled } from "@/lib/actions/categories";
+import { getPageCopy } from "@/lib/actions/page-copy";
 
 export const dynamic = "force-dynamic";
 
@@ -14,7 +15,10 @@ export const metadata: Metadata = {
 };
 
 export default async function SuggestPage() {
-  const submissionsEnabled = await getCategorySubmissionsEnabled();
+  const [submissionsEnabled, pageCopy] = await Promise.all([
+    getCategorySubmissionsEnabled(),
+    getPageCopy("suggest"),
+  ]);
 
   return (
     <>
@@ -26,14 +30,14 @@ export default async function SuggestPage() {
         <div className="mx-auto max-w-2xl">
           <div className="mb-10 text-center">
             <span className="font-mono text-xs uppercase tracking-widest text-[#a855f7]">
-              4th Annual Denver Spotlight Awards
+              {pageCopy.eyebrow}
             </span>
             <h1 className="mt-3 font-heading text-4xl font-extrabold tracking-tight text-white sm:text-5xl">
-              Submit a Category
+              {pageCopy.title}
             </h1>
             <p className="mt-4 text-base text-zinc-400">
               {submissionsEnabled
-                ? "Think our awards are missing an important discipline or community distinction? Propose a category and tell us why Denver needs it."
+                ? pageCopy.description
                 : "Community category proposals are currently paused while our committee finalizes the official awards ballot."}
             </p>
           </div>

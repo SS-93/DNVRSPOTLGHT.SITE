@@ -29,7 +29,8 @@ interface CategoryOption {
   group_tag?: string | null;
 }
 
-const STEP_TITLES = ["Who Are You Nominating?", "Categories", "Your Contact Information"];
+const STEP_TITLES = ["Who Are You Submitting?", "Categories (Up to 10)", "Your Contact Information"];
+const MAX_CATEGORIES = 10;
 const MIN_CARD_HEIGHT = 420;
 
 export default function NominateForm({
@@ -129,6 +130,11 @@ export default function NominateForm({
 
   const toggleCategory = (id: string, groupTag: string) => {
     setSelectedCategories((prev) => {
+      if (!prev.includes(id) && prev.length >= MAX_CATEGORIES) {
+        setStepError(`You can select up to ${MAX_CATEGORIES} categories per submission.`);
+        return prev;
+      }
+      setStepError(null);
       const next = prev.includes(id) ? prev.filter((c) => c !== id) : [...prev, id];
       const group = groupedCategories.find((g) => g.tag === groupTag);
       if (group && group.items.length > 0) {
@@ -167,7 +173,11 @@ export default function NominateForm({
       if (!String(fd.get("discipline") ?? "").trim()) return "Select a primary discipline.";
       if (!String(fd.get("city") ?? "").trim()) return "Enter their city or neighborhood.";
       if (!String(fd.get("website") ?? "").trim()) return 'Enter a website or portfolio link (or "N/A" if not applicable).';
-      if (!String(fd.get("instagram") ?? "").trim()) return "Enter their Instagram handle.";
+      const igVal = String(fd.get("instagram") ?? "").trim();
+      const igNorm = igVal.toLowerCase();
+      if (!igVal || igNorm === "n/a" || igNorm === "na" || igNorm === "none") {
+        return "A valid Instagram handle is required (e.g. @yourhandle).";
+      }
       if (!String(fd.get("music_video") ?? "").trim()) return 'Enter a music video or live reel link (or "N/A" if not applicable).';
       if (!String(fd.get("epk") ?? "").trim()) return 'Enter an EPK or press kit link (or "N/A" if not applicable).';
       if (!String(fd.get("bio") ?? "").trim()) return "Enter the artist bio and background.";
@@ -194,11 +204,11 @@ export default function NominateForm({
     const transaction: LedgerTransaction = {
       id: state.nominationId ?? "nom-submission",
       type: "nomination",
-      title: formDataSnapshot.candidateName || "Artist Nomination",
-      details: `${formDataSnapshot.discipline || "Creative"} · ${selectedCategories.length || 1} category selected`,
+      title: formDataSnapshot.candidateName || "Artist Submission",
+      details: `${formDataSnapshot.discipline || "Creative"} · ${selectedCategories.length || 1} ${selectedCategories.length === 1 ? "category" : "categories"} selected`,
       timestamp: new Date().toISOString(),
       categoryCount: selectedCategories.length || 1,
-      maxCategories: 3,
+      maxCategories: MAX_CATEGORIES,
     };
 
     return (
@@ -209,7 +219,7 @@ export default function NominateForm({
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
             </svg>
           </div>
-          <h2 className="font-heading text-2xl font-bold text-white">Nomination Successfully Recorded</h2>
+          <h2 className="font-heading text-2xl font-bold text-white">Submission Successfully Recorded</h2>
           <p className="mt-2 text-sm text-zinc-300">{state.message}</p>
         </div>
 
@@ -225,7 +235,7 @@ export default function NominateForm({
             onClick={() => window.location.reload()}
             className="rounded-button border border-[#a855f7]/40 bg-[#a855f7]/10 px-5 py-2.5 font-mono text-xs uppercase tracking-wider text-[#a855f7] transition-colors hover:bg-[#a855f7]/20"
           >
-            Submit Another Nomination
+            Submit Another Entry
           </button>
           <Link
             href="/"
@@ -307,7 +317,7 @@ export default function NominateForm({
                 }`}
               >
                 <p className="text-sm text-zinc-400">
-                  Nominate yourself, a collaborator, a community hero, or an artist you admire.
+                  Submit yourself, a collaborator, a community hero, or an artist you admire.
                 </p>
 
                 <div className="mt-6 grid gap-6 sm:grid-cols-2">
@@ -375,9 +385,13 @@ export default function NominateForm({
                     <input
                       type="text"
                       name="instagram"
+                      required
                       placeholder="@handle"
                       className="mt-2 w-full rounded border border-white/15 bg-black/80 px-4 py-3 text-white placeholder-zinc-500 focus:border-[#a855f7] focus:outline-none focus:ring-1 focus:ring-[#a855f7]"
                     />
+                    <span className="mt-1 block text-[11px] text-zinc-500">
+                      Required — enter an active Instagram @handle or profile link
+                    </span>
                   </div>
 
                   <div>
@@ -450,12 +464,12 @@ export default function NominateForm({
               >
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <p className="text-sm text-zinc-400">
-                    Categories are organized by tag. Complete a section to auto-advance to the next, or open any tag below.
+                    Select up to {MAX_CATEGORIES} categories. Complete a section to auto-advance to the next, or open any tag below.
                   </p>
                   {groupedCategories.length > 1 ? (
                     <div className="flex items-center gap-2">
                       <span className="rounded-full border border-[#a855f7]/40 bg-[#a855f7]/15 px-3 py-1 font-mono text-[11px] font-semibold text-[#d8b4fe]">
-                        {selectedCategories.length} selected
+                        {selectedCategories.length} / {MAX_CATEGORIES} selected
                       </span>
                       <button
                         type="button"
@@ -653,7 +667,7 @@ export default function NominateForm({
                 }`}
               >
                 <p className="text-sm text-zinc-400">
-                  We will send a confirmation receipt and updates regarding the status of this nomination.
+                  We will send a confirmation receipt with your editable creator profile link and updates regarding this submission.
                 </p>
 
                 <div className="mt-6 grid gap-6 sm:grid-cols-2">
@@ -721,7 +735,7 @@ export default function NominateForm({
             disabled={isPending}
             className="rounded-button border border-[#a855f7] bg-[#a855f7] px-5 py-3.5 font-mono text-xs uppercase tracking-wider text-black font-semibold shadow-[0_0_20px_rgba(168,85,247,0.4)] transition-all hover:bg-[#a855f7]/90 disabled:opacity-50 sm:px-8"
           >
-            {isPending ? "Submitting..." : "Submit Nomination →"}
+            {isPending ? "Submitting..." : "Complete Submission →"}
           </button>
         ) : (
           <button

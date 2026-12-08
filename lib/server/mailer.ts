@@ -28,16 +28,47 @@ export function teamInboxAddress(): string {
   return env.contactForwardTo || org.teamInbox;
 }
 
+/**
+ * Org-bound inbox addresses are halted to preserve Resend's 100/day quota.
+ * All submissions, inquiries, playlists, and signups are persisted directly
+ * in Backstage CRM & exportable via Excel Reports.
+ */
+function isHaltedOrgInbox(address: string): boolean {
+  const norm = address.trim().toLowerCase();
+  if (!norm) return true;
+  const halted = new Set(
+    [
+      teamInboxAddress(),
+      org.teamInbox,
+      org.publicEmail,
+      "dnvrspotlight@gmail.com",
+    ]
+      .filter(Boolean)
+      .map((a) => a.trim().toLowerCase()),
+  );
+  if (halted.has(norm)) return true;
+  if (norm.endsWith("@denverspotlight.org")) return true;
+  return false;
+}
+
 export async function sendEmail(msg: EmailMessage): Promise<{ sent: boolean; id?: string }> {
+  const rawList = Array.isArray(msg.to) ? msg.to : [msg.to];
+  const allowedRecipients = rawList.filter((addr) => !isHaltedOrgInbox(addr));
+
+  if (allowedRecipients.length === 0) {
+    console.info(`[mailer] Halted org-bound email "${msg.subject}" (daily quota preservation).`);
+    return { sent: false };
+  }
+
   if (!env.resendApiKey) {
-    const to = Array.isArray(msg.to) ? msg.to.map(maskEmail).join(", ") : maskEmail(msg.to);
+    const to = allowedRecipients.map(maskEmail).join(", ");
     console.warn(`[mailer] Resend not configured — would send "${msg.subject}" to ${to}`);
     return { sent: false };
   }
   client ??= new Resend(env.resendApiKey);
   const { data, error } = await client.emails.send({
     from: fromAddress(),
-    to: msg.to,
+    to: allowedRecipients.length === 1 ? allowedRecipients[0] : allowedRecipients,
     subject: msg.subject,
     text: msg.text,
     ...(msg.html ? { html: msg.html } : {}),

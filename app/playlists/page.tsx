@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { getSupabaseAdmin } from "@/lib/server/supabase-admin";
+import { getPageCopy } from "@/lib/actions/page-copy";
 import SiteMenu from "@/components/site/SiteMenu";
 import Footer from "@/components/site/Footer";
 import PlaylistsClient from "./PlaylistsClient";
@@ -30,12 +31,13 @@ export default async function PlaylistsPage() {
   }
 
   const finalPlaylists = playlists.length > 0 ? playlists : DEFAULT_PLAYLISTS;
+  const pageCopy = await getPageCopy("playlists");
 
   return (
     <div className="flex min-h-[100dvh] flex-col bg-black text-white selection:bg-[#D50AE7] selection:text-white">
       <SiteMenu />
       <main className="flex-1">
-        <PlaylistsClient playlists={finalPlaylists} />
+        <PlaylistsClient playlists={finalPlaylists} pageCopy={pageCopy} />
       </main>
       <Footer />
     </div>

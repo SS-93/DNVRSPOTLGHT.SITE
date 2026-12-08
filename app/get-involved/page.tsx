@@ -8,13 +8,17 @@ import LinkCard from "@/components/ui/LinkCard";
 import FormSection from "@/components/ui/FormSection";
 import SilkWaves from "@/components/ui/silk-waves";
 import { involvementTracks } from "@/config/content";
+import { getPageCopy } from "@/lib/actions/page-copy";
+
+export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
   title: "Get Involved",
   description: "Sponsor, vend, volunteer, shoot, or perform with Denver Spotlight.",
 };
 
-export default function GetInvolvedPage() {
+export default async function GetInvolvedPage() {
+  const pageCopy = await getPageCopy("get_involved");
   return (
     <>
       <SiteMenu />
@@ -24,9 +28,9 @@ export default function GetInvolvedPage() {
         </div>
         <Section size="narrow">
           <PageHeader
-            eyebrow="Community Opportunities"
-            title="Get Involved"
-            description="Sponsor, vend, volunteer, shoot, or perform — your stage is waiting."
+            eyebrow={pageCopy.eyebrow}
+            title={pageCopy.title}
+            description={pageCopy.description}
           />
 
           <div className="grid gap-4 sm:grid-cols-2">

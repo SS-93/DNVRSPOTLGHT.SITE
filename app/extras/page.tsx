@@ -5,6 +5,9 @@ import Section from "@/components/ui/Section";
 import PageHeader from "@/components/ui/PageHeader";
 import LinkCard from "@/components/ui/LinkCard";
 import { org } from "@/config/organization";
+import { getPageCopy } from "@/lib/actions/page-copy";
+
+export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
   title: "Extras",
@@ -24,13 +27,18 @@ const extras = org.nav.find((n) => n.href === "/extras")?.children ?? [];
 const live = extras.filter((i) => !i.preview);
 const previews = SHOW_PREVIEWS ? extras.filter((i) => i.preview) : [];
 
-export default function ExtrasPage() {
+export default async function ExtrasPage() {
+  const pageCopy = await getPageCopy("extras");
   return (
     <>
       <SiteMenu />
       <main className="flex-1">
         <Section size="narrow">
-          <PageHeader eyebrow="More" title="Extras" description={`More from ${org.name}.`} />
+          <PageHeader
+            eyebrow={pageCopy.eyebrow}
+            title={pageCopy.title}
+            description={pageCopy.description}
+          />
           <div className="mb-8 grid gap-4 md:grid-cols-2">
             <div className="flex flex-col justify-between gap-4 rounded-2xl border border-purple-500/40 bg-gradient-to-br from-purple-950/40 via-neutral-950 to-black p-6 backdrop-blur-md">
               <div className="space-y-2">

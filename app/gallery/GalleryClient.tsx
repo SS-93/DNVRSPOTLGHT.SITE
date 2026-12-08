@@ -22,10 +22,12 @@ export default function GalleryClient({
   initialPhotos,
   albums,
   isCuratedDefaults,
+  pageCopy,
 }: {
   initialPhotos: GalleryPhoto[];
   albums: GalleryAlbum[];
   isCuratedDefaults: boolean;
+  pageCopy?: { eyebrow: string; title: string; description: string };
 }) {
   const [activeTag, setActiveTag] = useState("all");
   const [selectedIndex, setSelectedIndex] = useState<number | null>(null);
@@ -232,13 +234,14 @@ export default function GalleryClient({
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div className="space-y-3">
           <span className="font-mono text-xs font-semibold uppercase tracking-[0.25em] text-[#a855f7]">
-            Visual Archives
+            {pageCopy?.eyebrow || "Visual Archives"}
           </span>
           <h1 className="font-heading text-4xl font-extrabold tracking-tight sm:text-5xl lg:text-6xl text-white">
-            The Event Gallery
+            {pageCopy?.title || "The Event Gallery"}
           </h1>
           <p className="max-w-2xl text-base text-neutral-400 sm:text-lg">
-            Moments from Denver Spotlight ceremonies, monthly showcases, and behind-the-scenes community gatherings.
+            {pageCopy?.description ||
+              "Moments from Denver Spotlight ceremonies, monthly showcases, and behind-the-scenes community gatherings."}
           </p>
         </div>
         {introImages.length > 0 ? (

@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { getSupabaseAdmin } from "@/lib/server/supabase-admin";
+import { getPageCopy } from "@/lib/actions/page-copy";
 import SiteMenu from "@/components/site/SiteMenu";
 import Footer from "@/components/site/Footer";
 import ZineCarouselReader from "@/components/zine/ZineCarouselReader";
@@ -52,6 +53,7 @@ export default async function ZinePage() {
 
   const finalIssues = issues.length > 0 ? issues : FALLBACK_ISSUES;
   const isCuratedFallback = issues.length === 0;
+  const pageCopy = await getPageCopy("zine");
 
   return (
     <div className="min-h-[100dvh] bg-black text-white selection:bg-purple-500 selection:text-white">
@@ -59,13 +61,13 @@ export default async function ZinePage() {
       <main className="mx-auto max-w-[1400px] px-4 py-10 sm:px-6 sm:py-12 md:px-10">
         <div className="mb-10 space-y-3">
           <span className="font-mono text-xs font-semibold uppercase tracking-[0.25em] text-[#a855f7]">
-            Denver Spotlight Publications
+            {pageCopy.eyebrow}
           </span>
           <h1 className="font-heading text-4xl font-extrabold tracking-tight sm:text-5xl lg:text-6xl text-white">
-            The Cultural Zine
+            {pageCopy.title}
           </h1>
           <p className="max-w-2xl text-base text-neutral-400 sm:text-lg">
-            Independent editorial retrospectives, visual chronicles, and artist essays honoring the people and rooms shaping Denver culture.
+            {pageCopy.description}
           </p>
         </div>
 

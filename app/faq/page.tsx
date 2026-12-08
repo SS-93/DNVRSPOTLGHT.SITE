@@ -6,6 +6,7 @@ import Footer from "@/components/site/Footer";
 import FaqAccordion from "@/components/ui/FaqAccordion";
 import { org } from "@/config/organization";
 import { getAboutCmsData, type FaqCmsItem } from "@/lib/actions/about-cms";
+import { getPageCopy } from "@/lib/actions/page-copy";
 
 export const dynamic = "force-dynamic";
 
@@ -29,7 +30,10 @@ function groupFaqsByCategory(items: FaqCmsItem[]): { category: string; items: Fa
 }
 
 export default async function FaqPage() {
-  const { faqItems } = await getAboutCmsData();
+  const [{ faqItems }, pageCopy] = await Promise.all([
+    getAboutCmsData(),
+    getPageCopy("faq"),
+  ]);
   const hasCategories = faqItems.some((item) => Boolean(item.category?.trim()));
   const grouped = hasCategories ? groupFaqsByCategory(faqItems) : [];
 
@@ -61,17 +65,16 @@ export default async function FaqPage() {
               <div className="inline-flex items-center gap-2.5 rounded-full bg-gradient-to-r from-white/10 via-[#a855f7]/25 to-white/10 px-4 py-1.5 backdrop-blur-xl">
                 <HelpCircle className="h-3.5 w-3.5 text-[#d8b4fe]" aria-hidden="true" />
                 <span className="font-mono text-[11px] font-medium uppercase tracking-[0.25em] text-[#d8b4fe]">
-                  {org.name} · Answers
+                  {pageCopy.eyebrow}
                 </span>
               </div>
 
               <h1 className="mt-5 bg-gradient-to-r from-white via-[#a855f7] to-white bg-clip-text text-4xl font-light tracking-tight text-transparent sm:text-5xl md:text-6xl">
-                Frequently Asked Questions
+                {pageCopy.title}
               </h1>
 
               <p className="mx-auto mt-5 max-w-2xl text-base font-light leading-relaxed text-zinc-400 sm:text-lg">
-                Everything you need to know about attending {org.name} events, performing,
-                nominating for the Awards, and partnering with our community.
+                {pageCopy.description}
               </p>
             </div>
           </div>

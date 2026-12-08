@@ -2,7 +2,7 @@ import SiteMenu from "@/components/site/SiteMenu";
 import Footer from "@/components/site/Footer";
 import AwardsHero from "@/components/home/AwardsHero";
 import ArrivalIntro from "@/components/home/ArrivalIntro";
-import CustomCursor from "@/components/react-bits/custom-cursor";
+import GlyphStream from "@/components/ui/glyph-stream";
 
 export const dynamic = "force-dynamic";
 
@@ -13,27 +13,26 @@ export const dynamic = "force-dynamic";
  * ArrivalIntro plays the chrome-rings intro over the hero (full on a first
  * visit, 1.5s for repeat visitors) and zooms into it on Enter.
  *
- * CustomCursor renders a smooth spring-physics Cosmic Noir circle + center dot
- * cursor across the homepage hero (replacing the old GlyphStream trail).
+ * GlyphStream paints the violet snake glyph trail over the hero.
  */
 export default function Home() {
   return (
     <>
-      <CustomCursor
-        circleSize={42}
-        dotSize={7}
-        circleColor="rgba(213, 10, 231, 0.85)"
-        dotColor="#f5d0fe"
-        circleStiffness={190}
-        circleDamping={22}
-        elastic
-      />
       <SiteMenu />
       <main className="flex-1">
         <ArrivalIntro>
-          <div className="min-h-[100dvh]">
+          <GlyphStream
+            className="min-h-[100dvh]"
+            colors={["#D50AE7", "#F262FF"]}
+            characters="VOTE NOW"
+            cellSize={12}
+            cellRadius={0}
+            edgeSoftness={0}
+            breakup={0.8}
+            autoplay
+          >
             <AwardsHero />
-          </div>
+          </GlyphStream>
         </ArrivalIntro>
       </main>
       <Footer />

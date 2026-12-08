@@ -4,12 +4,15 @@ import { notFound } from "next/navigation";
 import SiteMenu from "@/components/site/SiteMenu";
 import Footer from "@/components/site/Footer";
 import DenverSpotlightReceipt, { type LedgerTransaction } from "@/components/awards/DenverSpotlightReceipt";
+import CreatorProfileEditor from "./CreatorProfileEditor";
 import { getSupabaseAdmin } from "@/lib/server/supabase-admin";
 import { hmac } from "@/lib/server/crypto";
 
+export const dynamic = "force-dynamic";
+
 export const metadata: Metadata = {
-  title: "Nomination Status & Ledger · Denver Spotlight Awards 2027",
-  description: "Track the committee review status and view your official awards ledger.",
+  title: "Creator Profile & Submission Status · Denver Spotlight Awards 2027",
+  description: "Track your submission status, edit your creator profile, and access your official awards receipt.",
 };
 
 const STAGES = [
@@ -27,7 +30,7 @@ export default async function StatusTokenPage({
   const admin = getSupabaseAdmin();
   if (!admin) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-black text-white">
+      <div className="flex min-h-[100dvh] items-center justify-center bg-black text-white">
         <p>Status tracking is temporarily unavailable. Please try again shortly.</p>
       </div>
     );
@@ -44,11 +47,12 @@ export default async function StatusTokenPage({
 
   const nominationId = tokenRow?.nomination_id ?? token;
 
-  // 2. Fetch nomination details
+  // 2. Fetch submission + creator profile details
   const { data: nomination, error: nomErr } = await admin
     .from("nominations")
     .select(`
       id,
+      org_id,
       status,
       public_note,
       submitted_at,
@@ -56,12 +60,15 @@ export default async function StatusTokenPage({
       nominated_by_participant_id,
       nominee_profiles (
         display_name,
+        pronouns,
         discipline,
         bio,
         city,
+        photo_path,
         links
       ),
       nomination_categories (
+        category_id,
         award_categories (
           name
         )
@@ -75,61 +82,36 @@ export default async function StatusTokenPage({
   }
 
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const profile = nomination.nominee_profiles as any;
+  const profile = (nomination.nominee_profiles as any) ?? {};
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const rawCats = (nomination.nomination_categories as any[]) ?? [];
   const categories = rawCats
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     .map((nc: any) => nc.award_categories?.name)
     .filter((n: unknown): n is string => Boolean(n));
+  const selectedCategoryIds = rawCats
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    .map((nc: any) => nc.category_id)
+    .filter((id: unknown): id is string => typeof id === "string");
 
-  // 3. Fetch all nominations from this participant to build personal ledger
-  let allParticipantNominations: LedgerTransaction[] = [];
-  if (nomination.nominated_by_participant_id) {
-    const { data: siblingNoms } = await admin
-      .from("nominations")
-      .select(`
-        id,
-        status,
-        submitted_at,
-        nominee_profiles (display_name, discipline)
-      `)
-      .eq("nominated_by_participant_id", nomination.nominated_by_participant_id);
+  // Fetch open categories so the creator can update up to 10 categories while under review
+  const { data: openCatRows } = await admin
+    .from("award_categories")
+    .select("id, name, group_tag")
+    .eq("org_id", nomination.org_id)
+    .eq("is_open", true)
+    .order("sort_order", { ascending: true });
 
-    if (siblingNoms && siblingNoms.length > 0) {
-      allParticipantNominations = siblingNoms.map((sn) => {
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        const p = sn.nominee_profiles as any;
-        return {
-          id: sn.id,
-          type: "nomination",
-          title: p?.display_name || "Nominee",
-          details: `${p?.discipline || "Creative"} · Status: ${sn.status.replace("_", " ").toUpperCase()}`,
-          timestamp: sn.submitted_at,
-          categoryCount: 1,
-          maxCategories: 3,
-        };
-      });
-    }
-  }
-
-  if (allParticipantNominations.length === 0) {
-    allParticipantNominations = [
-      {
-        id: nomination.id,
-        type: "nomination",
-        title: profile?.display_name || "Nominee",
-        details: `${profile?.discipline || "Creative"} · ${categories.join(", ") || "General"}`,
-        timestamp: nomination.submitted_at,
-        categoryCount: categories.length || 1,
-        maxCategories: 3,
-      },
-    ];
-  }
+  const openCategories = (openCatRows ?? []).map((c) => ({
+    id: c.id as string,
+    name: c.name as string,
+    group_tag: (c.group_tag as string | null) ?? null,
+  }));
 
   const currentStatus = nomination.status;
   const isFinalist = currentStatus === "finalist";
   const isRejected = currentStatus === "rejected";
+  const canEditCategories = !isFinalist && !isRejected;
 
   let activeStageIdx = 0;
   if (currentStatus === "under_review" || currentStatus === "needs_info") activeStageIdx = 1;
@@ -138,49 +120,59 @@ export default async function StatusTokenPage({
   const currentTransaction: LedgerTransaction = {
     id: nomination.id,
     type: "nomination",
-    title: profile?.display_name || "Nominee",
+    title: profile?.display_name || "Creator Submission",
     details: `${profile?.discipline || "Creative"} · Status: ${currentStatus.replace("_", " ").toUpperCase()}`,
     timestamp: nomination.submitted_at,
     categoryCount: categories.length || 1,
-    maxCategories: 3,
+    maxCategories: 10,
   };
+
+  const linksList = Array.isArray(profile?.links)
+    ? (profile.links as Array<{ label: string; url: string }>)
+    : [];
 
   return (
     <>
       <SiteMenu />
-      <main className="min-h-screen bg-black px-6 py-20 text-white sm:px-10 lg:px-16">
+      <main className="min-h-[100dvh] bg-black px-4 py-12 text-white sm:px-6 sm:py-16 lg:px-16">
         <div className="mx-auto max-w-3xl">
           {/* Back link */}
           <Link
             href="/"
-            className="mb-8 inline-flex items-center gap-1.5 font-mono text-xs uppercase tracking-wider text-zinc-400 hover:text-white transition-colors"
+            className="mb-8 inline-flex items-center gap-1.5 font-mono text-xs uppercase tracking-wider text-zinc-400 transition-colors hover:text-white"
           >
             ← Awards Home
           </Link>
 
-          {/* Header */}
-          <div className="mb-10 text-center sm:text-left">
-            <span className="font-mono text-xs uppercase tracking-widest text-[#a855f7]">
-              Verified Nomination Status
-            </span>
-            <h1 className="mt-2 font-heading text-3xl font-extrabold tracking-tight text-white sm:text-4xl">
-              {profile?.display_name || "Nominee"}
-            </h1>
-            <p className="mt-2 text-sm text-zinc-400">
-              {profile?.discipline || "Creative Artist"} {profile?.city ? `· ${profile.city}` : ""}
-            </p>
-          </div>
+          {/* Editable Creator / Artist Profile */}
+          <CreatorProfileEditor
+            token={token}
+            canEditCategories={canEditCategories}
+            initialProfile={{
+              displayName: profile?.display_name || "Creator",
+              pronouns: profile?.pronouns || "",
+              discipline: profile?.discipline || "Music & Sound",
+              city: profile?.city || "",
+              bio: profile?.bio || "",
+              photoUrl: profile?.photo_path || null,
+              links: linksList,
+              publicNote: nomination.public_note || "",
+            }}
+            selectedCategoryIds={selectedCategoryIds}
+            openCategories={openCategories}
+          />
 
           {/* PERFORMANCE CANDIDATE BADGE */}
-          {((profile?.links as any[]) ?? []).some((l: any) => l.label === "Performance Request" && l.url === "yes") || nomination.public_note?.includes("[PERFORMANCE REQUESTED]") ? (
-            <div className="mb-6 flex flex-wrap items-center justify-between gap-4 rounded-card border border-purple-500/40 bg-purple-950/30 p-5 backdrop-blur-md">
+          {linksList.some((l) => l.label === "Performance Request" && l.url === "yes") ||
+          nomination.public_note?.includes("[PERFORMANCE REQUESTED]") ? (
+            <div className="mb-8 flex flex-wrap items-center justify-between gap-4 rounded-card border border-purple-500/40 bg-purple-950/30 p-5 backdrop-blur-md">
               <div className="flex items-center gap-3">
-                <span className="flex h-9 w-9 items-center justify-center rounded-full bg-purple-600/30 text-purple-300 font-bold text-base">
+                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-purple-600/30 text-base font-bold text-purple-300">
                   🎵
                 </span>
                 <div>
                   <div className="flex items-center gap-2">
-                    <span className="font-mono text-xs uppercase tracking-wider text-purple-300 font-bold">
+                    <span className="font-mono text-xs font-bold uppercase tracking-wider text-purple-300">
                       Live Performance Candidate
                     </span>
                     <span className="relative flex h-2 w-2">
@@ -189,23 +181,23 @@ export default async function StatusTokenPage({
                     </span>
                   </div>
                   <p className="mt-0.5 text-xs text-zinc-300">
-                    This artist is officially registered for Denver Spotlight live performance showcases &amp; awards gala booking review.
+                    Registered for Denver Spotlight live performance showcases &amp; awards gala booking review.
                   </p>
                 </div>
               </div>
-              <span className="rounded-full bg-purple-500/20 px-3 py-1 font-mono text-xs font-semibold text-purple-300 border border-purple-500/40">
+              <span className="rounded-full border border-purple-500/40 bg-purple-500/20 px-3 py-1 font-mono text-xs font-semibold text-purple-300">
                 Showcase Candidate
               </span>
             </div>
           ) : null}
 
           {/* STATUS STEPPER */}
-          <div className="mb-12 rounded-card border border-white/10 bg-black/60 p-6 backdrop-blur-md sm:p-8">
-            <h2 className="font-mono text-xs uppercase tracking-wider text-zinc-400 mb-6">
+          <div className="mb-10 rounded-card border border-white/10 bg-black/60 p-6 backdrop-blur-md sm:p-8">
+            <h2 className="mb-6 font-mono text-xs uppercase tracking-wider text-zinc-400">
               Committee Review Stage
             </h2>
 
-            <div className="grid gap-6 sm:grid-cols-3">
+            <div className="grid gap-4 sm:grid-cols-3 sm:gap-6">
               {STAGES.map((s, idx) => {
                 const isPast = idx < activeStageIdx;
                 const isCurrent = idx === activeStageIdx;
@@ -215,17 +207,17 @@ export default async function StatusTokenPage({
                     key={s.key}
                     className={`relative rounded-card border p-4 transition-all ${
                       isCurrent
-                        ? "border-[#a855f7] bg-[#a855f7]/10 text-white shadow-[0_0_15px_rgba(168, 85, 247,0.15)]"
+                        ? "border-[#a855f7] bg-[#a855f7]/10 text-white shadow-[0_0_15px_rgba(168,85,247,0.15)]"
                         : isPast
-                        ? "border-emerald-500/40 bg-emerald-950/20 text-zinc-300"
-                        : "border-white/10 bg-black/40 text-zinc-500"
+                          ? "border-emerald-500/40 bg-emerald-950/20 text-zinc-300"
+                          : "border-white/10 bg-black/40 text-zinc-500"
                     }`}
                   >
                     <div className="flex items-center justify-between">
-                      <span className="font-mono text-[11px] uppercase tracking-wider font-semibold">
+                      <span className="font-mono text-[11px] font-semibold uppercase tracking-wider">
                         {s.label}
                       </span>
-                      {isPast && <span className="text-emerald-400 font-bold">✓</span>}
+                      {isPast && <span className="font-bold text-emerald-400">✓</span>}
                       {isCurrent && (
                         <span className="relative flex h-2 w-2">
                           <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#a855f7] opacity-75" />
@@ -240,33 +232,35 @@ export default async function StatusTokenPage({
             </div>
 
             {/* Current Status Banner */}
-            <div className="mt-6 rounded border border-white/10 bg-zinc-950/80 p-4">
-              <span className="font-mono text-[10px] uppercase text-zinc-500">Current Status Note</span>
+            <div className="mt-6 rounded-xl border border-white/10 bg-zinc-950/80 p-4">
+              <span className="font-mono text-[10px] uppercase text-zinc-500">Current Status</span>
               <p className="mt-1 text-sm text-zinc-200">
                 {isFinalist
-                  ? "🎉 Congratulations! This artist has been officially selected as a finalist and will appear on the 2027 public ballot."
+                  ? "Congratulations! This creator has been officially selected as a finalist and will appear on the 2027 public ballot."
                   : isRejected
-                  ? "Thank you for this submission. The artist was not selected as a finalist for this season."
-                  : currentStatus === "needs_info"
-                  ? "The committee has requested additional portfolio links or verification info."
-                  : currentStatus === "under_review"
-                  ? "This nomination is actively being evaluated alongside candidates in this category."
-                  : "Submission successfully received and queued for committee review."}
+                    ? "Thank you for this submission. This entry was not selected as a finalist for this season."
+                    : currentStatus === "needs_info"
+                      ? "The committee has requested additional portfolio links or details — use Edit Creator Profile above to update."
+                      : currentStatus === "under_review"
+                        ? "This submission is actively being evaluated alongside entries in its categories."
+                        : "Submission received and queued for committee review. You can edit your creator profile above anytime."}
               </p>
-              {nomination.public_note && (
+              {nomination.public_note ? (
                 <div className="mt-3 border-t border-white/10 pt-3">
-                  <span className="font-mono text-[10px] uppercase text-zinc-500">Public Note / Statement:</span>
-                  <p className="mt-1 text-xs text-zinc-300 italic">“{nomination.public_note}”</p>
+                  <span className="font-mono text-[10px] uppercase text-zinc-500">
+                    Public Statement:
+                  </span>
+                  <p className="mt-1 text-xs italic text-zinc-300">&ldquo;{nomination.public_note}&rdquo;</p>
                 </div>
-              )}
+              ) : null}
             </div>
           </div>
 
-          {/* Categories Nominated */}
-          {categories.length > 0 && (
-            <div className="mb-12 rounded-card border border-white/10 bg-black/60 p-6 backdrop-blur-md">
+          {/* Submitted Categories */}
+          {categories.length > 0 ? (
+            <div className="mb-10 rounded-card border border-white/10 bg-black/60 p-6 backdrop-blur-md">
               <span className="font-mono text-xs uppercase tracking-wider text-[#a855f7]">
-                Applied Categories ({categories.length})
+                Submitted Categories ({categories.length} / 10)
               </span>
               <div className="mt-3 flex flex-wrap gap-2">
                 {categories.map((c) => (
@@ -279,11 +273,11 @@ export default async function StatusTokenPage({
                 ))}
               </div>
             </div>
-          )}
+          ) : null}
 
           {/* Interactive Thermal Receipt Printer & Ledger */}
           <div className="rounded-card border border-white/10 bg-black/80 p-6 backdrop-blur-md sm:p-10">
-            <h2 className="font-heading text-xl font-bold text-white text-center mb-6">
+            <h2 className="mb-6 text-center font-heading text-xl font-bold text-white">
               Official Session Ledger &amp; Receipt
             </h2>
             <DenverSpotlightReceipt currentTransaction={currentTransaction} token={token} />

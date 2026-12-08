@@ -7,6 +7,9 @@ import PageHeader from "@/components/ui/PageHeader";
 import InquiryForm from "@/components/forms/InquiryForm";
 import { org } from "@/config/organization";
 import { contactInquiryTypes } from "@/config/content";
+import { getPageCopy } from "@/lib/actions/page-copy";
+
+export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
   title: "Contact",
@@ -15,7 +18,8 @@ export const metadata: Metadata = {
 
 const interestOptions = contactInquiryTypes.map((t) => ({ label: t.label, value: t.form }));
 
-export default function ContactPage() {
+export default async function ContactPage() {
+  const pageCopy = await getPageCopy("contact");
   return (
     <>
       <SiteMenu />
@@ -25,9 +29,9 @@ export default function ContactPage() {
         </div>
         <Section size="narrow">
           <PageHeader
-            eyebrow="Get in Touch"
-            title="Contact"
-            description="Have questions about Spotlight Connects? Interested in performing, vending, sponsoring, or partnering with us? We'd love to hear from you."
+            eyebrow={pageCopy.eyebrow}
+            title={pageCopy.title}
+            description={pageCopy.description}
           />
           <InquiryForm sourcePage="/contact" interestOptions={interestOptions} />
 

@@ -5,6 +5,7 @@ import SubscribeForm from "@/components/forms/SubscribeForm";
 import { awardsBody, awardsSeason } from "@/config/content";
 import { org } from "@/config/organization";
 import { getCategorySubmissionsEnabled } from "@/lib/actions/categories";
+import { getPageCopy } from "@/lib/actions/page-copy";
 
 /**
  * Homepage hero for awards season — a stage, not a slideshow.
@@ -16,9 +17,12 @@ import { getCategorySubmissionsEnabled } from "@/lib/actions/categories";
  * so confirming the date/venue is a one-line edit there.
  */
 export default async function AwardsHero() {
-  const { edition, title, when, venue, city, nominationsStatus } = awardsSeason;
+  const { edition, when, venue, city, nominationsStatus } = awardsSeason;
   const place = venue ? `${venue} · ${city}` : `${city} · Venue announced soon`;
-  const categorySubmissionsEnabled = await getCategorySubmissionsEnabled();
+  const [categorySubmissionsEnabled, pageCopy] = await Promise.all([
+    getCategorySubmissionsEnabled(),
+    getPageCopy("home"),
+  ]);
 
   return (
     <section className="relative isolate overflow-hidden px-4 pb-16 pt-12 sm:px-6 sm:pt-20 md:pb-28">
@@ -49,7 +53,7 @@ export default async function AwardsHero() {
           className="ds-rise mt-6 font-mono text-eyebrow uppercase text-ink-muted"
           style={{ animationDelay: "150ms" }}
         >
-          Denver Spotlight presents
+          {pageCopy.eyebrow}
         </p>
 
         <p
@@ -63,7 +67,7 @@ export default async function AwardsHero() {
           className="ds-rise mt-2 font-impact text-[clamp(2.75rem,10vw,6.5rem)] uppercase leading-[0.92] tracking-[0.01em]"
           style={{ animationDelay: "420ms" }}
         >
-          <span className="ds-sweep">{title}</span>
+          <span className="ds-sweep">{pageCopy.title}</span>
         </h1>
 
         <div
@@ -79,7 +83,7 @@ export default async function AwardsHero() {
           className="ds-rise mt-8 max-w-2xl text-body-lg text-ink-muted"
           style={{ animationDelay: "800ms" }}
         >
-          {awardsBody}
+          {pageCopy.description || awardsBody}
         </p>
 
         <div className="ds-rise mt-10 w-full max-w-3xl" style={{ animationDelay: "950ms" }}>

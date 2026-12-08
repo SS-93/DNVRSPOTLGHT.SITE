@@ -12,10 +12,12 @@ export const metadata: Metadata = {
 
 const NAV: (BackstageNavItem & { area: BackstageArea })[] = [
   { href: "/backstage", label: "Dashboard", area: "overview", group: "Overview" },
+  { href: "/backstage/reports", label: "Excel Reports", area: "overview", group: "Overview" },
   { href: "/backstage/users", label: "Users & Exports", area: "overview", group: "Overview" },
   { href: "/backstage/categories", label: "Categories", area: "season", group: "Awards & Submissions" },
-  { href: "/backstage/nominations", label: "Nominees", area: "nominations", group: "Awards & Submissions" },
+  { href: "/backstage/nominations", label: "Submissions", area: "nominations", group: "Awards & Submissions" },
   { href: "/backstage/hall-of-fame", label: "Hall of Fame", area: "season", group: "Awards & Submissions" },
+  { href: "/backstage/pages", label: "Page Titles & Copy", area: "content", group: "Content & Media" },
   { href: "/backstage/media", label: "Media Library", area: "media", group: "Content & Media" },
   { href: "/backstage/zine", label: "Zine", area: "content", group: "Content & Media" },
   { href: "/backstage/playlists", label: "Playlists & Banner", area: "content", group: "Content & Media" },

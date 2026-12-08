@@ -6,18 +6,20 @@ import SilkWaves from "@/components/ui/silk-waves";
 import { getSupabaseAdmin } from "@/lib/server/supabase-admin";
 import { getOrgId } from "@/lib/server/org";
 import { getAwardGroupTags } from "@/lib/actions/categories";
+import { getPageCopy } from "@/lib/actions/page-copy";
 
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
-  title: "Nominate · Denver Spotlight Awards 2027",
-  description: "Nominate an artist, musician, creator, or community hero for the 4th Annual Denver Spotlight Awards.",
+  title: "Submit · Denver Spotlight Awards 2027",
+  description: "Submit an artist, musician, creator, or community hero for the 4th Annual Denver Spotlight Awards.",
 };
 
 export default async function NominatePage() {
   const admin = getSupabaseAdmin();
   const orgId = await getOrgId();
   const groupTags = await getAwardGroupTags();
+  const pageCopy = await getPageCopy("nominate");
 
   let categories: { id: string; name: string; description: string | null; group_tag: string | null }[] = [];
 
@@ -44,13 +46,13 @@ export default async function NominatePage() {
         <div className="mx-auto max-w-3xl">
           <div className="mb-10 text-center">
             <span className="font-mono text-xs uppercase tracking-widest text-[#a855f7]">
-              4th Annual Denver Spotlight Awards
+              {pageCopy.eyebrow}
             </span>
             <h1 className="mt-3 font-heading text-4xl font-extrabold tracking-tight text-white sm:text-5xl">
-              Artist &amp; Creator Nomination
+              {pageCopy.title}
             </h1>
             <p className="mt-4 text-base text-zinc-400">
-              Celebrate the individuals and collectives shaping Denver’s creative culture. Every nomination is reviewed under uniform guidelines by our committee.
+              {pageCopy.description}
             </p>
           </div>
 

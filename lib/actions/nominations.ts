@@ -52,12 +52,18 @@ export async function submitPublicNominationAction(
 
   if (!candidateName) return { error: "Please enter the artist, creator, or project's name." };
   if (!discipline) return { error: "Please select a primary discipline." };
-  if (!city) return { error: "Please enter the nominee's city or neighborhood." };
+  if (!city) return { error: "Please enter the artist's city or neighborhood." };
   if (!website) return { error: 'Please enter a website or portfolio link (or "N/A" if not applicable).' };
-  if (!instagram) return { error: "Please enter the nominee's Instagram handle." };
+  const igNorm = instagram.toLowerCase();
+  if (!instagram || igNorm === "n/a" || igNorm === "na" || igNorm === "none") {
+    return { error: "A valid Instagram handle is required (e.g. @yourhandle)." };
+  }
   if (!musicVideo) return { error: 'Please enter a music video or live reel link (or "N/A" if not applicable).' };
   if (!epk) return { error: 'Please enter an EPK or press kit link (or "N/A" if not applicable).' };
   if (!bio) return { error: "Please enter the artist bio and background." };
+  if (categoryIds.length > 10) {
+    return { error: "You can select up to 10 categories per submission." };
+  }
   if (!nominatorEmail || !nominatorEmail.includes("@")) {
     return { error: "Please provide a valid email address for submission confirmation." };
   }
@@ -280,7 +286,7 @@ export async function submitPublicNominationAction(
 
   revalidatePath("/backstage/nominations");
   return {
-    message: `Nomination for "${candidateName}" submitted successfully! It is now queued for backstage review.`,
+    message: `Submission for "${candidateName}" received! Use your private link below anytime to track status or update your creator profile.`,
     nominationId,
     token: rawToken,
   };
@@ -437,4 +443,177 @@ export async function deleteNominationAction(
   revalidatePath("/backstage/nominations");
   revalidatePath("/backstage");
   return { message: "Nomination permanently deleted." };
+}
+
+export interface CreatorProfileActionState {
+  error?: string;
+  message?: string;
+}
+
+/**
+ * Self-service Creator / Artist Profile update authenticated by the private
+ * submission status token (`/awards/status/[token]`).
+ */
+export async function updateCreatorProfileByTokenAction(
+  _prev: CreatorProfileActionState,
+  fd: FormData,
+): Promise<CreatorProfileActionState> {
+  const token = String(fd.get("token") ?? "").trim();
+  const displayName = String(fd.get("display_name") ?? "").trim();
+  const pronouns = String(fd.get("pronouns") ?? "").trim();
+  const discipline = String(fd.get("discipline") ?? "").trim();
+  const city = String(fd.get("city") ?? "").trim();
+  const bio = String(fd.get("bio") ?? "").trim();
+  const instagram = String(fd.get("instagram") ?? "").trim();
+  const website = String(fd.get("website") ?? "").trim();
+  const musicVideo = String(fd.get("music_video") ?? "").trim();
+  const epk = String(fd.get("epk") ?? "").trim();
+  const spotify = String(fd.get("spotify") ?? "").trim();
+  const tiktok = String(fd.get("tiktok") ?? "").trim();
+  const publicNote = String(fd.get("public_note") ?? "").trim();
+  const categoryIds = Array.from(new Set(fd.getAll("category_ids").map(String).filter(Boolean)));
+  const updateCategoriesFlag = String(fd.get("update_categories") ?? "") === "1";
+  const photoFile = fd.get("photo_file") as File | null;
+
+  if (!token) return { error: "Missing tracking token." };
+  if (!displayName) return { error: "Artist / creator display name is required." };
+  if (!discipline) return { error: "Primary discipline is required." };
+  if (!city) return { error: "City or neighborhood is required." };
+  const igNorm = instagram.toLowerCase();
+  if (!instagram || igNorm === "n/a" || igNorm === "na" || igNorm === "none") {
+    return { error: "A valid Instagram handle is required (e.g. @yourhandle)." };
+  }
+  if (!bio) return { error: "Artist bio is required." };
+  if (updateCategoriesFlag && categoryIds.length > 10) {
+    return { error: "You can select up to 10 categories per submission." };
+  }
+
+  const admin = getSupabaseAdmin();
+  if (!admin) return { error: "Database unavailable. Please try again shortly." };
+
+  const tokenHash = hmac("status-token", token);
+  const { data: tokenRow } = await admin
+    .from("status_tokens")
+    .select("nomination_id, org_id")
+    .eq("token_hash", tokenHash)
+    .maybeSingle();
+
+  const nominationId = tokenRow?.nomination_id ?? token;
+
+  const { data: nomination, error: nomErr } = await admin
+    .from("nominations")
+    .select("id, org_id, status, nominee_profile_id, nominated_by_participant_id, nominee_profiles(photo_path, links)")
+    .eq("id", nominationId)
+    .maybeSingle();
+
+  if (nomErr || !nomination || !nomination.nominee_profile_id) {
+    return { error: "We could not verify this submission token." };
+  }
+
+  const existingProfile = nomination.nominee_profiles as
+    | { photo_path?: string | null; links?: Array<{ label: string; url: string }> | null }
+    | null;
+
+  let photoPath = existingProfile?.photo_path ?? null;
+
+  if (photoFile && photoFile instanceof File && photoFile.size > 0) {
+    if (photoFile.size > 10 * 1024 * 1024) {
+      return { error: "Press photo must be under 10 MB." };
+    }
+    const ext = photoFile.name.split(".").pop()?.toLowerCase().replace(/[^a-z0-9]/g, "") || "jpg";
+    const storagePath = `${nomination.org_id}/creators/${nomination.nominee_profile_id}_${Date.now()}.${ext}`;
+    const buf = Buffer.from(await photoFile.arrayBuffer());
+    const { error: upErr } = await admin.storage.from("media-public").upload(storagePath, buf, {
+      contentType: photoFile.type || "image/jpeg",
+      upsert: true,
+    });
+    if (upErr) {
+      return { error: "Could not upload press photo: " + upErr.message };
+    }
+    photoPath = admin.storage.from("media-public").getPublicUrl(storagePath).data.publicUrl;
+  }
+
+  const isReal = (v: string) => {
+    const n = v.trim().toLowerCase();
+    return Boolean(n) && n !== "n/a" && n !== "na" && n !== "none";
+  };
+
+  const preservedLinks = (existingProfile?.links ?? []).filter(
+    (l) => !["Website", "Instagram", "Music Video", "EPK", "Spotify", "TikTok"].includes(l.label),
+  );
+
+  const nextLinks = [
+    ...preservedLinks,
+    isReal(instagram) && { label: "Instagram", url: instagram },
+    isReal(website) && { label: "Website", url: website },
+    isReal(musicVideo) && { label: "Music Video", url: musicVideo },
+    isReal(epk) && { label: "EPK", url: epk },
+    isReal(spotify) && { label: "Spotify", url: spotify },
+    isReal(tiktok) && { label: "TikTok", url: tiktok },
+  ].filter((item): item is { label: string; url: string } => Boolean(item));
+
+  const { error: profErr } = await admin
+    .from("nominee_profiles")
+    .update({
+      display_name: displayName,
+      pronouns: pronouns || null,
+      discipline,
+      city,
+      bio,
+      photo_path: photoPath,
+      links: nextLinks,
+      updated_at: new Date().toISOString(),
+    })
+    .eq("id", nomination.nominee_profile_id);
+
+  if (profErr) {
+    return { error: "Failed to save creator profile: " + profErr.message };
+  }
+
+  try {
+    await admin
+      .from("nominations")
+      .update({
+        public_note: publicNote || null,
+        updated_at: new Date().toISOString(),
+      })
+      .eq("id", nomination.id);
+  } catch (noteErr) {
+    console.warn("[creator-profile] public_note update warning:", noteErr);
+  }
+
+  const isEditableStage = !["finalist", "rejected"].includes(nomination.status);
+  if (updateCategoriesFlag && isEditableStage) {
+    await admin.from("nomination_categories").delete().eq("nomination_id", nomination.id);
+    if (categoryIds.length > 0) {
+      await admin.from("nomination_categories").insert(
+        categoryIds.map((catId) => ({
+          nomination_id: nomination.id,
+          category_id: catId,
+          status: "submitted",
+        })),
+      );
+    }
+  }
+
+  try {
+    const fp = await getFingerprint();
+    await admin.rpc("write_audit", {
+      p_org: nomination.org_id,
+      p_actor_type: "participant",
+      p_actor_id: nomination.nominated_by_participant_id ?? nomination.nominee_profile_id,
+      p_action: "creator_profile.updated",
+      p_entity: "nominee_profiles",
+      p_entity_id: nomination.nominee_profile_id,
+      p_before: null,
+      p_after: { displayName, discipline, city, categoryCount: categoryIds.length },
+      p_ip_hash: fp.ipHash,
+    });
+  } catch {
+    // non-fatal audit log
+  }
+
+  revalidatePath(`/awards/status/${token}`);
+  revalidatePath("/backstage/nominations");
+  return { message: "Your creator profile has been updated!" };
 }
