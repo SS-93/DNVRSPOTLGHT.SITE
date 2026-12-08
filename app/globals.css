@@ -261,6 +261,9 @@ body {
 main form input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]):not([type="range"]):not([type="file"]),
 main form textarea,
 main form select {
+  /* 31.4% (π) curve relative to standard 48px field height so corners stay
+     cleanly rounded and symmetrical without clipping text on wide inputs */
+  border-radius: calc(3rem * 0.314);
   border: 1px solid transparent;
   background-image:
     linear-gradient(rgba(9, 7, 16, 0.9), rgba(9, 7, 16, 0.9)),
@@ -284,6 +287,10 @@ main form select {
     ds-ring-orbit 8.5s linear infinite,
     ds-field-breathe 6.2s ease-in-out infinite;
   will-change: transform, box-shadow;
+}
+
+main form textarea {
+  border-radius: calc(3.75rem * 0.314);
 }
 
 /* Stagger neighboring fields so the page breathes organically rather than in unison */
@@ -370,6 +377,7 @@ main form button[type="submit"]:active:not(:disabled) {
   transform: none;
   box-shadow: none;
   border-color: revert-layer;
+  border-radius: revert-layer;
 }
 
 .wf-root form button[type="submit"],
